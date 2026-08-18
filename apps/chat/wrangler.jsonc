@@ -17,12 +17,6 @@
       }
     ]
   },
-  "r2_buckets": [
-    {
-      "binding": "CHAT_MEDIA",
-      "bucket_name": "wolvex-chat-media"
-    }
-  ],
   "observability": {
     "enabled": true
   },
