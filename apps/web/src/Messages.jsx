@@ -246,8 +246,6 @@ export default function Messages({ user }) {
 
   const currentTitle = activeConversation?.other?.display_name || activeConversation?.other?.username || 'Select a conversation';
   const currentUsername = activeConversation?.other?.username ? `@${activeConversation.other.username}` : '';
-  const lastMine = [...messages].reverse().find((message) => message.senderId === user.id);
-  const messageStatus = lastMine?.readAt || lastReadAt ? 'Seen' : messages.length ? 'Sent' : '';
 
   const renderAttachment = (message) => {
     if (!message.attachmentKey) return null;
@@ -279,7 +277,6 @@ export default function Messages({ user }) {
             <input value={draft} onChange={onDraftChange} onBlur={() => sendTyping(false)} disabled={!activeConversation || connecting || uploading} placeholder={activeConversation ? 'Write a message…' : 'Select a conversation first'} maxLength={5000} />
             <button type="submit" disabled={!activeConversation || connecting || (!draft.trim() && !selectedFile) || sending || uploading}>{uploading ? 'Uploading…' : sending ? '…' : 'Send'}</button>
           </form>
-          {activeConversation && messageStatus && <div className="chat-footer-status">Last message: {messageStatus} · Files up to 25 MB</div>}
         </section>
       </div>
     </section>
