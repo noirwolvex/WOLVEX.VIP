@@ -40,6 +40,7 @@ function App() {
     const loadSessionAndProfile = async () => {
       const { data, error: sessionError } = await supabase.auth.getSession();
       if (!mounted) return;
+
       if (sessionError) {
         setError(sessionError.message);
         setProfile(null);
@@ -174,14 +175,16 @@ function App() {
     }
   };
 
-  const handleGoogleLogin = async () => {
+  const handleGoogleAuth = async () => {
     resetFeedback();
     setLoading(true);
 
     try {
       const { error: oauthError } = await supabase.auth.signInWithOAuth({
         provider: 'google',
-        options: { redirectTo: window.location.origin },
+        options: {
+          redirectTo: window.location.origin,
+        },
       });
 
       if (oauthError) throw oauthError;
@@ -229,6 +232,8 @@ function App() {
   }
 
   if (session) {
+    const profileImage = profile.avatar_url || session.user.user_metadata?.avatar_url || session.user.user_metadata?.picture || '';
+
     return (
       <main className="site-shell signed-in-shell" id="top">
         <div className="ambient ambient-gold" />
@@ -250,7 +255,9 @@ function App() {
           <div className="access-panel">
             <div className="access-line" />
             <div className="access-user">
-              <div className="avatar-chip">{(profile.display_name?.[0] || profile.username?.[0] || 'U').toUpperCase()}</div>
+              <div className="avatar-chip avatar-chip-image">
+                {profileImage ? <img src={profileImage} alt="Profile" /> : (profile.display_name?.[0] || profile.username?.[0] || 'U').toUpperCase()}
+              </div>
               <div>
                 <span>@{profile.username}</span>
                 <strong>{session.user.email}</strong>
@@ -315,7 +322,7 @@ function App() {
             </div>
 
             <h2>{isCreate ? <>Begin<br /><span>here.</span></> : <>Welcome<br /><span>back.</span></>}</h2>
-            <p>{isCreate ? 'Create your account first. Then sign in to enter WOLVEX.' : 'Sign in with the account you created.'}</p>
+            <p>{isCreate ? 'Create your account first. Then enter WOLVEX with your new identity.' : 'Sign in with the account you created.'}</p>
 
             <form className="auth-form" onSubmit={handleSubmit}>
               <label>
@@ -332,13 +339,13 @@ function App() {
               </button>
             </form>
 
-            {!isCreate && (
-              <button className="google-cta google-secondary" type="button" onClick={handleGoogleLogin} disabled={loading}>
-                <GoogleIcon />
-                <span>Continue with Google</span>
-                <span className="cta-arrow">↗</span>
-              </button>
-            )}
+            <div className="auth-or"><span>OR</span></div>
+
+            <button className="google-cta google-secondary" type="button" onClick={handleGoogleAuth} disabled={loading}>
+              <GoogleIcon />
+              <span>{isCreate ? 'Create with Google' : 'Continue with Google'}</span>
+              <span className="cta-arrow">↗</span>
+            </button>
 
             {message && <p className="auth-message">{message}</p>}
             {error && <p className="error">{error}</p>}
