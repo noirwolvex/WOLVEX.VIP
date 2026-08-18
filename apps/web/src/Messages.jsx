@@ -13,7 +13,11 @@ export default function Messages({ user }) {
   const [connecting, setConnecting] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
+  const [isOtherOnline, setIsOtherOnline] = useState(false);
+  const [otherTyping, setOtherTyping] = useState(false);
+  const [lastReadAt, setLastReadAt] = useState(null);
   const wsRef = useRef(null);
+  const typingTimerRef = useRef(null);
 
   const loadData = async () => {
     setLoading(true);
@@ -81,6 +85,9 @@ export default function Messages({ user }) {
     setConnecting(true);
     setError('');
     setMessages([]);
+    setIsOtherOnline(false);
+    setOtherTyping(false);
+    setLastReadAt(null);
 
     try {
       const { data, error: sessionError } = await supabase.auth.getSession();
@@ -95,9 +102,27 @@ export default function Messages({ user }) {
       socket.onmessage = (event) => {
         try {
           const payload = JSON.parse(event.data);
-          if (payload.type === 'history') setMessages(payload.messages || []);
-          else if (payload.type === 'message' && payload.message) setMessages((prev) => prev.some((m) => m.id === payload.message.id) ? prev : [...prev, payload.message]);
-          else if (payload.type === 'error') setError(payload.message || 'Chat error.');
+          if (payload.type === 'history') {
+            setMessages(payload.messages || []);
+            const unread = (payload.messages || []).filter((m) => m.senderId !== user.id && !m.readAt).map((m) => m.id);
+            if (unread.length) socket.send(JSON.stringify({ type: 'read', messageIds: unread }));
+          } else if (payload.type === 'message' && payload.message) {
+            setMessages((prev) => prev.some((m) => m.id === payload.message.id) ? prev : [...prev, payload.message]);
+            if (payload.message.senderId !== user.id) {
+              socket.send(JSON.stringify({ type: 'read', messageIds: [payload.message.id] }));
+            }
+          } else if (payload.type === 'presence') {
+            setIsOtherOnline((payload.onlineUserIds || []).includes(conversation.other?.id));
+          } else if (payload.type === 'typing') {
+            if (payload.userId === conversation.other?.id) {
+              setOtherTyping(Boolean(payload.isTyping));
+            }
+          } else if (payload.type === 'read') {
+            setMessages((prev) => prev.map((m) => payload.messageIds?.length && !payload.messageIds.includes(m.id) ? m : (m.senderId === user.id ? { ...m, readAt: payload.readAt } : m)));
+            if (payload.userId === conversation.other?.id) setLastReadAt(payload.readAt);
+          } else if (payload.type === 'error') {
+            setError(payload.message || 'Chat error.');
+          }
         } catch {
           setError('Received an invalid chat response.');
         }
@@ -106,7 +131,11 @@ export default function Messages({ user }) {
         setConnecting(false);
         setError('Unable to connect to WOLVEX Cloud Chat.');
       };
-      socket.onclose = () => setConnecting(false);
+      socket.onclose = () => {
+        setConnecting(false);
+        setIsOtherOnline(false);
+        setOtherTyping(false);
+      };
     } catch (err) {
       setConnecting(false);
       setError(err instanceof Error ? err.message : 'Unable to connect to chat.');
@@ -123,26 +152,40 @@ export default function Messages({ user }) {
     const conversation = { id: conversationId, updated_at: new Date().toISOString(), other: person };
     setActiveConversation(conversation);
     setConversations((prev) => [conversation, ...prev.filter((item) => item.id !== conversationId)]);
-    await connectChat(conversation);
   };
 
   useEffect(() => {
     loadData();
     return () => {
       if (wsRef.current) wsRef.current.close();
+      if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
     };
   }, [user.id]);
 
   useEffect(() => {
-    if (!activeConversation?.id) return;
+    if (!activeConversation?.id) return undefined;
     connectChat(activeConversation);
     return () => {
       if (wsRef.current) {
         wsRef.current.close();
         wsRef.current = null;
       }
+      if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
     };
   }, [activeConversation?.id]);
+
+  const sendTyping = (isTyping) => {
+    if (!wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) return;
+    wsRef.current.send(JSON.stringify({ type: 'typing', isTyping }));
+  };
+
+  const onDraftChange = (event) => {
+    const value = event.target.value;
+    setDraft(value);
+    sendTyping(Boolean(value.trim()));
+    if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
+    typingTimerRef.current = setTimeout(() => sendTyping(false), 900);
+  };
 
   const sendMessage = (event) => {
     event.preventDefault();
@@ -153,6 +196,7 @@ export default function Messages({ user }) {
       return;
     }
     setSending(true);
+    sendTyping(false);
     wsRef.current.send(JSON.stringify({ type: 'message', content }));
     setDraft('');
     setSending(false);
@@ -160,6 +204,8 @@ export default function Messages({ user }) {
 
   const currentTitle = activeConversation?.other?.display_name || activeConversation?.other?.username || 'Select a conversation';
   const currentUsername = activeConversation?.other?.username ? `@${activeConversation.other.username}` : '';
+  const lastMine = [...messages].reverse().find((message) => message.senderId === user.id);
+  const messageStatus = lastMine?.readAt || lastReadAt ? 'Seen' : messages.length ? 'Sent' : '';
 
   return (
     <section className="messages-page">
@@ -173,9 +219,10 @@ export default function Messages({ user }) {
           <div className="people-list">{!loading && !people.length && <div className="messages-empty">Follow someone in Explore first.</div>}{people.map((person) => <button key={person.id} className="message-person" onClick={() => openWith(person)} type="button"><div className="message-avatar">{person.avatar_url ? <img src={person.avatar_url} alt="" /> : (person.display_name?.[0] || person.username?.[0] || 'W').toUpperCase()}</div><div><strong>{person.display_name || person.username}</strong><span>@{person.username}</span></div><span className="message-start">+</span></button>)}</div>
         </aside>
         <section className="chat-panel">
-          <header className="chat-header">{activeConversation ? <><div className="message-avatar large">{activeConversation.other?.avatar_url ? <img src={activeConversation.other.avatar_url} alt="" /> : (currentTitle?.[0] || 'W').toUpperCase()}</div><div><strong>{currentTitle}</strong><span>{currentUsername}</span></div><span className="chat-status">{connecting ? 'CONNECTING' : wsRef.current?.readyState === WebSocket.OPEN ? 'LIVE' : 'OFFLINE'}</span></> : <div><strong>Select a person</strong><span>Start a private conversation</span></div>}</header>
-          <div className="chat-messages">{activeConversation ? (messages.length ? messages.map((message) => <div key={message.id} className={`bubble-row ${message.senderId === user.id ? 'mine' : ''}`}><div className="bubble">{message.content}<time>{new Date(message.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</time></div></div>) : <div className="chat-empty">No messages yet. Say hello.</div>) : <div className="chat-empty">Choose someone from the left to begin.</div>}</div>
-          <form className="chat-compose" onSubmit={sendMessage}><input value={draft} onChange={(event) => setDraft(event.target.value)} disabled={!activeConversation || connecting} placeholder={activeConversation ? 'Write a message…' : 'Select a conversation first'} maxLength={5000} /><button type="submit" disabled={!activeConversation || connecting || !draft.trim() || sending}>{sending ? '…' : 'Send'}</button></form>
+          <header className="chat-header">{activeConversation ? <><div className="message-avatar large">{activeConversation.other?.avatar_url ? <img src={activeConversation.other.avatar_url} alt="" /> : (currentTitle?.[0] || 'W').toUpperCase()}</div><div><strong>{currentTitle}</strong><span>{otherTyping ? 'Typing…' : isOtherOnline ? 'Online' : currentUsername}</span></div><span className={`chat-status ${isOtherOnline ? 'online' : ''}`}>{connecting ? 'CONNECTING' : wsRef.current?.readyState === WebSocket.OPEN ? 'LIVE' : 'OFFLINE'}</span></> : <div><strong>Select a person</strong><span>Start a private conversation</span></div>}</header>
+          <div className="chat-messages">{activeConversation ? (messages.length ? messages.map((message) => <div key={message.id} className={`bubble-row ${message.senderId === user.id ? 'mine' : ''}`}><div className="bubble">{message.content}<time>{new Date(message.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</time>{message.senderId === user.id && <small className="message-receipt">{message.readAt ? 'Seen' : 'Sent'}</small>}</div></div>) : <div className="chat-empty">No messages yet. Say hello.</div>) : <div className="chat-empty">Choose someone from the left to begin.</div>}{otherTyping && <div className="typing-indicator">Typing<span>•••</span></div>}</div>
+          <form className="chat-compose" onSubmit={sendMessage}><input value={draft} onChange={onDraftChange} onBlur={() => sendTyping(false)} disabled={!activeConversation || connecting} placeholder={activeConversation ? 'Write a message…' : 'Select a conversation first'} maxLength={5000} /><button type="submit" disabled={!activeConversation || connecting || !draft.trim() || sending}>{sending ? '…' : 'Send'}</button></form>
+          {activeConversation && messageStatus && <div className="chat-footer-status">Last message: {messageStatus}</div>}
         </section>
       </div>
     </section>
