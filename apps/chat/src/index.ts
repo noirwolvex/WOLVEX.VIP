@@ -24,7 +24,6 @@ type SocketAttachment = { userId: string; connectedAt: string };
 function getBearerToken(request: Request): string | null {
   const authorization = request.headers.get("Authorization");
   if (authorization?.startsWith("Bearer ")) return authorization.slice("Bearer ".length).trim();
-
   const protocolHeader = request.headers.get("Sec-WebSocket-Protocol");
   if (!protocolHeader) return null;
   const protocols = protocolHeader.split(",").map((value) => value.trim()).filter(Boolean);
@@ -65,10 +64,19 @@ export class MyDurableObject extends DurableObject<Env> {
         created_at TEXT NOT NULL,
         read_at TEXT
       );
+    `);
+
+    // Existing Durable Objects may have the original schema without read_at.
+    try {
+      this.ctx.storage.sql.exec(`ALTER TABLE messages ADD COLUMN read_at TEXT`);
+    } catch {
+      // Column already exists.
+    }
+
+    this.ctx.storage.sql.exec(`
       CREATE INDEX IF NOT EXISTS idx_messages_created_at ON messages(created_at);
       CREATE INDEX IF NOT EXISTS idx_messages_sender_read ON messages(sender_id, read_at);
     `);
-    try { this.ctx.storage.sql.exec(`ALTER TABLE messages ADD COLUMN read_at TEXT`); } catch { /* exists */ }
   }
 
   private broadcast(payload: unknown, exclude?: WebSocket) {
