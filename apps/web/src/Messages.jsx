@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { supabase } from './lib/supabase';
 
 export default function Messages({ user, profile }) {
@@ -15,8 +15,17 @@ export default function Messages({ user, profile }) {
     setLoading(true);
     setError('');
     try {
+      const { data: followedRows, error: followError } = await supabase
+        .from('follows')
+        .select('following_id')
+        .eq('follower_id', user.id);
+      if (followError) throw followError;
+
+      const followedIds = [...new Set((followedRows || []).map((row) => row.following_id))];
       const [{ data: profileRows, error: profileError }, { data: memberships, error: membershipError }] = await Promise.all([
-        supabase.from('profiles').select('id, username, display_name, avatar_url').neq('id', user.id).order('created_at', { ascending: false }).limit(50),
+        followedIds.length
+          ? supabase.from('profiles').select('id, username, display_name, avatar_url').in('id', followedIds).order('display_name', { ascending: true })
+          : Promise.resolve({ data: [], error: null }),
         supabase.from('conversation_members').select('conversation_id, user_id').eq('user_id', user.id),
       ]);
       if (profileError) throw profileError;
@@ -24,68 +33,132 @@ export default function Messages({ user, profile }) {
       setPeople(profileRows || []);
 
       const ids = (memberships || []).map((m) => m.conversation_id);
-      if (!ids.length) { setConversations([]); setLoading(false); return; }
+      if (!ids.length) {
+        setConversations([]);
+        setLoading(false);
+        return;
+      }
+
       const [{ data: convs, error: convError }, { data: memberRows, error: memberError }] = await Promise.all([
         supabase.from('conversations').select('id, updated_at').in('id', ids).order('updated_at', { ascending: false }),
         supabase.from('conversation_members').select('conversation_id, user_id').in('conversation_id', ids),
       ]);
       if (convError) throw convError;
       if (memberError) throw memberError;
+
       const otherIds = [...new Set((memberRows || []).filter((m) => m.user_id !== user.id).map((m) => m.user_id))];
-      const { data: otherProfiles } = otherIds.length ? await supabase.from('profiles').select('id, username, display_name, avatar_url').in('id', otherIds) : { data: [] };
+      const { data: otherProfiles, error: otherProfilesError } = otherIds.length
+        ? await supabase.from('profiles').select('id, username, display_name, avatar_url').in('id', otherIds)
+        : { data: [], error: null };
+      if (otherProfilesError) throw otherProfilesError;
+
       const byId = Object.fromEntries((otherProfiles || []).map((p) => [p.id, p]));
-      const enriched = (convs || []).map((c) => ({ ...c, other: byId[(memberRows || []).find((m) => m.conversation_id === c.id && m.user_id !== user.id)?.user_id] || null }));
+      const enriched = (convs || []).map((conversation) => {
+        const otherId = (memberRows || []).find((m) => m.conversation_id === conversation.id && m.user_id !== user.id)?.user_id;
+        return { ...conversation, other: byId[otherId] || null };
+      });
       setConversations(enriched);
     } catch (e) {
+      console.error('Messages load error:', e);
       setError(e instanceof Error ? e.message : 'Unable to load messages.');
-    } finally { setLoading(false); }
+    } finally {
+      setLoading(false);
+    }
   };
 
   const loadMessages = async (conversationId) => {
-    const { data, error: e } = await supabase.from('messages').select('id, conversation_id, sender_id, content, created_at, read_at').eq('conversation_id', conversationId).order('created_at', { ascending: true }).limit(500);
-    if (e) { setError(e.message); return; }
+    const { data, error: loadError } = await supabase
+      .from('messages')
+      .select('id, conversation_id, sender_id, content, created_at, read_at')
+      .eq('conversation_id', conversationId)
+      .order('created_at', { ascending: true })
+      .limit(500);
+    if (loadError) {
+      setError(loadError.message);
+      return;
+    }
     setMessages(data || []);
   };
 
   const openWith = async (person) => {
-    const { data: existing } = await supabase.from('conversation_members').select('conversation_id').eq('user_id', user.id);
-    const ids = (existing || []).map((x) => x.conversation_id);
-    if (ids.length) {
-      const { data: shared } = await supabase.from('conversation_members').select('conversation_id, user_id').in('conversation_id', ids).eq('user_id', person.id);
-      if (shared?.length) {
-        const id = shared[0].conversation_id;
-        setActiveConversation({ id, other: person });
-        await loadMessages(id);
-        return;
+    setError('');
+    try {
+      const { data: existing, error: existingError } = await supabase
+        .from('conversation_members')
+        .select('conversation_id')
+        .eq('user_id', user.id);
+      if (existingError) throw existingError;
+
+      const ids = (existing || []).map((row) => row.conversation_id);
+      if (ids.length) {
+        const { data: shared, error: sharedError } = await supabase
+          .from('conversation_members')
+          .select('conversation_id, user_id')
+          .in('conversation_id', ids)
+          .eq('user_id', person.id);
+        if (sharedError) throw sharedError;
+        if (shared?.length) {
+          const id = shared[0].conversation_id;
+          const conversation = { id, other: person };
+          setActiveConversation(conversation);
+          await loadMessages(id);
+          return;
+        }
       }
+
+      const { data: conv, error: convError } = await supabase
+        .from('conversations')
+        .insert({})
+        .select('id, updated_at')
+        .single();
+      if (convError) throw convError;
+
+      const { error: memberError } = await supabase.from('conversation_members').insert([
+        { conversation_id: conv.id, user_id: user.id },
+        { conversation_id: conv.id, user_id: person.id },
+      ]);
+      if (memberError) throw memberError;
+
+      const newConversation = { ...conv, other: person };
+      setConversations((prev) => [newConversation, ...prev.filter((c) => c.id !== conv.id)]);
+      setActiveConversation(newConversation);
+      setMessages([]);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Unable to start this conversation.');
     }
-    const { data: conv, error: convError } = await supabase.from('conversations').insert({}).select('id, updated_at').single();
-    if (convError) { setError(convError.message); return; }
-    const { error: memberError } = await supabase.from('conversation_members').insert([{ conversation_id: conv.id, user_id: user.id }, { conversation_id: conv.id, user_id: person.id }]);
-    if (memberError) { setError(memberError.message); return; }
-    setConversations((prev) => [{ ...conv, other: person }, ...prev]);
-    setActiveConversation({ id: conv.id, other: person });
-    setMessages([]);
   };
 
-  useEffect(() => { loadData(); }, []);
+  useEffect(() => {
+    loadData();
+  }, [user.id]);
 
   useEffect(() => {
-    if (!activeConversation?.id) return;
+    if (!activeConversation?.id) return undefined;
     loadMessages(activeConversation.id);
-    const channel = supabase.channel(`messages:${activeConversation.id}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `conversation_id=eq.${activeConversation.id}` }, (payload) => setMessages((prev) => prev.some((m) => m.id === payload.new.id) ? prev : [...prev, payload.new]))
+    const channel = supabase
+      .channel(`messages:${activeConversation.id}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `conversation_id=eq.${activeConversation.id}` }, (payload) => {
+        setMessages((prev) => (prev.some((message) => message.id === payload.new.id) ? prev : [...prev, payload.new]));
+      })
       .subscribe();
-    return () => { supabase.removeChannel(channel); };
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, [activeConversation?.id]);
 
   const sendMessage = async (e) => {
     e.preventDefault();
     const content = draft.trim();
     if (!content || !activeConversation || sending) return;
-    setSending(true); setError('');
-    const { error: e2 } = await supabase.from('messages').insert({ conversation_id: activeConversation.id, sender_id: user.id, content });
-    if (e2) setError(e2.message); else setDraft('');
+    setSending(true);
+    setError('');
+    const { error: sendError } = await supabase.from('messages').insert({
+      conversation_id: activeConversation.id,
+      sender_id: user.id,
+      content,
+    });
+    if (sendError) setError(sendError.message);
+    else setDraft('');
     setSending(false);
   };
 
@@ -93,19 +166,25 @@ export default function Messages({ user, profile }) {
   const currentUsername = activeConversation?.other?.username ? `@${activeConversation.other.username}` : '';
 
   return <section className="messages-page">
-    <div className="messages-heading"><div><p className="dashboard-kicker">MESSAGES / DIRECT</p><h1>Talk to your <em>people</em>.</h1><p>Private one-to-one conversations with WOLVEX members.</p></div></div>
+    <div className="messages-heading">
+      <div>
+        <p className="dashboard-kicker">MESSAGES / DIRECT</p>
+        <h1>Talk to your <em>people</em>.</h1>
+        <p>Message people you follow privately on WOLVEX.</p>
+      </div>
+    </div>
     {error && <p className="post-error">{error}</p>}
     <div className="messages-layout">
       <aside className="messages-list-panel">
         <div className="messages-panel-title">CONVERSATIONS</div>
-        {loading ? <div className="messages-empty">Loading…</div> : conversations.length ? conversations.map((c) => <button key={c.id} className={`message-person ${activeConversation?.id === c.id ? 'active' : ''}`} onClick={() => setActiveConversation(c)}><div className="message-avatar">{c.other?.avatar_url ? <img src={c.other.avatar_url} alt=""/> : (c.other?.display_name?.[0] || c.other?.username?.[0] || 'W').toUpperCase()}</div><div><strong>{c.other?.display_name || c.other?.username || 'WOLVEX member'}</strong><span>@{c.other?.username || 'member'}</span></div></button>) : <div className="messages-empty">No conversations yet.</div>}
-        <div className="messages-panel-title people-title">PEOPLE</div>
-        <div className="people-list">{people.slice(0, 20).map((p) => <button key={p.id} className="message-person" onClick={() => openWith(p)}><div className="message-avatar">{p.avatar_url ? <img src={p.avatar_url} alt=""/> : (p.display_name?.[0] || p.username?.[0] || 'W').toUpperCase()}</div><div><strong>{p.display_name || p.username}</strong><span>@{p.username}</span></div><span className="message-start">+</span></button>)}</div>
+        {loading ? <div className="messages-empty">Loading…</div> : conversations.length ? conversations.map((conversation) => <button key={conversation.id} className={`message-person ${activeConversation?.id === conversation.id ? 'active' : ''}`} onClick={() => { setActiveConversation(conversation); loadMessages(conversation.id); }}><div className="message-avatar">{conversation.other?.avatar_url ? <img src={conversation.other.avatar_url} alt=""/> : (conversation.other?.display_name?.[0] || conversation.other?.username?.[0] || 'W').toUpperCase()}</div><div><strong>{conversation.other?.display_name || conversation.other?.username || 'WOLVEX member'}</strong><span>@{conversation.other?.username || 'member'}</span></div></button>) : <div className="messages-empty">No conversations yet.</div>}
+        <div className="messages-panel-title people-title">FOLLOWING</div>
+        <div className="people-list">{people.length ? people.map((person) => <button key={person.id} className="message-person" onClick={() => openWith(person)}><div className="message-avatar">{person.avatar_url ? <img src={person.avatar_url} alt=""/> : (person.display_name?.[0] || person.username?.[0] || 'W').toUpperCase()}</div><div><strong>{person.display_name || person.username}</strong><span>@{person.username}</span></div><span className="message-start">+</span></button>) : <div className="messages-empty">Follow someone from Explore to message them.</div>}</div>
       </aside>
       <section className="chat-panel">
-        <header className="chat-header">{activeConversation ? <><div className="message-avatar large">{activeConversation.other?.avatar_url ? <img src={activeConversation.other.avatar_url} alt=""/> : (currentTitle?.[0] || 'W').toUpperCase()}</div><div><strong>{currentTitle}</strong><span>{currentUsername}</span></div></> : <div><strong>Select a person</strong><span>Start a private conversation</span></div>}</header>
-        <div className="chat-messages">{activeConversation ? (messages.length ? messages.map((m) => <div key={m.id} className={`bubble-row ${m.sender_id === user.id ? 'mine' : ''}`}><div className="bubble">{m.content}<time>{new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</time></div></div>) : <div className="chat-empty">No messages yet. Say hello.</div>) : <div className="chat-empty">Choose someone from the left to begin.</div>}</div>
-        <form className="chat-compose" onSubmit={sendMessage}><input value={draft} onChange={(e) => setDraft(e.target.value)} disabled={!activeConversation} placeholder={activeConversation ? 'Write a message…' : 'Select a conversation first'} maxLength={5000}/><button type="submit" disabled={!activeConversation || !draft.trim() || sending}>{sending ? '…' : 'Send'}</button></form>
+        <header className="chat-header">{activeConversation ? <><div className="message-avatar large">{activeConversation.other?.avatar_url ? <img src={activeConversation.other.avatar_url} alt=""/> : (currentTitle?.[0] || 'W').toUpperCase()}</div><div><strong>{currentTitle}</strong><span>{currentUsername}</span></div></> : <div><strong>Select a person</strong><span>Choose someone you follow to start a private conversation.</span></div>}</header>
+        <div className="chat-messages">{activeConversation ? (messages.length ? messages.map((message) => <div key={message.id} className={`bubble-row ${message.sender_id === user.id ? 'mine' : ''}`}><div className="bubble">{message.content}<time>{new Date(message.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</time></div></div>) : <div className="chat-empty">No messages yet. Say hello.</div>) : <div className="chat-empty">Choose someone from Following to begin.</div>}</div>
+        <form className="chat-compose" onSubmit={sendMessage}><input value={draft} onChange={(e) => setDraft(e.target.value)} disabled={!activeConversation} placeholder={activeConversation ? 'Write a message…' : 'Select someone first'} maxLength={5000}/><button type="submit" disabled={!activeConversation || !draft.trim() || sending}>{sending ? '…' : 'Send'}</button></form>
       </section>
     </div>
   </section>;
