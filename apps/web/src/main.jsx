@@ -13,6 +13,17 @@ function WMark() {
   );
 }
 
+function GoogleIcon() {
+  return (
+    <svg className="google-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path fill="#4285F4" d="M21.35 12.23c0-.72-.06-1.42-.18-2.09H12v3.96h5.24a4.48 4.48 0 0 1-1.94 2.94v2.45h3.14c1.84-1.69 2.91-4.18 2.91-7.26Z" />
+      <path fill="#34A853" d="M12 21.6c2.63 0 4.84-.87 6.45-2.36l-3.14-2.45c-.87.58-1.98.92-3.31.92-2.54 0-4.7-1.72-5.47-4.03H3.28v2.53A9.73 9.73 0 0 0 12 21.6Z" />
+      <path fill="#FBBC05" d="M6.53 13.68a5.84 5.84 0 0 1 0-3.36V7.79H3.28a9.76 9.76 0 0 0 0 8.42l3.25-2.53Z" />
+      <path fill="#EA4335" d="M12 6.29c1.43 0 2.71.49 3.72 1.45l2.79-2.79C16.83 3.4 14.63 2.4 12 2.4a9.73 9.73 0 0 0-8.72 5.39l3.25 2.53C7.3 8.01 9.46 6.29 12 6.29Z" />
+    </svg>
+  );
+}
+
 function App() {
   const [session, setSession] = useState(null);
   const [profile, setProfile] = useState(undefined);
@@ -50,6 +61,7 @@ function App() {
         .maybeSingle();
 
       if (!mounted) return;
+
       if (profileError) {
         setError(profileError.message);
         setProfile(null);
@@ -65,7 +77,11 @@ function App() {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       setSession(nextSession);
-      setProfile(nextSession ? undefined : null);
+      if (!nextSession) {
+        setProfile(null);
+      } else {
+        setProfile(undefined);
+      }
     });
 
     return () => {
@@ -134,7 +150,10 @@ function App() {
         });
 
         if (signUpError) throw signUpError;
-        if (data.session) await supabase.auth.signOut();
+
+        if (data.session) {
+          await supabase.auth.signOut();
+        }
 
         setMode('login');
         setMessage('Account created. Check your email to verify your account, then sign in below.');
@@ -155,6 +174,23 @@ function App() {
     }
   };
 
+  const handleGoogleLogin = async () => {
+    resetFeedback();
+    setLoading(true);
+
+    try {
+      const { error: oauthError } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: window.location.origin },
+      });
+
+      if (oauthError) throw oauthError;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to continue with Google.');
+      setLoading(false);
+    }
+  };
+
   const handleLogout = async () => {
     resetFeedback();
     setLoading(true);
@@ -171,6 +207,10 @@ function App() {
     }
   };
 
+  const handleProfileComplete = (savedProfile) => {
+    setProfile(savedProfile);
+  };
+
   if (session && profile === undefined) {
     return (
       <main className="site-shell signed-in-shell">
@@ -185,7 +225,7 @@ function App() {
   }
 
   if (session && !profile) {
-    return <ProfileOnboarding user={session.user} onComplete={setProfile} />;
+    return <ProfileOnboarding user={session.user} onComplete={handleProfileComplete} />;
   }
 
   if (session) {
@@ -204,7 +244,7 @@ function App() {
         <section className="signed-in-layout">
           <div>
             <p className="kicker">ACCESS GRANTED</p>
-            <h1 className="hero-title hero-title-small">Welcome<br /><em>{profile.display_name || profile.username}</em></h1>
+            <h1 className="hero-title hero-title-small">Welcome<br /><em>{profile.display_name || profile.username || 'back.'}</em></h1>
             <p className="hero-copy">Your WOLVEX identity is active. The ecosystem is waiting.</p>
           </div>
           <div className="access-panel">
@@ -292,6 +332,14 @@ function App() {
               </button>
             </form>
 
+            {!isCreate && (
+              <button className="google-cta google-secondary" type="button" onClick={handleGoogleLogin} disabled={loading}>
+                <GoogleIcon />
+                <span>Continue with Google</span>
+                <span className="cta-arrow">↗</span>
+              </button>
+            )}
+
             {message && <p className="auth-message">{message}</p>}
             {error && <p className="error">{error}</p>}
 
@@ -315,7 +363,12 @@ function App() {
       <section className="lower-strip">
         <div className="strip-label">THE ECOSYSTEM</div>
         <div className="strip-items">
-          <span>Social</span><span>Freelance</span><span>Creator</span><span>Education</span><span>AI</span><span>Developer</span>
+          <span>Social</span>
+          <span>Freelance</span>
+          <span>Creator</span>
+          <span>Education</span>
+          <span>AI</span>
+          <span>Developer</span>
         </div>
       </section>
 
