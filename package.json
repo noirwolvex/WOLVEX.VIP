@@ -1,0 +1,13 @@
+{
+  "name": "noir-wolvex",
+  "private": true,
+  "version": "0.1.0",
+  "description": "NOIR-WOLVEX monorepo: social, professional, freelance, education, AI and creator platform.",
+  "workspaces": ["apps/web", "apps/mobile", "packages/*"],
+  "scripts": {
+    "web": "npm --workspace apps/web run dev",
+    "web:build": "npm --workspace apps/web run build",
+    "mobile": "npm --workspace apps/mobile start",
+    "typecheck": "npm --workspaces run typecheck"
+  }
+}
