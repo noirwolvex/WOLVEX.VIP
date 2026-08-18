@@ -1,4 +1,4 @@
-# NOIR-WOLVEX 🐺
+# WOLVEX.VIP 🐺
 
 **Social + Professional + Freelance + Education + AI + Creator Platform**
 
