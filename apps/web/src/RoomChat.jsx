@@ -4,10 +4,9 @@ const CHAT_URL=import.meta.env.VITE_CHAT_URL||'ws://localhost:8787';
 
 export default function RoomChat({room,user,onClose}){
  const [messages,setMessages]=useState([]),[draft,setDraft]=useState(''),[online,setOnline]=useState([]),[typing,setTyping]=useState(false),[error,setError]=useState(''),[connecting,setConnecting]=useState(true);
- const ws=useRef(null),typingTimer=useRef(null),retryTimer=useRef(null),retryCount=useRef(0),unmounted=useRef(false),end=useRef(null);
+ const ws=useRef(null),typingTimer=useRef(null),retryTimer=useRef(null),retryCount=useRef(0),end=useRef(null);
  useEffect(()=>{
   let alive=true;
-  unmounted.current=false;
   const connect=async()=>{
    try{
     const {data,error:e}=await supabase.auth.getSession();
@@ -16,56 +15,17 @@ export default function RoomChat({room,user,onClose}){
     const base=CHAT_URL.replace(/^http/,'ws').replace(/\/$/,'');
     setConnecting(true);
     setError('');
-    const socket=new WebSocket(`${base}/ws/room/${encodeURIComponent(room.id)}`,['bearer',token]);
+    const protocol=`wolvex-bearer.${token}`;
+    const socket=new WebSocket(`${base}/ws/room/${encodeURIComponent(room.id)}`,protocol);
     ws.current=socket;
-    socket.onopen=()=>{
-      if(!alive)return;
-      retryCount.current=0;
-      setConnecting(false);
-      setError('');
-      socket.send(JSON.stringify({type:'ping'}));
-    };
-    socket.onmessage=e=>{
-      try{
-       const p=JSON.parse(e.data);
-       if(p.type==='pong')return;
-       if(p.type==='history')setMessages(p.messages||[]);
-       else if(p.type==='message'&&p.message)setMessages(x=>x.some(m=>m.id===p.message.id)?x:[...x,p.message]);
-       else if(p.type==='presence')setOnline(p.onlineUserIds||[]);
-       else if(p.type==='typing'&&p.userId!==user.id)setTyping(Boolean(p.isTyping));
-       else if(p.type==='error')setError(p.message||'Room error.');
-      }catch{setError('Invalid room response.');}
-    };
-    socket.onerror=()=>{
-      if(!alive)return;
-      setConnecting(false);
-    };
-    socket.onclose=event=>{
-      if(!alive)return;
-      ws.current=null;
-      setConnecting(false);
-      setOnline([]);
-      setTyping(false);
-      if(event.code!==1000 && retryCount.current<4){
-        const attempt=++retryCount.current;
-        setError(`Reconnecting to room… (${attempt}/4)`);
-        retryTimer.current=setTimeout(connect,Math.min(1000*attempt,4000));
-      }else if(event.code!==1000){
-        setError(`Room connection closed (${event.code}).`);
-      }
-    };
-   }catch(e){
-    if(!alive)return;
-    setConnecting(false);
-    if(retryCount.current<4){
-      const attempt=++retryCount.current;
-      setError(`Reconnecting to room… (${attempt}/4)`);
-      retryTimer.current=setTimeout(connect,Math.min(1000*attempt,4000));
-    }else setError(e instanceof Error?e.message:'Unable to connect to room.');
-   }
+    socket.onopen=()=>{if(!alive)return;retryCount.current=0;setConnecting(false);setError('');socket.send(JSON.stringify({type:'ping'}));};
+    socket.onmessage=e=>{try{const p=JSON.parse(e.data);if(p.type==='pong')return;if(p.type==='history')setMessages(p.messages||[]);else if(p.type==='message'&&p.message)setMessages(x=>x.some(m=>m.id===p.message.id)?x:[...x,p.message]);else if(p.type==='presence')setOnline(p.onlineUserIds||[]);else if(p.type==='typing'&&p.userId!==user.id)setTyping(Boolean(p.isTyping));else if(p.type==='error')setError(p.message||'Room error.');}catch{setError('Invalid room response.');}};
+    socket.onerror=()=>{if(alive)setConnecting(false);};
+    socket.onclose=event=>{if(!alive)return;ws.current=null;setConnecting(false);setOnline([]);setTyping(false);if(event.code!==1000&&retryCount.current<4){const attempt=++retryCount.current;setError(`Reconnecting to room… (${attempt}/4)`);retryTimer.current=setTimeout(connect,Math.min(1000*attempt,4000));}else if(event.code!==1000)setError(`Room connection closed (${event.code}).`);};
+   }catch(e){if(!alive)return;setConnecting(false);if(retryCount.current<4){const attempt=++retryCount.current;setError(`Reconnecting to room… (${attempt}/4)`);retryTimer.current=setTimeout(connect,Math.min(1000*attempt,4000));}else setError(e instanceof Error?e.message:'Unable to connect to room.');}
   };
   connect();
-  return()=>{alive=false;unmounted.current=true;if(retryTimer.current)clearTimeout(retryTimer.current);if(ws.current){ws.current.close(1000,'leave room');ws.current=null;}if(typingTimer.current)clearTimeout(typingTimer.current)};
+  return()=>{alive=false;if(retryTimer.current)clearTimeout(retryTimer.current);if(ws.current){ws.current.close(1000,'leave room');ws.current=null;}if(typingTimer.current)clearTimeout(typingTimer.current)};
  },[room.id,user.id]);
  useEffect(()=>{end.current?.scrollIntoView({behavior:'smooth'})},[messages,typing]);
  const sendTyping=v=>{if(ws.current?.readyState===WebSocket.OPEN)ws.current.send(JSON.stringify({type:'typing',isTyping:v}))};
