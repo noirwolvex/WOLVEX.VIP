@@ -1,0 +1,18 @@
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Cloudflare local secrets
+apps/chat/.dev.vars
+apps/chat/.wrangler/
+
+# Build / local tooling
+dist/
+**/dist/
+.vite/
+**/.vite/
