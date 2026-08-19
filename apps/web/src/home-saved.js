@@ -99,18 +99,13 @@ export async function applySavedFilter(targetPage, filter) {
   });
 }
 
-async function resetFilter(targetPage) {
-  if (!targetPage) return;
-  targetPage.dataset.homeFilter = 'all';
-  const cards = [...targetPage.querySelectorAll('.feed-list article.post-card')];
-  cards.forEach((card) => { card.style.display = ''; });
-  await decorateCards();
-}
-
 window.addEventListener('wolvex:home-filter', async (event) => {
   if (!page || event.detail?.page !== page) return;
-  if (event.detail.filter === 'saved') await applySavedFilter(page, 'saved');
-  else await resetFilter(page);
+  // The category filters (ALL / IMAGES / VIDEOS / PHRASES) are owned by
+  // home-navigation.js. This module must never reset their visibility.
+  if (event.detail.filter === 'saved') {
+    await applySavedFilter(page, 'saved');
+  }
 });
 
 async function sync() {
