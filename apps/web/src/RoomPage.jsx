@@ -4,6 +4,7 @@ import RoomChat from'./RoomChat';
 import'./rooms.css';
 import'./room-page-layout.css';
 import'./room-redesign.css';
+import'./wolvex-room.css';
 
 export default function RoomPage({user,slug,onBack}){
  const[room,setRoom]=useState(null),[score,setScore]=useState(0),[member,setMember]=useState(false),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState('');
