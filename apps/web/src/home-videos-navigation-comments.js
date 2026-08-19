@@ -28,7 +28,10 @@ function ensureBackButton(page) {
   const feed = getFeed(page);
   if (!feed || activeFilter !== 'videos') return;
 
-  const existing = page.querySelector('[data-home-videos-back-button]');
+  // Remove the legacy long back button introduced by older video navigation code.
+  page.querySelectorAll('.home-videos-back-button').forEach((node) => node.remove());
+
+  const existing = page.querySelector('[data-home-videos-back-compact]');
   if (existing) {
     backButton = existing;
     return;
@@ -37,11 +40,11 @@ function ensureBackButton(page) {
   backButton?.remove();
   backButton = document.createElement('button');
   backButton.type = 'button';
-  backButton.className = 'home-videos-back-button';
-  backButton.dataset.homeVideosBackButton = 'true';
+  backButton.className = 'home-videos-back-compact';
+  backButton.dataset.homeVideosBackCompact = 'true';
   backButton.setAttribute('aria-label', 'Back to Home');
   backButton.title = 'Back to Home';
-  backButton.innerHTML = '<span class="home-videos-back-icon" aria-hidden="true">←</span><span class="home-videos-back-label">HOME</span>';
+  backButton.innerHTML = '<span class="home-videos-back-compact-icon" aria-hidden="true">←</span>';
   backButton.addEventListener('click', goHome);
 
   page.appendChild(backButton);
@@ -100,7 +103,7 @@ function apply(page, filter) {
     ensureBackButton(page);
     enhanceComments(page);
   } else {
-    page.querySelectorAll('[data-home-videos-back-button]').forEach((node) => node.remove());
+    page.querySelectorAll('[data-home-videos-back-compact], .home-videos-back-button').forEach((node) => node.remove());
     backButton = null;
     page.querySelectorAll('.home-video-comments-enhanced.video-comments-open').forEach((area) => {
       area.classList.remove('video-comments-open');
@@ -113,8 +116,6 @@ window.addEventListener('wolvex:home-filter', (event) => {
   if (!page || !isHome(page)) return;
   apply(page, event.detail?.filter || 'all');
 });
-
-boot();
 
 function boot() {
   const page = [...document.querySelectorAll('.dashboard-center')].find(isHome);
