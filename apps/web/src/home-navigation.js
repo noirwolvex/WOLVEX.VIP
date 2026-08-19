@@ -10,6 +10,8 @@ let mounted = null;
 let nav = null;
 let selectedFilter = 'all';
 let applying = false;
+let rootObserver = null;
+let syncQueued = false;
 
 function isHome(page) {
   return page?.querySelector('.dashboard-kicker')?.textContent?.trim() === 'HOME / PERSONAL FEED';
@@ -60,6 +62,8 @@ function applyFilter(page, filter) {
 }
 
 function mount(page) {
+  if (!page) return;
+
   if (mounted === page && nav?.isConnected) {
     applyVisibleFilter(page, selectedFilter);
     return;
@@ -100,18 +104,44 @@ function findHome() {
 }
 
 function sync() {
+  syncQueued = false;
   const page = findHome();
-  if (page) mount(page);
+
+  if (!page) {
+    mounted = null;
+    nav = null;
+    return;
+  }
+
+  mount(page);
+}
+
+function queueSync() {
+  if (syncQueued) return;
+  syncQueued = true;
+  requestAnimationFrame(sync);
 }
 
 window.addEventListener('wolvex:home-filter', (event) => {
   const page = event.detail?.page;
   if (!page || !isHome(page)) return;
-  if (page !== mounted) mount(page);
+  if (page !== mounted || !nav?.isConnected) mount(page);
   applyVisibleFilter(page, event.detail?.filter || selectedFilter);
 });
 
-document.addEventListener('DOMContentLoaded', () => {
-  [0, 100, 300, 800, 1500].forEach((delay) => setTimeout(sync, delay));
-});
-sync();
+function boot() {
+  queueSync();
+  setTimeout(queueSync, 50);
+  setTimeout(queueSync, 250);
+  setTimeout(queueSync, 750);
+  setTimeout(queueSync, 1500);
+
+  const root = document.getElementById('root');
+  if (root && !rootObserver) {
+    rootObserver = new MutationObserver(() => queueSync());
+    rootObserver.observe(root, { childList: true });
+  }
+}
+
+document.addEventListener('DOMContentLoaded', boot, { once: true });
+window.addEventListener('load', queueSync, { once: true });
