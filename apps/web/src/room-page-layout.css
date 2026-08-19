@@ -1,0 +1,7 @@
+/* Room page layout: occupy the full dashboard canvas. Visual/layout only. */
+.dashboard-shell:has(.room-page){grid-template-columns:minmax(0,1fr)!important;display:grid!important}
+.dashboard-shell:has(.room-page)>.room-page{grid-column:1/-1!important;width:100%!important;min-width:0!important;min-height:100vh!important}
+.room-page{width:100%;min-width:0;box-sizing:border-box}
+.room-page-shell{width:100%;max-width:none;margin:0 auto}
+.room-page .room-chat{width:100%;box-sizing:border-box}
+@media(max-width:820px){.dashboard-shell:has(.room-page){grid-template-columns:1fr!important}.dashboard-shell:has(.room-page)>.room-page{grid-column:1!important}}
