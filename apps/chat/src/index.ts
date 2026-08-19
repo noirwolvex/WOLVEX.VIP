@@ -55,10 +55,16 @@ async function isRoomMember(roomId:string,accessToken:string,userId:string,env:E
 }
 
 export class MyDurableObject extends DurableObject<Env>{
- private initialize(){
+ private initialized=false;
+ private async initialize(){
+  if(this.initialized)return;
+  const schemaVersion=await this.ctx.storage.get<number>("wolvex_schema_version");
+  if(schemaVersion===2){this.initialized=true;return;}
   this.ctx.storage.sql.exec(`CREATE TABLE IF NOT EXISTS messages (id TEXT PRIMARY KEY,conversation_id TEXT NOT NULL,sender_id TEXT NOT NULL,sender_name TEXT,content TEXT NOT NULL,created_at TEXT NOT NULL,read_at TEXT,edited_at TEXT,deleted_at TEXT,reply_to_id TEXT);`);
   for(const statement of [`ALTER TABLE messages ADD COLUMN sender_name TEXT`,`ALTER TABLE messages ADD COLUMN read_at TEXT`,`ALTER TABLE messages ADD COLUMN edited_at TEXT`,`ALTER TABLE messages ADD COLUMN deleted_at TEXT`,`ALTER TABLE messages ADD COLUMN reply_to_id TEXT`]){try{this.ctx.storage.sql.exec(statement);}catch{}}
   this.ctx.storage.sql.exec(`CREATE INDEX IF NOT EXISTS idx_messages_created_at ON messages(created_at);CREATE INDEX IF NOT EXISTS idx_messages_sender_read ON messages(sender_id,read_at);CREATE TABLE IF NOT EXISTS reactions (message_id TEXT NOT NULL,user_id TEXT NOT NULL,emoji TEXT NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(message_id,user_id,emoji));CREATE INDEX IF NOT EXISTS idx_reactions_message ON reactions(message_id);CREATE TABLE IF NOT EXISTS message_reads (message_id TEXT NOT NULL,user_id TEXT NOT NULL,read_at TEXT NOT NULL,PRIMARY KEY(message_id,user_id));CREATE INDEX IF NOT EXISTS idx_reads_message ON message_reads(message_id);CREATE TABLE IF NOT EXISTS pins (message_id TEXT PRIMARY KEY,pinned_by TEXT NOT NULL,pinned_at TEXT NOT NULL);`);
+  await this.ctx.storage.put("wolvex_schema_version",2);
+  this.initialized=true;
  }
  private broadcast(payload:unknown,exclude?:WebSocket){const data=JSON.stringify(payload);for(const socket of this.ctx.getWebSockets()){if(exclude&&socket===exclude)continue;try{socket.send(data);}catch{}}}
  private userIds(){return [...new Set(this.ctx.getWebSockets().map(s=>(s.deserializeAttachment() as SocketAttachment|null)?.userId).filter((id):id is string=>Boolean(id)))];}
@@ -70,7 +76,7 @@ export class MyDurableObject extends DurableObject<Env>{
   return {...row,reactions,readBy:reads.map(r=>r.userId),readCount:reads.length,pin:pinned};
  }
  async fetch(request:Request):Promise<Response>{
-  this.initialize();
+  await this.initialize();
   if(request.headers.get("Upgrade")?.toLowerCase()!=="websocket")return Response.json({ok:true,service:"WOLVEX Chat Durable Object"});
   const userId=request.headers.get("X-Wolvex-User-Id");const senderName=request.headers.get("X-Wolvex-User-Name")||null;if(!userId)return new Response("Unauthorized",{status:401});
   const pair=new WebSocketPair();const [client,server]=Object.values(pair);this.ctx.acceptWebSocket(server);server.serializeAttachment({userId,senderName,connectedAt:new Date().toISOString()} satisfies SocketAttachment);server.send(JSON.stringify({type:"history",messages:this.getHistory()}));this.broadcastPresence();
