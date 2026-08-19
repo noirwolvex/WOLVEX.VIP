@@ -1,11 +1,11 @@
 import { supabase } from './lib/supabase';
 
 const GLOBAL = 'home-save-marker';
-
 let page = null;
 let userId = null;
 let savedIds = new Set();
 let syncing = false;
+let initStarted = false;
 
 function isHome(candidate) {
   return candidate?.querySelector('.dashboard-kicker')?.textContent?.trim() === 'HOME / PERSONAL FEED';
@@ -89,7 +89,10 @@ async function decorateCards() {
 export async function applySavedFilter(targetPage, filter) {
   if (!targetPage || !userId) return;
   targetPage.dataset.homeFilter = filter;
-  if (filter !== 'saved') return;
+  if (filter !== 'saved') {
+    [...targetPage.querySelectorAll('.feed-list article.post-card')].forEach((card) => { card.style.display = ''; });
+    return;
+  }
   await loadSavedIds();
   await decorateCards();
   const cards = [...targetPage.querySelectorAll('.feed-list article.post-card')];
@@ -101,27 +104,26 @@ export async function applySavedFilter(targetPage, filter) {
 
 window.addEventListener('wolvex:home-filter', async (event) => {
   if (!page || event.detail?.page !== page) return;
-  // The category filters (ALL / IMAGES / VIDEOS / PHRASES) are owned by
-  // home-navigation.js. This module must never reset their visibility.
-  if (event.detail.filter === 'saved') {
-    await applySavedFilter(page, 'saved');
-  }
+  if (event.detail.filter === 'saved') await applySavedFilter(page, 'saved');
 });
 
-async function sync() {
-  const candidate = [...document.querySelectorAll('.dashboard-center')].find(isHome);
-  if (!candidate) {
-    page = null;
-    return;
-  }
-  if (candidate !== page) {
-    page = candidate;
-    const user = await getUser();
-    userId = user?.id || null;
-    await loadSavedIds();
-  }
-  await decorateCards();
+async function init() {
+  if (initStarted) return;
+  initStarted = true;
+  const find = async () => {
+    const candidate = [...document.querySelectorAll('.dashboard-center')].find(isHome);
+    if (!candidate) return;
+    if (candidate !== page) {
+      page = candidate;
+      const user = await getUser();
+      userId = user?.id || null;
+      await loadSavedIds();
+    }
+    await decorateCards();
+  };
+  await find();
+  [100, 300, 800, 1500].forEach((delay) => setTimeout(() => { find(); }, delay));
 }
 
-new MutationObserver(() => { sync(); }).observe(document.body, { childList: true, subtree: true });
-sync();
+document.addEventListener('DOMContentLoaded', init);
+init();
