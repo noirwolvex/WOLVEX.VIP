@@ -1,0 +1,4 @@
+.dashboard-center > .home-page-nav,
+.dashboard-center > .dashboard-heading{display:none!important}
+.dashboard-center .home-page-nav,
+.dashboard-center .dashboard-heading{visibility:hidden!important;height:0!important;min-height:0!important;margin:0!important;padding:0!important;overflow:hidden!important;border:0!important}
