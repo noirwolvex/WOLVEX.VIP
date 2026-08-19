@@ -1,0 +1,15 @@
+/* NOIR WOLVEX — Global Chat premium canvas override */
+.dashboard-content:has(.noir-wolvex-page) .noir-global-chat{width:100%!important;max-width:none!important;margin:clamp(20px,3vw,40px) 0 0!important;padding:clamp(14px,2vw,28px)!important;border:0!important;border-radius:30px!important;background:linear-gradient(145deg,rgba(5,6,7,.58),rgba(255,255,255,.018))!important;box-shadow:0 40px 140px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.035)!important}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-chat:before{display:none!important}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-head{margin:0!important;padding:0 4px 16px!important;background:transparent!important;border:0!important;box-shadow:none!important}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-head h2{font-size:clamp(1.7rem,2.8vw,2.9rem)!important}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-shell{width:100%!important;min-height:clamp(760px,78vh,980px)!important;grid-template-rows:minmax(620px,1fr) auto!important;border-radius:24px!important;border:1px solid rgba(255,255,255,.065)!important;background:rgba(0,0,0,.24)!important;box-shadow:0 24px 90px rgba(0,0,0,.34)!important}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-body{min-height:620px!important;padding:clamp(24px,3vw,44px) clamp(18px,3vw,40px)!important}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-compose{padding:16px!important;border-top:1px solid rgba(255,255,255,.065)!important;background:rgba(3,4,5,.88)!important}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-compose input,.dashboard-content:has(.noir-wolvex-page) .noir-global-compose button{height:54px!important}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-compose input{font-size:.9rem!important}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-compose button{min-width:112px!important;font-size:.62rem!important}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-message{max-width:88%!important;margin-bottom:16px!important}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-message-main{padding:12px 14px!important;border-radius:18px!important}
+@media(max-width:900px){.dashboard-content:has(.noir-wolvex-page) .noir-global-shell{min-height:700px!important;grid-template-rows:minmax(560px,1fr) auto!important}.dashboard-content:has(.noir-wolvex-page) .noir-global-body{min-height:560px!important}}
+@media(max-width:560px){.dashboard-content:has(.noir-wolvex-page) .noir-global-chat{padding:10px!important;border-radius:22px!important}.dashboard-content:has(.noir-wolvex-page) .noir-global-shell{min-height:620px!important;grid-template-rows:minmax(500px,1fr) auto!important}.dashboard-content:has(.noir-wolvex-page) .noir-global-body{min-height:500px!important}.dashboard-content:has(.noir-wolvex-page) .noir-global-message{max-width:94%!important}.dashboard-content:has(.noir-wolvex-page) .noir-global-compose{padding:10px!important}}
