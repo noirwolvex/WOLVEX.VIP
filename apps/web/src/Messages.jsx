@@ -3,6 +3,7 @@ import { supabase } from './lib/supabase';
 
 const CHAT_URL = import.meta.env.VITE_CHAT_URL || 'ws://localhost:8787';
 const CHAT_HTTP_URL = CHAT_URL.replace(/^ws/, 'http').replace(/\/$/, '');
+const GLOBAL_CONVERSATION_ID = '00000000-0000-0000-0000-000000000001';
 const MAX_FILE_SIZE = 25 * 1024 * 1024;
 
 export default function Messages({ user }) {
@@ -40,9 +41,10 @@ export default function Messages({ user }) {
 
       const { data: memberships, error: membershipError } = await supabase.from('conversation_members').select('conversation_id').eq('user_id', user.id);
       if (membershipError) throw membershipError;
-      const conversationIds = [...new Set((memberships || []).map((row) => row.conversation_id).filter(Boolean))];
+      const conversationIds = [...new Set((memberships || []).map((row) => row.conversation_id).filter((id) => id && id !== GLOBAL_CONVERSATION_ID))];
       if (!conversationIds.length) {
         setConversations([]);
+        setActiveConversation(null);
         setLoading(false);
         return;
       }
@@ -59,10 +61,11 @@ export default function Messages({ user }) {
         : { data: [], error: null };
       if (otherProfileError) throw otherProfileError;
       const byId = Object.fromEntries((otherProfiles || []).map((p) => [p.id, p]));
-      setConversations((convs || []).map((conversation) => {
+      const next = (convs || []).map((conversation) => {
         const otherMember = (memberRows || []).find((row) => row.conversation_id === conversation.id && row.user_id !== user.id);
         return { ...conversation, other: otherMember ? byId[otherMember.user_id] || null : null };
-      }));
+      }).filter((conversation) => conversation.other);
+      setConversations(next);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load messages.');
       setPeople([]);
@@ -98,6 +101,7 @@ export default function Messages({ user }) {
   };
 
   const connectChat = async (conversation) => {
+    if (!conversation || conversation.id === GLOBAL_CONVERSATION_ID) return;
     if (wsRef.current) wsRef.current.close();
     setConnecting(true);
     setError('');
@@ -119,11 +123,11 @@ export default function Messages({ user }) {
             setMessages(history);
             history.filter((m) => m.attachmentKey).forEach(loadAttachmentUrl);
             const unread = history.filter((m) => m.senderId !== user.id && !m.readAt).map((m) => m.id);
-            if (unread.length) socket.send(JSON.stringify({ type: 'read', messageIds: unread }));
+            if (unread.length && socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: 'read', messageIds: unread }));
           } else if (payload.type === 'message' && payload.message) {
             setMessages((prev) => prev.some((m) => m.id === payload.message.id) ? prev : [...prev, payload.message]);
             if (payload.message.attachmentKey) loadAttachmentUrl(payload.message);
-            if (payload.message.senderId !== user.id) socket.send(JSON.stringify({ type: 'read', messageIds: [payload.message.id] }));
+            if (payload.message.senderId !== user.id && socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: 'read', messageIds: [payload.message.id] }));
           } else if (payload.type === 'presence') {
             setIsOtherOnline((payload.onlineUserIds || []).includes(conversation.other?.id));
           } else if (payload.type === 'typing' && payload.userId === conversation.other?.id) {
@@ -160,8 +164,13 @@ export default function Messages({ user }) {
       setError(rpcError.message || 'Unable to start this conversation.');
       return;
     }
-    setActiveConversation({ id: conversationId, updated_at: new Date().toISOString(), other: person });
-    setConversations((prev) => [{ id: conversationId, updated_at: new Date().toISOString(), other: person }, ...prev.filter((item) => item.id !== conversationId)]);
+    if (!conversationId || conversationId === GLOBAL_CONVERSATION_ID) {
+      setError('Unable to create a private conversation.');
+      return;
+    }
+    const item = { id: conversationId, updated_at: new Date().toISOString(), other: person };
+    setActiveConversation(item);
+    setConversations((prev) => [item, ...prev.filter((entry) => entry.id !== conversationId && entry.id !== GLOBAL_CONVERSATION_ID)]);
   };
 
   useEffect(() => {
@@ -175,11 +184,11 @@ export default function Messages({ user }) {
   }, [user.id]);
 
   useEffect(() => {
-    if (!activeConversation?.id) return undefined;
+    if (!activeConversation?.id || activeConversation.id === GLOBAL_CONVERSATION_ID) return undefined;
     connectChat(activeConversation);
     return () => {
       if (wsRef.current) {
-        wsRef.current.close();
+        wsRef.current.close(1000, 'conversation changed');
         wsRef.current = null;
       }
       if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
@@ -263,13 +272,13 @@ export default function Messages({ user }) {
       <div className="messages-layout">
         <aside className="messages-list-panel">
           <div className="messages-panel-title">CONVERSATIONS</div>
-          {loading ? <div className="messages-empty">Loading…</div> : conversations.length ? conversations.map((conversation) => <button key={conversation.id} className={`message-person ${activeConversation?.id === conversation.id ? 'active' : ''}`} onClick={() => setActiveConversation(conversation)} type="button"><div className="message-avatar">{conversation.other?.avatar_url ? <img src={conversation.other.avatar_url} alt="" /> : (conversation.other?.display_name?.[0] || conversation.other?.username?.[0] || 'W').toUpperCase()}</div><div><strong>{conversation.other?.display_name || conversation.other?.username || 'WOLVEX member'}</strong><span>@{conversation.other?.username || 'member'}</span></div></button>) : <div className="messages-empty">No conversations yet.</div>}
+          {loading ? <div className="messages-empty">Loading…</div> : conversations.length ? conversations.map((conversation) => <button key={conversation.id} className={`message-person ${activeConversation?.id === conversation.id ? 'active' : ''}`} onClick={() => setActiveConversation(conversation)} type="button"><div className="message-avatar">{conversation.other?.avatar_url ? <img src={conversation.other.avatar_url} alt="" /> : (conversation.other?.display_name?.[0] || conversation.other?.username?.[0] || 'W').toUpperCase()}</div><div><strong>{conversation.other?.display_name || conversation.other?.username || 'WOLVEX member'}</strong><span>@{conversation.other?.username || 'member'}</span></div></button>) : <div className="messages-empty">No private conversations yet.</div>}
           <div className="messages-panel-title people-title">FOLLOWING</div>
-          <div className="people-list">{!loading && !people.length && <div className="messages-empty">Follow someone in Explore first.</div>}{people.map((person) => <button key={person.id} className="message-person" onClick={() => openWith(person)} type="button"><div className="message-avatar">{person.avatar_url ? <img src={person.avatar_url} alt="" /> : (person.display_name?.[0] || person.username?.[0] || 'W').toUpperCase()}</div><div><strong>{person.display_name || person.username}</strong><span>@{person.username}</span></div><span className="message-start">+</span></button>)}</div>
+          <div className="people-list">{!loading && !people.length && <div className="messages-empty">Follow someone in Explore first.</div>}{people.map((person) => <button key={person.id} className="message-person" onClick={() => openWith(person)} type="button"><div className="message-avatar">{person.avatar_url ? <img src={person.avatar_url} alt="" /> : (person.display_name?.[0] || person.username?.[0] || 'W').toUpperCase()}</div><div><strong>{person.display_name || person.username}</strong><span>@{person.username || 'member'}</span></div><span className="message-start">+</span></button>)}</div>
         </aside>
         <section className="chat-panel">
           <header className="chat-header">{activeConversation ? <><div className="message-avatar large">{activeConversation.other?.avatar_url ? <img src={activeConversation.other.avatar_url} alt="" /> : (currentTitle?.[0] || 'W').toUpperCase()}</div><div><strong>{currentTitle}</strong><span>{otherTyping ? 'Typing…' : isOtherOnline ? 'Online' : currentUsername}</span></div><span className={`chat-status ${isOtherOnline ? 'online' : ''}`}>{connecting ? 'CONNECTING' : wsRef.current?.readyState === WebSocket.OPEN ? 'LIVE' : 'OFFLINE'}</span></> : <div><strong>Select a person</strong><span>Start a private conversation</span></div>}</header>
-          <div className="chat-messages">{activeConversation ? (messages.length ? messages.map((message) => <div key={message.id} className={`bubble-row ${message.senderId === user.id ? 'mine' : ''}`}><div className="bubble">{message.content && <div>{message.content}</div>}{renderAttachment(message)}<time>{new Date(message.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</time>{message.senderId === user.id && <small className="message-receipt">{message.readAt ? 'Seen' : 'Sent'}</small>}</div></div>) : <div className="chat-empty">No messages yet. Say hello.</div>) : <div className="chat-empty">Choose someone from the left to begin.</div>}{otherTyping && <div className="typing-indicator">Typing<span>•••</span></div>}</div>
+          <div className="chat-messages">{activeConversation ? (messages.length ? messages.map((message) => <div key={message.id} className={`bubble-row ${message.senderId === user.id ? 'mine' : ''}`}><div className="bubble">{message.content && <div>{message.deletedAt ? 'Message deleted' : message.content}</div>}{renderAttachment(message)}<time>{new Date(message.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</time>{message.senderId === user.id && <small className="message-receipt">{message.readAt ? 'Seen' : 'Sent'}</small>}</div></div>) : <div className="chat-empty">No messages yet. Say hello.</div>) : <div className="chat-empty">Choose someone from the left to begin.</div>}{otherTyping && <div className="typing-indicator">Typing<span>•••</span></div>}</div>
           <form className="chat-compose" onSubmit={sendMessage}>
             {selectedFile && <div className="selected-chat-file"><span>{selectedFile.name}</span><button type="button" onClick={() => { setSelectedFile(null); const input = document.getElementById('chat-file-input'); if (input) input.value = ''; }}>Remove</button></div>}
             <label className="chat-attach-button" htmlFor="chat-file-input" title="Attach image, video or file">＋</label>
