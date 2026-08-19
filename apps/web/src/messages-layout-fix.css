@@ -1,0 +1,7 @@
+.dashboard-content:has(.messages-page){grid-template-columns:minmax(0,1fr)!important;max-width:none!important;width:100%!important;margin:0!important;padding-left:clamp(18px,4vw,56px)!important;padding-right:clamp(18px,4vw,56px)!important;gap:0!important}
+.dashboard-content:has(.messages-page)>.dashboard-center{width:100%!important;max-width:none!important;min-width:0!important}
+.dashboard-content:has(.messages-page)>.dashboard-rightbar{display:none!important}
+.dashboard-content:has(.messages-page) .messages-page{width:100%!important;max-width:1600px!important;margin:0 auto!important}
+.dashboard-content:has(.messages-page) .messages-layout{width:100%!important;grid-template-columns:360px minmax(0,1fr)!important;min-width:0!important}
+@media(max-width:1100px){.dashboard-content:has(.messages-page){padding-left:22px!important;padding-right:22px!important}.dashboard-content:has(.messages-page) .messages-layout{grid-template-columns:320px minmax(0,1fr)!important}}
+@media(max-width:820px){.dashboard-content:has(.messages-page){padding-left:14px!important;padding-right:14px!important}.dashboard-content:has(.messages-page) .messages-layout{grid-template-columns:1fr!important}}
