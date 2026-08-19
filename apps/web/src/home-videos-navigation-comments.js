@@ -1,6 +1,5 @@
 let activePage = null;
 let activeFilter = 'all';
-let boundFeed = null;
 let backButton = null;
 
 function isHome(page) {
@@ -21,39 +20,44 @@ function goHome() {
   if (!activePage) return;
   activeFilter = 'all';
   dispatchHomeFilter(activePage, 'all');
-  const feed = getFeed(activePage);
-  if (feed) {
-    feed.scrollTo({ top: 0, behavior: 'smooth' });
-  }
+  getFeed(activePage)?.scrollTo({ top: 0, behavior: 'smooth' });
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function ensureBackButton(page) {
   const feed = getFeed(page);
-  if (!feed) return;
+  if (!feed || activeFilter !== 'videos') return;
 
-  if (backButton?.isConnected && backButton.closest('.dashboard-center') === page) return;
+  const existing = page.querySelector('[data-home-videos-back-button]');
+  if (existing) {
+    backButton = existing;
+    return;
+  }
 
   backButton?.remove();
   backButton = document.createElement('button');
   backButton.type = 'button';
   backButton.className = 'home-videos-back-button';
+  backButton.dataset.homeVideosBackButton = 'true';
   backButton.setAttribute('aria-label', 'Back to Home');
-  backButton.innerHTML = '<span class="home-videos-back-icon" aria-hidden="true">←</span><span>HOME</span>';
+  backButton.title = 'Back to Home';
+  backButton.innerHTML = '<span class="home-videos-back-icon" aria-hidden="true">←</span><span class="home-videos-back-label">HOME</span>';
   backButton.addEventListener('click', goHome);
 
-  feed.parentElement?.insertBefore(backButton, feed);
+  page.appendChild(backButton);
 }
 
 function enhanceComments(page) {
+  if (activeFilter !== 'videos') return;
+
   const videos = [...(page?.querySelectorAll('.feed-list article.post-card[data-home-reel="true"]') || [])];
   videos.forEach((card) => {
     const commentArea = card.querySelector('.explore-comment-area');
     if (!commentArea) return;
+
     commentArea.classList.add('home-video-comments-enhanced');
 
-    const header = commentArea.querySelector('.explore-comment-box')?.parentElement?.querySelector('.home-video-comments-head');
-    if (!header) {
+    if (!commentArea.querySelector('.home-video-comments-head')) {
       const head = document.createElement('div');
       head.className = 'home-video-comments-head';
       head.innerHTML = '<span>COMMENTS</span><span class="home-video-comments-head-line"></span>';
@@ -72,19 +76,35 @@ function enhanceComments(page) {
 
     const submit = commentArea.querySelector('button[type="submit"]');
     if (submit) submit.classList.add('home-video-comment-submit');
+
+    const toggle = card.querySelector('.explore-interaction-row button[aria-expanded]');
+    if (toggle && !toggle.dataset.videoCommentsSync) {
+      toggle.dataset.videoCommentsSync = 'true';
+      toggle.addEventListener('click', () => {
+        requestAnimationFrame(() => {
+          commentArea.classList.toggle('video-comments-open', toggle.getAttribute('aria-expanded') === 'true');
+        });
+      });
+    }
+
+    commentArea.classList.toggle('video-comments-open', toggle?.getAttribute('aria-expanded') === 'true');
   });
 }
 
 function apply(page, filter) {
+  if (!page || !isHome(page)) return;
   activePage = page;
   activeFilter = filter || 'all';
-  if (!isHome(page)) return;
+
   if (activeFilter === 'videos') {
     ensureBackButton(page);
     enhanceComments(page);
   } else {
-    backButton?.remove();
+    page.querySelectorAll('[data-home-videos-back-button]').forEach((node) => node.remove());
     backButton = null;
+    page.querySelectorAll('.home-video-comments-enhanced.video-comments-open').forEach((area) => {
+      area.classList.remove('video-comments-open');
+    });
   }
 }
 
@@ -93,6 +113,8 @@ window.addEventListener('wolvex:home-filter', (event) => {
   if (!page || !isHome(page)) return;
   apply(page, event.detail?.filter || 'all');
 });
+
+boot();
 
 function boot() {
   const page = [...document.querySelectorAll('.dashboard-center')].find(isHome);
