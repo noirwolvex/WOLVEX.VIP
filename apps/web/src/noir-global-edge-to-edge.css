@@ -1,0 +1,57 @@
+/* NOIR Global Chat — true edge-to-edge canvas */
+.dashboard-content:has(.noir-wolvex-page) .noir-global-chat{
+  position:relative!important;
+  width:100vw!important;
+  max-width:none!important;
+  margin-left:calc(50% - 50vw)!important;
+  margin-right:calc(50% - 50vw)!important;
+  padding:clamp(12px,1.8vw,24px) clamp(18px,3vw,56px)!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  overflow:visible!important;
+}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-chat:before,
+.dashboard-content:has(.noir-wolvex-page) .noir-global-chat:after{display:none!important}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-head{
+  width:min(1800px,100%);
+  margin:0 auto!important;
+  padding:0 0 18px!important;
+  border:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-shell{
+  width:min(1800px,100%)!important;
+  margin:0 auto!important;
+  min-height:clamp(860px,88vh,1180px)!important;
+  grid-template-rows:minmax(720px,1fr) auto!important;
+  border:1px solid rgba(255,255,255,.05)!important;
+  border-radius:22px!important;
+  background:linear-gradient(180deg,rgba(4,6,8,.72),rgba(1,2,3,.96))!important;
+  box-shadow:0 36px 150px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.025)!important;
+}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-body{
+  min-height:720px!important;
+  padding:clamp(26px,3vw,48px) clamp(18px,3.5vw,64px)!important;
+}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-compose{
+  padding:18px 20px!important;
+}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-compose input,
+.dashboard-content:has(.noir-wolvex-page) .noir-global-compose button{
+  height:60px!important;
+}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-compose input{font-size:.96rem!important}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-compose button{min-width:132px!important}
+@media(max-width:900px){
+  .dashboard-content:has(.noir-wolvex-page) .noir-global-chat{padding:10px 14px!important}
+  .dashboard-content:has(.noir-wolvex-page) .noir-global-shell{min-height:760px!important;grid-template-rows:minmax(620px,1fr) auto!important}
+  .dashboard-content:has(.noir-wolvex-page) .noir-global-body{min-height:620px!important}
+}
+@media(max-width:560px){
+  .dashboard-content:has(.noir-wolvex-page) .noir-global-chat{padding:6px 8px!important}
+  .dashboard-content:has(.noir-wolvex-page) .noir-global-shell{min-height:680px!important;grid-template-rows:minmax(560px,1fr) auto!important;border-radius:16px!important}
+  .dashboard-content:has(.noir-wolvex-page) .noir-global-body{min-height:560px!important;padding:18px 12px!important}
+}
