@@ -9,12 +9,15 @@
 .chat-panel{display:grid!important;grid-template-rows:auto minmax(0,1fr) auto!important;min-width:0!important;min-height:0!important;width:100%!important}
 .chat-header{min-width:0!important;width:100%!important;box-sizing:border-box!important}
 .chat-messages{min-width:0!important;width:100%!important;min-height:0!important;overflow:auto!important;box-sizing:border-box!important}
-.chat-compose{display:flex!important;align-items:center!important;flex-wrap:wrap!important;width:100%!important;box-sizing:border-box!important;gap:9px!important;padding:12px!important}
-.chat-compose .selected-chat-file{flex:1 0 100%!important;order:0!important;min-width:0!important}
-.chat-compose .chat-attach-button{order:1!important;flex:0 0 44px!important;width:44px!important;height:44px!important;display:grid!important;place-items:center!important}
-.chat-compose > input:not([type="file"]){order:2!important;flex:1 1 auto!important;width:auto!important;min-width:0!important;height:44px!important;box-sizing:border-box!important}
-.chat-compose > button[type="submit"]{order:3!important;flex:0 0 auto!important;width:auto!important;min-width:92px!important;height:44px!important;box-sizing:border-box!important}
-.chat-compose > input[type="file"]{display:none!important}
-@media(max-width:980px){.dashboard-content:has(.messages-page){padding:0 18px 60px!important}.messages-layout{grid-template-columns:320px minmax(0,1fr)!important}}
-@media(max-width:760px){.dashboard-content:has(.messages-page){padding:0 12px 52px!important}.messages-layout{grid-template-columns:1fr!important;height:auto!important;min-height:0!important}.messages-list-panel{max-height:300px!important}.chat-panel{min-height:620px!important}.chat-compose > button[type="submit"]{min-width:88px!important}}
-@media(max-width:520px){.messages-heading{padding:18px 0 16px!important}.messages-layout{border-radius:18px!important}.chat-compose{gap:7px!important}.chat-compose > button[type="submit"]{flex:1 1 100%!important;width:100%!important}.chat-compose .chat-attach-button{flex-basis:44px!important}.chat-compose > input:not([type="file"]){flex:1 1 calc(100% - 51px)!important}}
+
+/* FINAL COMPOSER — force a single desktop row and prevent inherited grid rules from collapsing the input */
+.messages-page form.chat-compose{display:grid!important;grid-template-columns:44px minmax(0,1fr) 96px!important;grid-template-rows:auto!important;align-items:center!important;width:100%!important;min-width:0!important;box-sizing:border-box!important;gap:9px!important;padding:12px!important}
+.messages-page form.chat-compose .selected-chat-file{grid-column:1 / -1!important;grid-row:1!important;min-width:0!important;width:100%!important;box-sizing:border-box!important}
+.messages-page form.chat-compose .chat-attach-button{grid-column:1!important;grid-row:2!important;display:grid!important;place-items:center!important;width:44px!important;min-width:44px!important;height:44px!important;box-sizing:border-box!important}
+.messages-page form.chat-compose > input[type="file"]{display:none!important}
+.messages-page form.chat-compose > input:not([type="file"]){grid-column:2!important;grid-row:2!important;display:block!important;width:100%!important;min-width:0!important;height:44px!important;box-sizing:border-box!important}
+.messages-page form.chat-compose > button[type="submit"]{grid-column:3!important;grid-row:2!important;display:block!important;width:96px!important;min-width:96px!important;max-width:96px!important;height:44px!important;box-sizing:border-box!important;margin:0!important;flex:none!important}
+
+@media(max-width:1100px){.dashboard-content:has(.messages-page){padding-left:22px!important;padding-right:22px!important}.messages-layout{grid-template-columns:320px minmax(0,1fr)!important}}
+@media(max-width:760px){.dashboard-content:has(.messages-page){padding-left:12px!important;padding-right:12px!important}.messages-layout{grid-template-columns:1fr!important;height:auto!important;min-height:0!important}.messages-list-panel{max-height:300px!important}.chat-panel{min-height:620px!important}.messages-page form.chat-compose{grid-template-columns:44px minmax(0,1fr)!important}.messages-page form.chat-compose > button[type="submit"]{grid-column:1 / -1!important;grid-row:3!important;width:100%!important;min-width:0!important;max-width:none!important}}
+@media(max-width:520px){.messages-heading{padding:18px 0 16px!important}.messages-layout{border-radius:18px!important}.messages-page form.chat-compose{grid-template-columns:44px minmax(0,1fr)!important;gap:7px!important;padding:10px!important}.messages-page form.chat-compose .chat-attach-button{width:44px!important;min-width:44px!important}.messages-page form.chat-compose > input:not([type="file"]){height:44px!important}.messages-page form.chat-compose > button[type="submit"]{height:44px!important}}
