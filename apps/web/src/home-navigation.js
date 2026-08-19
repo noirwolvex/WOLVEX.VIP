@@ -1,8 +1,9 @@
 const HOME_FILTERS = [
-  ['all', '01', 'ALL'],
-  ['images', '02', 'IMAGES'],
-  ['videos', '03', 'VIDEOS'],
-  ['phrases', '04', 'PHRASES'],
+  ['all', '01', 'ALL', '◈', 'Everything'],
+  ['images', '02', 'IMAGES', '▧', 'Visual posts'],
+  ['videos', '03', 'VIDEOS', '▶', 'Short-form video'],
+  ['phrases', '04', 'PHRASES', 'Aa', 'Text & ideas'],
+  ['saved', '05', 'SAVED', '☆', 'Your bookmarks'],
 ];
 
 let mounted = null;
@@ -19,18 +20,27 @@ function classify(card) {
   return 'phrases';
 }
 
+function dispatchFilter(page, filter) {
+  window.dispatchEvent(new CustomEvent('wolvex:home-filter', { detail: { page, filter } }));
+}
+
 function applyFilter(page, filter) {
   const feed = page.querySelector('.feed-list');
   if (!feed) return;
+  page.dataset.homeFilter = filter;
   const cards = [...feed.querySelectorAll('article.post-card')];
-  cards.forEach((card) => {
-    const type = classify(card);
-    const visible = filter === 'all' || filter === type;
-    card.style.display = visible ? '' : 'none';
-  });
+  if (filter !== 'saved') {
+    cards.forEach((card) => {
+      const type = classify(card);
+      card.style.display = filter === 'all' || filter === type ? '' : 'none';
+    });
+  }
   nav?.querySelectorAll('[data-home-filter]').forEach((button) => {
-    button.classList.toggle('active', button.dataset.homeFilter === filter);
+    const active = button.dataset.homeFilter === filter;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-selected', String(active));
   });
+  dispatchFilter(page, filter);
 }
 
 function mount(page) {
@@ -41,10 +51,15 @@ function mount(page) {
   nav = document.createElement('nav');
   nav.className = 'home-page-nav';
   nav.setAttribute('aria-label', 'Home feed filters');
-  nav.innerHTML = HOME_FILTERS.map(([key, index, label]) => `
-    <button type="button" data-home-filter="${key}">
+  nav.setAttribute('role', 'tablist');
+  nav.innerHTML = HOME_FILTERS.map(([key, index, label, icon, description]) => `
+    <button type="button" role="tab" data-home-filter="${key}" aria-selected="false" title="${description}">
       <span class="home-nav-index">${index}</span>
-      <span class="home-nav-label">${label}</span>
+      <span class="home-nav-icon" aria-hidden="true">${icon}</span>
+      <span class="home-nav-copy">
+        <span class="home-nav-label">${label}</span>
+        <span class="home-nav-description">${description}</span>
+      </span>
       <span class="home-nav-glow" aria-hidden="true"></span>
     </button>
   `).join('');
