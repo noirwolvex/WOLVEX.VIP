@@ -1,0 +1,28 @@
+/* WOLVEX Room Page — layout stabilization + visual polish. No behavior changes. */
+.dashboard-shell:has(.room-page){overflow:hidden;height:100vh}
+.dashboard-shell:has(.room-page) .dashboard-main{min-width:0;height:100vh;overflow:hidden}
+.dashboard-shell:has(.room-page) .dashboard-content{display:block!important;height:calc(100vh - 72px);max-width:none!important;padding:0!important;overflow:hidden!important}
+.dashboard-shell:has(.room-page) .dashboard-center{width:100%;height:100%;min-width:0;overflow:hidden}
+.dashboard-shell:has(.room-page) .dashboard-rightbar{display:none!important}
+.dashboard-shell:has(.room-page) .room-page{height:calc(100vh - 72px);min-height:0!important;max-height:none!important;overflow:hidden;box-sizing:border-box;padding:18px 28px 24px;display:block}
+.dashboard-shell:has(.room-page) .room-page-shell{width:100%;height:100%;max-width:none;margin:0;display:flex;flex-direction:column;min-height:0}
+.dashboard-shell:has(.room-page) .room-page-back{flex:0 0 auto;margin:0 0 12px 2px;align-self:flex-start}
+.dashboard-shell:has(.room-page) .room-chat{flex:1 1 auto;min-height:0!important;height:auto!important;max-height:none!important;width:100%;display:grid;grid-template-rows:88px minmax(0,1fr) auto auto;overflow:hidden!important}
+.dashboard-shell:has(.room-page) .room-chat-head{display:flex!important;align-items:center;position:relative;z-index:10;min-height:88px;overflow:hidden}
+.dashboard-shell:has(.room-page) .room-chat-body{min-height:0!important;height:auto!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain;scrollbar-gutter:stable}
+.dashboard-shell:has(.room-page) .room-chat-compose{display:grid!important;grid-template-columns:minmax(0,1fr) 132px;align-items:center;flex:0 0 auto;min-height:88px;width:100%;box-sizing:border-box}
+.dashboard-shell:has(.room-page) .room-chat-compose input{width:100%;min-width:0}
+.dashboard-shell:has(.room-page) .room-chat-compose button{width:100%;min-width:0}
+.dashboard-shell:has(.room-page) .room-chat-error{flex:0 0 auto}
+.dashboard-shell:has(.room-page) .room-message{animation:roomMessageRise .4s cubic-bezier(.2,.75,.2,1) both}
+.dashboard-shell:has(.room-page) .room-chat-head:after{content:"";position:absolute;left:24px;right:24px;bottom:0;height:1px;background:linear-gradient(90deg,transparent,var(--dash-gold),var(--dash-blue),transparent);opacity:.45;transform-origin:left;animation:roomHeaderLine 1s ease both}
+.dashboard-shell:has(.room-page) .room-chat-compose:before{content:"";position:absolute;left:18px;right:18px;top:-1px;height:1px;background:linear-gradient(90deg,transparent,rgba(217,184,108,.3),rgba(159,223,255,.34),transparent);pointer-events:none}
+.dashboard-shell:has(.room-page) .room-chat-compose input:focus{animation:composerFocus .55s ease both}
+.dashboard-shell:has(.room-page) .room-chat-compose button:not(:disabled){animation:sendIdle 3.2s ease-in-out infinite}
+@keyframes roomMessageRise{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@keyframes roomHeaderLine{from{transform:scaleX(0);opacity:0}to{transform:scaleX(1);opacity:.45}}
+@keyframes composerFocus{0%{box-shadow:0 0 0 0 rgba(159,223,255,0)}100%{box-shadow:0 0 0 4px rgba(159,223,255,.05),0 14px 34px rgba(0,0,0,.18)}}
+@keyframes sendIdle{0%,100%{box-shadow:0 12px 28px rgba(217,184,108,.14)}50%{box-shadow:0 16px 36px rgba(217,184,108,.22)}}
+@media(max-width:900px){.dashboard-shell:has(.room-page) .room-page{padding:14px 16px 18px}.dashboard-shell:has(.room-page) .room-chat{grid-template-rows:82px minmax(0,1fr) auto auto}.dashboard-shell:has(.room-page) .room-chat-head{min-height:82px;padding:15px 18px}.dashboard-shell:has(.room-page) .room-chat-compose{grid-template-columns:minmax(0,1fr) 112px;min-height:78px;padding:12px 14px}}
+@media(max-width:600px){.dashboard-shell:has(.room-page) .dashboard-content{height:calc(100vh - 64px)}.dashboard-shell:has(.room-page) .dashboard-main{height:100vh}.dashboard-shell:has(.room-page) .room-page{height:calc(100vh - 64px);padding:10px 10px 12px}.dashboard-shell:has(.room-page) .room-page-back{margin:0 0 8px}.dashboard-shell:has(.room-page) .room-chat{grid-template-rows:76px minmax(0,1fr) auto auto;border-radius:18px}.dashboard-shell:has(.room-page) .room-chat-head{min-height:76px;padding:13px 14px}.dashboard-shell:has(.room-page) .room-chat-head h3{font-size:1.3rem}.dashboard-shell:has(.room-page) .room-chat-body{padding:18px 12px 12px}.dashboard-shell:has(.room-page) .room-chat-compose{grid-template-columns:minmax(0,1fr) 92px;min-height:72px;padding:10px}.dashboard-shell:has(.room-page) .room-chat-compose input,.dashboard-shell:has(.room-page) .room-chat-compose button{height:50px;border-radius:14px}}
+@media(prefers-reduced-motion:reduce){.dashboard-shell:has(.room-page) .room-message,.dashboard-shell:has(.room-page) .room-chat-head:after,.dashboard-shell:has(.room-page) .room-chat-compose input,.dashboard-shell:has(.room-page) .room-chat-compose button{animation:none!important;transition:none!important}}
