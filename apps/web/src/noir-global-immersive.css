@@ -1,0 +1,14 @@
+.dashboard-content:has(.noir-wolvex-page) .noir-global-chat{width:calc(100% + 48px)!important;max-width:none!important;margin-left:-24px!important;margin-right:-24px!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;overflow:visible!important}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-chat:before{display:none!important}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-head{padding:0 24px 24px!important;margin:0!important}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-head h2{font-size:clamp(2rem,3.8vw,3.6rem)!important}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-shell{width:100%!important;min-height:clamp(760px,78vh,1100px)!important;height:clamp(760px,78vh,1100px)!important;max-height:none!important;grid-template-rows:minmax(0,1fr) auto!important;border:1px solid rgba(255,255,255,.065)!important;border-radius:24px!important;background:linear-gradient(180deg,rgba(2,3,5,.96),rgba(4,6,9,.9))!important;box-shadow:0 38px 140px rgba(0,0,0,.42),0 0 70px rgba(159,223,255,.025),inset 0 1px 0 rgba(255,255,255,.03)!important}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-body{min-height:0!important;height:auto!important;padding:30px 28px!important}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-compose{min-height:84px!important;padding:16px 18px!important;background:linear-gradient(180deg,rgba(3,4,7,.88),rgba(2,3,5,.98))!important}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-compose input{height:54px!important;border-radius:15px!important}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-compose button{height:54px!important;min-width:120px!important;border-radius:15px!important}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-message{max-width:min(900px,84%)!important;margin-bottom:18px!important}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-message-main{padding:13px 15px!important;border-radius:18px!important}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-message-main p{font-size:.88rem!important;line-height:1.7!important}
+@media(max-width:760px){.dashboard-content:has(.noir-wolvex-page) .noir-global-chat{width:100%!important;margin-left:0!important;margin-right:0!important}.dashboard-content:has(.noir-wolvex-page) .noir-global-head{padding:0 0 18px!important}.dashboard-content:has(.noir-wolvex-page) .noir-global-shell{min-height:650px!important;height:650px!important;border-radius:20px!important}.dashboard-content:has(.noir-wolvex-page) .noir-global-body{padding:20px 14px!important}.dashboard-content:has(.noir-wolvex-page) .noir-global-message{max-width:94%!important}}
+@media(prefers-reduced-motion:reduce){.dashboard-content:has(.noir-wolvex-page) .noir-global-chat,.dashboard-content:has(.noir-wolvex-page) .noir-global-shell{transition:none!important}}
