@@ -1,9 +1,8 @@
 const HOME_FILTERS = [
   ['all', '01', 'ALL'],
-  ['posts', '02', 'POSTS'],
-  ['images', '03', 'IMAGES'],
-  ['videos', '04', 'VIDEOS'],
-  ['phrases', '05', 'PHRASES'],
+  ['images', '02', 'IMAGES'],
+  ['videos', '03', 'VIDEOS'],
+  ['phrases', '04', 'PHRASES'],
 ];
 
 let mounted = null;
@@ -26,7 +25,7 @@ function applyFilter(page, filter) {
   const cards = [...feed.querySelectorAll('article.post-card')];
   cards.forEach((card) => {
     const type = classify(card);
-    const visible = filter === 'all' || filter === 'posts' || filter === type;
+    const visible = filter === 'all' || filter === type;
     card.style.display = visible ? '' : 'none';
   });
   nav?.querySelectorAll('[data-home-filter]').forEach((button) => {
