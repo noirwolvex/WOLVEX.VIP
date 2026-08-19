@@ -11,14 +11,13 @@ let nav = null;
 let observer = null;
 let selectedFilter = 'all';
 let applying = false;
+let mountQueued = false;
 
 function isHome(page) {
   return page?.querySelector('.dashboard-kicker')?.textContent?.trim() === 'HOME / PERSONAL FEED';
 }
 
 function classify(card) {
-  // Only classify by the actual post media element.
-  // Do NOT inspect generic <img> tags because the post header avatar is also an <img>.
   if (card.querySelector('video.post-media, video')) return 'videos';
   if (card.querySelector('img.post-media')) return 'images';
   return 'phrases';
@@ -42,9 +41,12 @@ function applyVisibleFilter(page, filter) {
   if (filter !== 'saved') {
     cards.forEach((card) => {
       const type = classify(card);
-      const visible = filter === 'all' || type === filter;
-      card.style.display = visible ? '' : 'none';
       card.dataset.homeCardType = type;
+      card.hidden = filter !== 'all' && type !== filter;
+    });
+  } else {
+    cards.forEach((card) => {
+      card.hidden = card.dataset.homeCardType !== 'saved';
     });
   }
 
@@ -60,16 +62,20 @@ function applyFilter(page, filter) {
   selectedFilter = filter;
   applyVisibleFilter(page, filter);
   dispatchFilter(page, filter);
-
-  // React may re-render the feed immediately after an interaction.
-  // Re-apply the selected filter after that render without changing the data source.
-  queueMicrotask(() => applyVisibleFilter(page, selectedFilter));
   requestAnimationFrame(() => applyVisibleFilter(page, selectedFilter));
-  setTimeout(() => applyVisibleFilter(page, selectedFilter), 0);
+}
+
+function queueMount() {
+  if (mountQueued) return;
+  mountQueued = true;
+  requestAnimationFrame(() => {
+    mountQueued = false;
+    sync();
+  });
 }
 
 function mount(page) {
-  if (mounted === page && nav) {
+  if (mounted === page && nav?.isConnected) {
     applyVisibleFilter(page, selectedFilter);
     return;
   }
@@ -117,12 +123,7 @@ function sync() {
 }
 
 observer = new MutationObserver(() => {
-  const page = mounted;
-  if (!page || !isHome(page)) {
-    sync();
-    return;
-  }
-  applyVisibleFilter(page, selectedFilter);
+  queueMount();
 });
 observer.observe(document.body, { childList: true, subtree: true });
 sync();
