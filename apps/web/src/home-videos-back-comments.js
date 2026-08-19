@@ -79,10 +79,3 @@ document.addEventListener('keydown', (event) => {
   if (event.key !== 'Escape' || boundFilter !== 'videos' || !boundPage) return;
   boundPage.querySelectorAll('.explore-comment-area.video-comments-open').forEach((area) => area.classList.remove('video-comments-open'));
 });
-
-new MutationObserver(() => {
-  if (boundPage && boundFilter === 'videos') {
-    ensureBackButton(boundPage);
-    decorateComments(boundPage);
-  }
-}).observe(document.body, { childList: true, subtree: true });
