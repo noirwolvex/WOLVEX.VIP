@@ -3,6 +3,7 @@ let activeFilter = null;
 let observer = null;
 let intersectionObserver = null;
 let resizeObserver = null;
+let feedScrollHandler = null;
 
 function isHome(page) {
   return page?.querySelector('.dashboard-kicker')?.textContent?.trim() === 'HOME / PERSONAL FEED';
@@ -22,36 +23,76 @@ function pauseAll(videos, except = null) {
   });
 }
 
-function playVideo(video) {
+async function playVideo(video) {
+  if (!video) return;
   video.muted = true;
+  video.defaultMuted = true;
   video.playsInline = true;
   video.loop = true;
+  video.setAttribute('muted', '');
   video.setAttribute('playsinline', '');
+  video.setAttribute('webkit-playsinline', '');
   video.setAttribute('autoplay', '');
-  const result = video.play();
-  if (result?.catch) result.catch(() => {});
-  video.setAttribute('data-home-playing', 'true');
+  try {
+    if (video.readyState < 2) video.load();
+    await video.play();
+    video.setAttribute('data-home-playing', 'true');
+  } catch {
+    video.setAttribute('data-home-autoplay-blocked', 'true');
+  }
 }
 
-function setupVisibility(videos) {
+function markActive(video, videos) {
+  pauseAll(videos, video);
+  videos.forEach((item) => {
+    const card = item.closest('article.post-card');
+    card?.setAttribute('data-home-active', String(item === video));
+  });
+  playVideo(video);
+}
+
+function setupVisibility(feed, videos) {
   if (intersectionObserver) intersectionObserver.disconnect();
   intersectionObserver = new IntersectionObserver((entries) => {
     let best = null;
     for (const entry of entries) {
-      const ratio = entry.intersectionRatio;
-      if (entry.isIntersecting && (!best || ratio > best.intersectionRatio)) best = entry;
+      if (!entry.isIntersecting) continue;
+      if (!best || entry.intersectionRatio > best.intersectionRatio) best = entry;
     }
-    if (!best) return;
-    const video = best.target;
-    pauseAll(videos, video);
-    playVideo(video);
-    videos.forEach((item) => {
-      const card = item.closest('article.post-card');
-      card?.setAttribute('data-home-active', String(item === video));
-    });
-  }, { threshold: [0.35, 0.55, 0.75] });
+    if (best) markActive(best.target, videos);
+  }, {
+    root: feed,
+    threshold: [0.45, 0.65, 0.8, 0.95],
+  });
+  videos.forEach((video) => intersectionObserver.observe(video.closest('article.post-card') || video));
+}
 
-  videos.forEach((video) => intersectionObserver.observe(video));
+function setupScrollFallback(feed, videos) {
+  if (feedScrollHandler) feed.removeEventListener('scroll', feedScrollHandler);
+  let raf = 0;
+  feedScrollHandler = () => {
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(() => {
+      let bestCard = null;
+      let bestDistance = Infinity;
+      const feedRect = feed.getBoundingClientRect();
+      const target = feedRect.top + feedRect.height / 2;
+      videos.forEach((video) => {
+        const card = video.closest('article.post-card');
+        if (!card) return;
+        const rect = card.getBoundingClientRect();
+        const center = rect.top + rect.height / 2;
+        const distance = Math.abs(center - target);
+        if (distance < bestDistance) {
+          bestDistance = distance;
+          bestCard = card;
+        }
+      });
+      const video = bestCard?.querySelector('video.post-media, video');
+      if (video) markActive(video, videos);
+    });
+  };
+  feed.addEventListener('scroll', feedScrollHandler, { passive: true });
 }
 
 function enterReels(page) {
@@ -68,9 +109,11 @@ function enterReels(page) {
 
   videos.forEach((video, index) => {
     video.muted = true;
+    video.defaultMuted = true;
     video.playsInline = true;
     video.loop = true;
     video.preload = index < 2 ? 'auto' : 'metadata';
+    video.setAttribute('muted', '');
     video.setAttribute('playsinline', '');
     video.setAttribute('webkit-playsinline', '');
     video.setAttribute('autoplay', '');
@@ -78,11 +121,21 @@ function enterReels(page) {
     const card = video.closest('article.post-card');
     card?.setAttribute('data-home-reel', 'true');
     card?.setAttribute('data-home-reel-index', String(index + 1));
+    video.addEventListener('click', () => {
+      if (video.paused) playVideo(video);
+    });
   });
 
-  setupVisibility(videos);
-  const first = videos[0];
-  if (first && !first.hasAttribute('data-home-playing')) playVideo(first);
+  const cards = videos.map((video) => video.closest('article.post-card')).filter(Boolean);
+  setupVisibility(feed, videos);
+  setupScrollFallback(feed, videos);
+
+  const firstCard = cards[0];
+  const first = firstCard?.querySelector('video.post-media, video');
+  if (first) {
+    feed.scrollTo({ top: Math.max(0, firstCard.offsetTop - 8), behavior: 'auto' });
+    markActive(first, videos);
+  }
 }
 
 function exitReels(page) {
@@ -93,6 +146,7 @@ function exitReels(page) {
   pauseAll(videos);
   videos.forEach((video) => {
     video.removeAttribute('data-home-playing');
+    video.removeAttribute('data-home-autoplay-blocked');
     const card = video.closest('article.post-card');
     card?.removeAttribute('data-home-active');
     card?.removeAttribute('data-home-reel');
@@ -101,6 +155,10 @@ function exitReels(page) {
   if (intersectionObserver) {
     intersectionObserver.disconnect();
     intersectionObserver = null;
+  }
+  if (feedScrollHandler) {
+    feed.removeEventListener('scroll', feedScrollHandler);
+    feedScrollHandler = null;
   }
 }
 
