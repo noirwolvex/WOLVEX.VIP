@@ -10,7 +10,7 @@ function syncSoundButton(video, enabled){
   const button = video?.closest('article.post-card')?.querySelector('[data-home-sound]');
   if(!button) return;
   button.textContent = enabled ? '🔊' : '🔇';
-  button.setAttribute('aria-label', enabled ? 'Mute videos' : 'Enable sound');
+  button.setAttribute('aria-label', enabled ? 'Mute all videos' : 'Enable sound for all videos');
   button.setAttribute('aria-pressed', String(enabled));
 }
 
@@ -91,7 +91,7 @@ function ensureSoundButton(card,video){
   button.className='explore-interaction-button home-video-sound-button';
   button.dataset.homeSound='true';
   button.setAttribute('aria-pressed',String(soundEnabled));
-  button.setAttribute('aria-label',soundEnabled?'Mute videos':'Enable sound');
+  button.setAttribute('aria-label',soundEnabled?'Mute all videos':'Enable sound for all videos');
   button.textContent=soundEnabled?'🔊':'🔇';
   button.addEventListener('click',(event)=>{
     event.preventDefault();
@@ -118,7 +118,7 @@ function mount(page){
     v.addEventListener('click',()=>{if(v.paused)play(v)});
     v.addEventListener('volumechange',()=>{
       if(v.muted===false){setSound(true,v);}
-      else if(soundEnabled){soundEnabled=false;boundVideos.forEach(x=>syncSoundButton(x,false));}
+      else if(soundEnabled){setSound(false);}
     });
     v.addEventListener('loadeddata',()=>{if(v===current())activate(v)});
   });
