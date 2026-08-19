@@ -48,10 +48,11 @@ async function authenticate(request: Request, env: Env): Promise<AuthenticatedUs
   if (!user.id) return null;
   return { id: user.id, email: user.email, displayName: user.user_metadata?.full_name || user.user_metadata?.name, username: user.user_metadata?.preferred_username };
 }
-async function isConversationMember(conversationId: string, accessToken: string, env: Env): Promise<boolean> {
+async function isConversationMember(conversationId: string, accessToken: string, env: Env, userId: string): Promise<boolean> {
   const url = new URL(`${SUPABASE_URL}/rest/v1/conversation_members`);
   url.searchParams.set("select", "conversation_id,user_id");
   url.searchParams.set("conversation_id", `eq.${conversationId}`);
+  url.searchParams.set("user_id", `eq.${userId}`);
   const response = await fetch(url, { headers: { apikey: env.SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${accessToken}` } });
   if (!response.ok) return false;
   const rows = await response.json() as Array<{ conversation_id: string; user_id: string }>;
@@ -72,37 +73,28 @@ export class MyDurableObject extends DurableObject<Env> {
   private initialized = false;
 
   private tableExists(name: string): boolean {
-    const row = this.ctx.storage.sql.exec<{ name: string }>(`SELECT name FROM sqlite_master WHERE type='table' AND name=? LIMIT 1`, name).toArray()[0];
-    return Boolean(row);
+    return Boolean(this.ctx.storage.sql.exec<{ name: string }>(`SELECT name FROM sqlite_master WHERE type='table' AND name=? LIMIT 1`, name).toArray()[0]);
   }
-
   private ensureMessagesTable(): void {
     if (this.tableExists("messages")) return;
     this.ctx.storage.sql.exec(`CREATE TABLE messages (id TEXT PRIMARY KEY, conversation_id TEXT NOT NULL, sender_id TEXT NOT NULL, sender_name TEXT, content TEXT NOT NULL, created_at TEXT NOT NULL, read_at TEXT, edited_at TEXT, deleted_at TEXT, reply_to_id TEXT);`);
   }
-
   private ensureReactionTable(): void {
     if (this.tableExists("reactions")) return;
     this.ctx.storage.sql.exec(`CREATE TABLE reactions (message_id TEXT NOT NULL, user_id TEXT NOT NULL, emoji TEXT NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY(message_id,user_id,emoji));`);
   }
-
   private ensureReadTable(): void {
     if (this.tableExists("message_reads")) return;
     this.ctx.storage.sql.exec(`CREATE TABLE message_reads (message_id TEXT NOT NULL, user_id TEXT NOT NULL, read_at TEXT NOT NULL, PRIMARY KEY(message_id,user_id));`);
   }
-
   private ensurePinsTable(): void {
     if (this.tableExists("pins")) return;
     this.ctx.storage.sql.exec(`CREATE TABLE pins (message_id TEXT PRIMARY KEY, pinned_by TEXT NOT NULL, pinned_at TEXT NOT NULL);`);
   }
-
   private initialize(): void {
-    // Connection-time initialization is intentionally read-only. This prevents a WebSocket
-    // connection from consuming Durable Objects Free-tier row-write quota.
     if (this.initialized) return;
     this.initialized = true;
   }
-
   private broadcast(payload: unknown, exclude?: WebSocket) {
     const data = JSON.stringify(payload);
     for (const socket of this.ctx.getWebSockets()) {
@@ -136,7 +128,7 @@ export class MyDurableObject extends DurableObject<Env> {
   }
   private getHistory() {
     if (!this.tableExists("messages")) return [];
-    return this.ctx.storage.sql.exec<StoredMessage>(`SELECT id,conversation_id AS conversationId,sender_id AS senderId,sender_name AS senderName,content,created_at AS createdAt,read_at AS readAt,edited_at AS editedAt,deleted_at AS deletedAt,reply_to_id AS replyToId FROM messages WHERE deleted_at IS NULL OR deleted_at IS NOT NULL ORDER BY created_at ASC LIMIT 500`).toArray().map((row) => this.serializeMessage(row));
+    return this.ctx.storage.sql.exec<StoredMessage>(`SELECT id,conversation_id AS conversationId,sender_id AS senderId,sender_name AS senderName,content,created_at AS createdAt,read_at AS readAt,edited_at AS editedAt,deleted_at AS deletedAt,reply_to_id AS replyToId FROM messages ORDER BY created_at ASC LIMIT 500`).toArray().map((row) => this.serializeMessage(row));
   }
 
   async fetch(request: Request): Promise<Response> {
@@ -176,13 +168,24 @@ export class MyDurableObject extends DurableObject<Env> {
       }
       if (payload.type === "read") {
         if (!this.tableExists("messages")) return;
-        this.ensureReadTable();
-        const readAt = new Date().toISOString();
+        // Read receipts must be idempotent. Re-reading an already-read message must not
+        // rewrite the same SQLite row, otherwise reconnect/read loops can explode quota.
         const ids = Array.from(new Set((payload.messageIds ?? []).filter(Boolean)));
-        const rows = ids.length ? ids.map((id) => ({ id })) : this.ctx.storage.sql.exec<{ id: string }>(`SELECT id FROM messages WHERE sender_id!=? AND deleted_at IS NULL`, attachment.userId).toArray();
-        for (const row of rows) this.ctx.storage.sql.exec(`INSERT OR REPLACE INTO message_reads(message_id,user_id,read_at) VALUES(?,?,?)`, row.id, attachment.userId, readAt);
-        if (ids.length) this.ctx.storage.sql.exec(`UPDATE messages SET read_at=COALESCE(read_at,?) WHERE id IN (${ids.map(() => "?").join(",")}) AND sender_id!=?`, readAt, ...ids, attachment.userId);
-        this.broadcast({ type: "read", userId: attachment.userId, readAt, messageIds: ids });
+        if (!ids.length && !this.tableExists("message_reads")) return;
+        if (!this.tableExists("message_reads")) this.ensureReadTable();
+        const readAt = new Date().toISOString();
+        const rows = ids.length
+          ? ids.map((id) => ({ id }))
+          : this.ctx.storage.sql.exec<{ id: string }>(`SELECT id FROM messages WHERE sender_id!=? AND read_at IS NULL AND deleted_at IS NULL`, attachment.userId).toArray();
+        for (const row of rows) {
+          this.ctx.storage.sql.exec(`INSERT OR IGNORE INTO message_reads(message_id,user_id,read_at) VALUES(?,?,?)`, row.id, attachment.userId, readAt);
+        }
+        if (ids.length) {
+          this.ctx.storage.sql.exec(`UPDATE messages SET read_at=? WHERE read_at IS NULL AND id IN (${ids.map(() => "?").join(",")}) AND sender_id!=?`, readAt, ...ids, attachment.userId);
+        } else {
+          this.ctx.storage.sql.exec(`UPDATE messages SET read_at=? WHERE read_at IS NULL AND sender_id!=? AND deleted_at IS NULL`, readAt, attachment.userId);
+        }
+        this.broadcast({ type: "read", userId: attachment.userId, readAt, messageIds: rows.map((r) => r.id) });
         return;
       }
       if (payload.type === "reaction") {
@@ -265,7 +268,7 @@ export default {
     if (!token) return new Response("Missing Supabase access token", { status: 401 });
     const user = await authenticate(request, env);
     if (!user) return new Response("Invalid or expired Supabase token", { status: 401 });
-    if (!(await isConversationMember(conversationId, token, env))) return new Response("You are not a member of this conversation", { status: 403 });
+    if (!(await isConversationMember(conversationId, token, env, user.id))) return new Response("You are not a member of this conversation", { status: 403 });
     const id = env.MY_DURABLE_OBJECT.idFromName(conversationId), stub = env.MY_DURABLE_OBJECT.get(id), headers = new Headers(request.headers);
     headers.set("X-Wolvex-User-Id", user.id);
     headers.set("X-Wolvex-User-Name", user.displayName || user.username || user.email || user.id.slice(0, 8));
