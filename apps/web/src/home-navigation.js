@@ -8,10 +8,8 @@ const HOME_FILTERS = [
 
 let mounted = null;
 let nav = null;
-let observer = null;
 let selectedFilter = 'all';
 let applying = false;
-let mountQueued = false;
 
 function isHome(page) {
   return page?.querySelector('.dashboard-kicker')?.textContent?.trim() === 'HOME / PERSONAL FEED';
@@ -44,10 +42,6 @@ function applyVisibleFilter(page, filter) {
       card.dataset.homeCardType = type;
       card.hidden = filter !== 'all' && type !== filter;
     });
-  } else {
-    cards.forEach((card) => {
-      card.hidden = card.dataset.homeCardType !== 'saved';
-    });
   }
 
   setActiveButton(filter);
@@ -59,19 +53,10 @@ function dispatchFilter(page, filter) {
 }
 
 function applyFilter(page, filter) {
-  selectedFilter = filter;
-  applyVisibleFilter(page, filter);
-  dispatchFilter(page, filter);
+  selectedFilter = filter || 'all';
+  applyVisibleFilter(page, selectedFilter);
+  dispatchFilter(page, selectedFilter);
   requestAnimationFrame(() => applyVisibleFilter(page, selectedFilter));
-}
-
-function queueMount() {
-  if (mountQueued) return;
-  mountQueued = true;
-  requestAnimationFrame(() => {
-    mountQueued = false;
-    sync();
-  });
 }
 
 function mount(page) {
@@ -79,6 +64,7 @@ function mount(page) {
     applyVisibleFilter(page, selectedFilter);
     return;
   }
+
   mounted = page;
   nav?.remove();
 
@@ -109,21 +95,23 @@ function mount(page) {
   applyFilter(page, selectedFilter);
 }
 
-function sync() {
-  const page = [...document.querySelectorAll('.dashboard-center')].find(isHome);
-  if (!page) {
-    if (mounted) {
-      nav?.remove();
-      nav = null;
-      mounted = null;
-    }
-    return;
-  }
-  mount(page);
+function findHome() {
+  return [...document.querySelectorAll('.dashboard-center')].find(isHome) || null;
 }
 
-observer = new MutationObserver(() => {
-  queueMount();
+function sync() {
+  const page = findHome();
+  if (page) mount(page);
+}
+
+window.addEventListener('wolvex:home-filter', (event) => {
+  const page = event.detail?.page;
+  if (!page || !isHome(page)) return;
+  if (page !== mounted) mount(page);
+  applyVisibleFilter(page, event.detail?.filter || selectedFilter);
 });
-observer.observe(document.body, { childList: true, subtree: true });
+
+document.addEventListener('DOMContentLoaded', () => {
+  [0, 100, 300, 800, 1500].forEach((delay) => setTimeout(sync, delay));
+});
 sync();
