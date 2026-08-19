@@ -1,6 +1,5 @@
 let currentPage = null;
 let currentFilter = 'all';
-let observer = null;
 
 function isHome(page) {
   return page?.querySelector('.dashboard-kicker')?.textContent?.trim() === 'HOME / PERSONAL FEED';
@@ -22,21 +21,16 @@ function apply(page, filter = currentFilter) {
   });
 }
 
-function sync() {
-  const page = [...document.querySelectorAll('.dashboard-center')].find(isHome);
-  if (!page) {
-    currentPage = null;
-    return;
-  }
-  apply(page, currentFilter);
-}
-
 window.addEventListener('wolvex:home-filter', (event) => {
   const page = event.detail?.page;
   if (!page || !isHome(page)) return;
   apply(page, event.detail?.filter || 'all');
 });
 
-observer = new MutationObserver(() => sync());
-observer.observe(document.body, { childList: true, subtree: true });
-sync();
+document.addEventListener('DOMContentLoaded', () => {
+  const find = () => {
+    const page = [...document.querySelectorAll('.dashboard-center')].find(isHome);
+    if (page) apply(page, currentFilter);
+  };
+  [0, 100, 300, 800, 1500].forEach((delay) => setTimeout(find, delay));
+});
