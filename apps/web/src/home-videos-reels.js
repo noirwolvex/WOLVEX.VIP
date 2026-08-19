@@ -10,24 +10,19 @@ function applyLayout(page){
   const feed=page?.querySelector('.feed-list');
   if(!feed)return;
   const cards=getVideoCards(page);
-  feed.classList.toggle('home-videos-reels',activeFilter==='videos'&&cards.length>0);
-  feed.classList.toggle('is-mobile',activeFilter==='videos'&&window.innerWidth<=820);
+  const videosActive=activeFilter==='videos'&&cards.length>0;
+  feed.classList.toggle('home-videos-reels',videosActive);
+  feed.classList.toggle('is-mobile',videosActive&&window.innerWidth<=820);
   cards.forEach((card,index)=>{
-    if(activeFilter==='videos'){
-      card.dataset.homeReel='true';
-      card.dataset.homeReelIndex=String(index+1);
-    }else{
-      delete card.dataset.homeReel;
-      delete card.dataset.homeReelIndex;
-      card.removeAttribute('data-home-active');
-    }
+    if(videosActive){card.dataset.homeReel='true';card.dataset.homeReelIndex=String(index+1)}
+    else{delete card.dataset.homeReel;delete card.dataset.homeReelIndex;card.removeAttribute('data-home-active')}
   });
 }
 
 function sync(){
   const candidate=[...document.querySelectorAll('.dashboard-center')].find(isHome);
   if(!candidate){homePage=null;return}
-  if(candidate!==homePage)homePage=candidate;
+  homePage=candidate;
   applyLayout(homePage);
 }
 
@@ -38,12 +33,7 @@ window.addEventListener('wolvex:home-filter',event=>{
   applyLayout(page);
 });
 
-observer=new MutationObserver(()=>{
-  if(!homePage)return;
-  const before=homePage.querySelectorAll('.feed-list article.post-card').length;
-  const cards=homePage.querySelectorAll('.feed-list article.post-card');
-  if(activeFilter==='videos'&&cards.length!==before)applyLayout(homePage);
-});
+observer=new MutationObserver(()=>sync());
 observer.observe(document.body,{childList:true,subtree:true});
 resizeObserver=new ResizeObserver(()=>{if(homePage&&activeFilter==='videos')applyLayout(homePage)});
 resizeObserver.observe(document.documentElement);
