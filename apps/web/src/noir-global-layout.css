@@ -1,0 +1,15 @@
+/* NOIR WOLVEX: full-canvas layout for the community page. */
+.dashboard-content:has(.noir-wolvex-page){grid-template-columns:minmax(0,1fr)!important}
+.dashboard-content:has(.noir-wolvex-page) .dashboard-center{grid-column:1/-1!important;width:100%!important;max-width:none!important;min-width:0!important}
+.dashboard-content:has(.noir-wolvex-page) .dashboard-rightbar{display:none!important}
+.dashboard-content:has(.noir-wolvex-page) .noir-wolvex-page{width:100%!important;max-width:none!important;margin:0!important;box-sizing:border-box;min-height:calc(100vh - 180px);padding:52px clamp(18px,4vw,68px) 42px}
+.dashboard-content:has(.noir-wolvex-page) .noir-wolvex-grid{display:none!important}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-chat{width:100%!important;max-width:none!important;margin-top:30px!important;padding:28px!important;box-sizing:border-box}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-shell{min-height:calc(100vh - 330px)!important;grid-template-rows:minmax(620px,1fr) auto!important}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-body{min-height:620px}
+@media(max-width:760px){
+  .dashboard-content:has(.noir-wolvex-page) .noir-wolvex-page{padding:42px 16px 28px}
+  .dashboard-content:has(.noir-wolvex-page) .noir-global-chat{padding:16px!important}
+  .dashboard-content:has(.noir-wolvex-page) .noir-global-shell{grid-template-rows:minmax(480px,66vh) auto!important}
+  .dashboard-content:has(.noir-wolvex-page) .noir-global-body{min-height:480px}
+}
