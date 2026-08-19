@@ -1,58 +1,186 @@
-/* WOLVEX ROOM — visual-only elite treatment */
+/* WOLVEX ROOM — elite visual system, CSS only */
 .room-page-wolvex{
   background:
-    radial-gradient(circle at 76% -10%,rgba(217,184,108,.24),transparent 30%),
-    radial-gradient(circle at 18% 92%,rgba(159,223,255,.13),transparent 28%),
-    linear-gradient(180deg,#020304 0%,#07090c 55%,#030405 100%) !important;
+    radial-gradient(circle at 82% 0%,rgba(217,184,108,.22),transparent 27%),
+    radial-gradient(circle at 8% 78%,rgba(159,223,255,.10),transparent 24%),
+    linear-gradient(135deg,#020304 0%,#07090c 46%,#030405 100%) !important;
+}
+.room-page-wolvex:before{
+  opacity:1 !important;
+  background:
+    linear-gradient(90deg,rgba(217,184,108,.05) 1px,transparent 1px),
+    linear-gradient(rgba(159,223,255,.035) 1px,transparent 1px) !important;
+  background-size:84px 84px !important;
+  mask-image:linear-gradient(to bottom,transparent,black 18%,black 82%,transparent) !important;
+  animation:wvGridDrift 18s linear infinite !important;
 }
 .room-page-wolvex .room-page-shell:before{
-  content:"ELITE COMMUNITY";
+  content:"WOLVEX  /  ELITE COMMUNITY";
   position:absolute;
-  top:8px;
-  right:4px;
-  color:rgba(217,184,108,.42);
-  font:800 .43rem/1 "Manrope",Arial,sans-serif;
+  top:2px;
+  right:2px;
+  z-index:2;
+  color:rgba(217,184,108,.55);
+  font:800 .42rem/1 "Manrope",Arial,sans-serif;
   letter-spacing:.34em;
+  text-transform:uppercase;
   pointer-events:none;
 }
+.room-page-wolvex .room-page-back{
+  border-color:rgba(217,184,108,.18) !important;
+  background:linear-gradient(135deg,rgba(217,184,108,.08),rgba(159,223,255,.025)) !important;
+  color:rgba(248,248,246,.68) !important;
+  box-shadow:0 12px 36px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.03) !important;
+}
 .room-page-wolvex .room-chat{
-  border-color:rgba(217,184,108,.22) !important;
-  box-shadow:0 40px 130px rgba(0,0,0,.5),0 0 55px rgba(217,184,108,.055),inset 0 1px 0 rgba(255,255,255,.025) !important;
+  border-color:rgba(217,184,108,.26) !important;
+  box-shadow:
+    0 42px 140px rgba(0,0,0,.58),
+    0 0 80px rgba(217,184,108,.07),
+    inset 0 1px 0 rgba(255,255,255,.035) !important;
+  background:linear-gradient(180deg,rgba(13,13,13,.985),rgba(4,5,7,.995)) !important;
+}
+.room-page-wolvex .room-chat:after{
+  background:linear-gradient(90deg,transparent,#f4d98e 22%,#d9b86c 50%,#9fdfff 78%,transparent) !important;
+  box-shadow:0 0 22px rgba(217,184,108,.25) !important;
 }
 .room-page-wolvex .room-chat-head{
-  min-height:104px !important;
-  padding:20px 30px !important;
-  background:linear-gradient(180deg,rgba(18,15,10,.96),rgba(7,9,11,.9)) !important;
+  min-height:118px !important;
+  padding:24px 32px !important;
+  background:
+    radial-gradient(circle at 4% 10%,rgba(217,184,108,.10),transparent 28%),
+    linear-gradient(180deg,rgba(24,20,12,.98),rgba(8,10,12,.94)) !important;
+  border-bottom-color:rgba(217,184,108,.12) !important;
+}
+.room-page-wolvex .room-chat-head > div:first-child{
+  position:relative;
+  padding-left:18px;
+}
+.room-page-wolvex .room-chat-head > div:first-child:before{
+  content:"";
+  position:absolute;
+  left:0;
+  top:2px;
+  bottom:2px;
+  width:2px;
+  border-radius:999px;
+  background:linear-gradient(var(--dash-gold),var(--dash-blue));
+  box-shadow:0 0 18px rgba(217,184,108,.4);
 }
 .room-page-wolvex .room-chat-head p{
-  color:#f2d58b !important;
-  letter-spacing:.28em !important;
+  color:#f4d98e !important;
+  font-size:.42rem !important;
+  letter-spacing:.30em !important;
 }
 .room-page-wolvex .room-chat-head h3{
-  font-size:clamp(2rem,3vw,3rem) !important;
-  text-shadow:0 0 24px rgba(217,184,108,.13);
+  font-size:clamp(2.1rem,3.5vw,3.4rem) !important;
+  letter-spacing:-.045em !important;
+  text-shadow:0 0 32px rgba(217,184,108,.17) !important;
 }
-.room-page-wolvex .room-chat-head span{color:rgba(248,248,246,.42) !important}
-.room-page-wolvex .room-chat-actions strong{color:#f2d58b !important}
-.room-page-wolvex .room-chat-actions i.on{background:#f2d58b !important;box-shadow:0 0 18px rgba(217,184,108,.8) !important}
+.room-page-wolvex .room-chat-head span{
+  color:rgba(248,248,246,.48) !important;
+  max-width:720px !important;
+}
+.room-page-wolvex .room-chat-actions{
+  padding:9px 11px;
+  border:1px solid rgba(217,184,108,.16);
+  border-radius:14px;
+  background:rgba(0,0,0,.18);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.025);
+}
+.room-page-wolvex .room-chat-actions i.on{
+  background:#f4d98e !important;
+  box-shadow:0 0 8px rgba(244,217,142,.85),0 0 22px rgba(244,217,142,.35) !important;
+}
+.room-page-wolvex .room-chat-actions strong{color:#f4d98e !important}
+.room-page-wolvex .room-chat-actions button{
+  border-color:rgba(217,184,108,.16) !important;
+}
+.room-page-wolvex .room-chat-body{
+  padding:34px clamp(20px,5vw,76px) 28px !important;
+  background:
+    radial-gradient(circle at 50% 0%,rgba(217,184,108,.035),transparent 32%),
+    linear-gradient(180deg,rgba(255,255,255,.005),transparent 24%) !important;
+}
+.room-page-wolvex .room-message{
+  margin-bottom:18px !important;
+  padding:11px 12px !important;
+  border:1px solid transparent;
+  border-radius:17px !important;
+  transition:background .2s ease,border-color .2s ease,transform .2s ease !important;
+}
+.room-page-wolvex .room-message:hover{
+  background:linear-gradient(90deg,rgba(217,184,108,.045),rgba(159,223,255,.012)) !important;
+  border-color:rgba(217,184,108,.07);
+  transform:translateX(2px);
+}
 .room-page-wolvex .room-message.mine{
-  background:linear-gradient(90deg,rgba(217,184,108,.075),rgba(159,223,255,.018)) !important;
-  border-left:1px solid rgba(217,184,108,.2);
+  border-left:2px solid rgba(217,184,108,.55) !important;
+  background:linear-gradient(90deg,rgba(217,184,108,.085),rgba(217,184,108,.018)) !important;
 }
 .room-page-wolvex .room-message-avatar{
-  box-shadow:0 0 0 1px rgba(217,184,108,.16),0 10px 28px rgba(0,0,0,.25) !important;
+  width:40px !important;
+  height:40px !important;
+  box-shadow:0 0 0 1px rgba(217,184,108,.22),0 10px 32px rgba(0,0,0,.34) !important;
+}
+.room-page-wolvex .room-message-meta strong{color:#f4d98e !important}
+.room-page-wolvex .room-message p{font-size:.70rem !important;line-height:1.82 !important;color:rgba(248,248,246,.84) !important}
+.room-page-wolvex .room-typing{
+  color:#9fdfff !important;
+  padding-left:14px !important;
+  text-shadow:0 0 14px rgba(159,223,255,.16);
 }
 .room-page-wolvex .room-chat-compose{
-  border-top-color:rgba(217,184,108,.12) !important;
-  background:linear-gradient(180deg,rgba(12,10,7,.98),rgba(4,5,7,.98)) !important;
+  min-height:102px !important;
+  padding:18px 20px 20px !important;
+  background:
+    linear-gradient(180deg,rgba(12,10,7,.98),rgba(4,5,7,.995)) !important;
+  border-top-color:rgba(217,184,108,.16) !important;
+}
+.room-page-wolvex .room-chat-compose input{
+  height:62px !important;
+  padding:0 20px !important;
+  border-color:rgba(217,184,108,.16) !important;
+  border-radius:18px !important;
+  background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(0,0,0,.24)) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.02) !important;
 }
 .room-page-wolvex .room-chat-compose input:focus{
-  border-color:rgba(217,184,108,.42) !important;
-  box-shadow:0 0 0 3px rgba(217,184,108,.05),0 14px 38px rgba(0,0,0,.24) !important;
+  border-color:rgba(244,217,142,.48) !important;
+  box-shadow:0 0 0 4px rgba(217,184,108,.045),0 16px 42px rgba(0,0,0,.26),inset 0 1px 0 rgba(255,255,255,.035) !important;
 }
 .room-page-wolvex .room-chat-compose button{
-  background:linear-gradient(135deg,#f7e2aa,#d9b86c 56%,#a98238) !important;
-  box-shadow:0 14px 32px rgba(217,184,108,.18) !important;
+  height:62px !important;
+  border-radius:18px !important;
+  letter-spacing:.16em !important;
+  background:linear-gradient(135deg,#fff1c3 0%,#f2d48a 42%,#d9b86c 70%,#9b7430 100%) !important;
+  box-shadow:0 14px 34px rgba(217,184,108,.18),inset 0 1px 0 rgba(255,255,255,.3) !important;
+  position:relative;
+  overflow:hidden;
 }
-.room-page-wolvex .room-chat-compose button:hover:not(:disabled){box-shadow:0 20px 42px rgba(217,184,108,.28) !important}
-@media(max-width:700px){.room-page-wolvex .room-chat-head{min-height:88px !important;padding:16px !important}.room-page-wolvex .room-chat-head h3{font-size:1.55rem !important}.room-page-wolvex .room-page-shell:before{display:none}}
+.room-page-wolvex .room-chat-compose button:after{
+  content:"";
+  position:absolute;
+  top:0;
+  bottom:0;
+  left:-35%;
+  width:24%;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);
+  transform:skewX(-18deg);
+  animation:wvSendSheen 4.8s ease-in-out infinite;
+}
+.room-page-wolvex .room-empty{
+  min-height:380px !important;
+  color:rgba(248,248,246,.30) !important;
+}
+@keyframes wvGridDrift{from{transform:translate3d(0,0,0)}to{transform:translate3d(84px,84px,0)}}
+@keyframes wvSendSheen{0%,62%{left:-35%}82%,100%{left:125%}}
+@media(max-width:700px){
+ .room-page-wolvex .room-chat-head{min-height:92px!important;padding:16px!important}
+ .room-page-wolvex .room-chat-head h3{font-size:1.65rem!important}
+ .room-page-wolvex .room-chat-actions{padding:7px 8px}
+ .room-page-wolvex .room-chat-body{padding:22px 12px 16px!important}
+ .room-page-wolvex .room-chat-compose{min-height:88px!important;padding:12px!important}
+ .room-page-wolvex .room-chat-compose input,.room-page-wolvex .room-chat-compose button{height:54px!important;border-radius:15px!important}
+}
+@media(prefers-reduced-motion:reduce){.room-page-wolvex:before,.room-page-wolvex:after,.room-page-wolvex .room-chat,.room-page-wolvex .room-message,.room-page-wolvex .room-chat-compose button:after{animation:none!important}}
