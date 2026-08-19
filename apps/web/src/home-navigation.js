@@ -17,10 +17,10 @@ function isHome(page) {
 }
 
 function classify(card) {
-  const video = card.querySelector('.post-media[controls], video.post-media, video');
-  if (video) return 'videos';
-  const image = card.querySelector('.post-media[src], img.post-media, img');
-  if (image) return 'images';
+  // Only classify by the actual post media element.
+  // Do NOT inspect generic <img> tags because the post header avatar is also an <img>.
+  if (card.querySelector('video.post-media, video')) return 'videos';
+  if (card.querySelector('img.post-media')) return 'images';
   return 'phrases';
 }
 
@@ -122,7 +122,6 @@ observer = new MutationObserver(() => {
     sync();
     return;
   }
-  // Only enforce the currently selected filter when the feed is re-rendered.
   applyVisibleFilter(page, selectedFilter);
 });
 observer.observe(document.body, { childList: true, subtree: true });
