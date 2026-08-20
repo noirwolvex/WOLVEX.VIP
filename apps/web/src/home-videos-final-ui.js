@@ -1,72 +1,50 @@
-const FILTER_STORAGE_KEY = 'wolvex:home-active-filter';
-const VIDEO_INDEX_KEY = 'wolvex:home-active-video-index';
+const FILTER_KEY = 'wolvex:home-active-filter';
+const VIDEO_KEY = 'wolvex:home-active-video-index';
 const VALID_FILTERS = new Set(['all', 'images', 'videos', 'phrases', 'saved']);
 
-let currentFilter = 'all';
+let filter = 'all';
 let page = null;
 let videos = [];
 let active = null;
 let observer = null;
-let soundEnabled = false;
+let sound = false;
 let internalPause = false;
-let scrollFrame = 0;
 let hidden = false;
 
 const isHome = (p) => p?.querySelector('.dashboard-kicker')?.textContent?.trim() === 'HOME / PERSONAL FEED';
 const getPage = () => [...document.querySelectorAll('.dashboard-center')].find(isHome) || null;
 const getVideos = (p) => [...(p?.querySelectorAll('.feed-list video.post-media') || [])];
 
-function readFilter(p) {
-  const v = p?.dataset?.homeFilter;
-  if (VALID_FILTERS.has(v)) return v;
+function storedFilter(p) {
+  if (VALID_FILTERS.has(p?.dataset?.homeFilter)) return p.dataset.homeFilter;
   try {
-    const s = window.localStorage.getItem(FILTER_STORAGE_KEY);
-    return VALID_FILTERS.has(s) ? s : 'all';
-  } catch {
-    return 'all';
-  }
+    const value = localStorage.getItem(FILTER_KEY);
+    return VALID_FILTERS.has(value) ? value : 'all';
+  } catch { return 'all'; }
 }
 
-function readSavedIndex() {
+function storedIndex() {
   try {
-    const n = Number(window.sessionStorage.getItem(VIDEO_INDEX_KEY));
-    return Number.isInteger(n) && n >= 0 ? n : 0;
-  } catch {
-    return 0;
-  }
+    const value = Number(sessionStorage.getItem(VIDEO_KEY));
+    return Number.isInteger(value) && value >= 0 ? value : 0;
+  } catch { return 0; }
 }
 
-function saveActiveIndex() {
-  if (!videos.length || !active) return;
+function saveIndex() {
+  if (!active) return;
   const index = videos.indexOf(active);
   if (index < 0) return;
-  try {
-    window.sessionStorage.setItem(VIDEO_INDEX_KEY, String(index));
-  } catch {}
+  try { sessionStorage.setItem(VIDEO_KEY, String(index)); } catch {}
 }
 
-function setButton(video) {
-  const button = video?.closest('article.post-card')?.querySelector('[data-home-sound]');
-  if (!button) return;
-  const enabled = soundEnabled && video === active;
-  button.textContent = enabled ? '🔊' : '🔇';
-  button.setAttribute('aria-label', enabled ? 'Mute active video' : 'Enable sound');
-  button.setAttribute('aria-pressed', String(enabled));
+function pause(video) {
+  try { video?.pause(); } catch {}
 }
 
-function syncButtons() {
-  videos.forEach(setButton);
-}
-
-function pauseVideo(video) {
-  if (!video) return;
-  try { video.pause(); } catch {}
-}
-
-function stopAllVideos() {
+function stopEveryVideo() {
   internalPause = true;
   document.querySelectorAll('video').forEach((video) => {
-    pauseVideo(video);
+    pause(video);
     video.muted = true;
     video.defaultMuted = true;
     video.autoplay = false;
@@ -78,13 +56,24 @@ function stopAllVideos() {
 
 function pauseOthers(except = null) {
   internalPause = true;
-  videos.forEach((video) => {
-    if (video !== except) pauseVideo(video);
-  });
+  videos.forEach((video) => video !== except && pause(video));
   internalPause = false;
 }
 
-function applyState({ muted = false } = {}) {
+function syncButton(video) {
+  const button = video?.closest('article.post-card')?.querySelector('[data-home-sound]');
+  if (!button) return;
+  const enabled = sound && video === active;
+  button.textContent = enabled ? '🔊' : '🔇';
+  button.setAttribute('aria-label', enabled ? 'Mute active video' : 'Enable sound');
+  button.setAttribute('aria-pressed', String(enabled));
+}
+
+function syncButtons() {
+  videos.forEach(syncButton);
+}
+
+function applyState(muteAll = false) {
   videos.forEach((video) => {
     const isActive = video === active;
     video.controls = true;
@@ -93,35 +82,57 @@ function applyState({ muted = false } = {}) {
     video.autoplay = false;
     video.removeAttribute('autoplay');
 
-    const shouldMute = muted || !soundEnabled || !isActive;
-    video.muted = shouldMute;
-    video.defaultMuted = shouldMute;
-    if (shouldMute) video.setAttribute('muted', '');
-    else video.removeAttribute('muted');
+    const muted = muteAll || !sound || !isActive;
+    video.muted = muted;
+    video.defaultMuted = muted;
+    muted ? video.setAttribute('muted', '') : video.removeAttribute('muted');
   });
 
-  if (active && !muted) {
+  if (active && !muteAll) {
     active.autoplay = true;
     active.setAttribute('autoplay', '');
   }
-
   syncButtons();
 }
 
-function playActive({ mutedFirst = true } = {}) {
+function playActive() {
   if (!active || document.visibilityState !== 'visible') return;
-
-  applyState({ muted: mutedFirst });
-
-  try {
-    const result = active.play();
-    if (result?.catch) {
-      result.catch(() => {});
-    }
-  } catch {}
+  applyState(true);
+  try { active.play()?.catch?.(() => {}); } catch {}
 }
 
-function ensureSoundButton(card, video) {
+function setActive(video, autoplay = true) {
+  if (!video || !videos.includes(video)) return;
+  if (active !== video) {
+    pauseOthers(video);
+    active = video;
+    saveIndex();
+    videos.forEach((item) => item.closest('article.post-card')?.toggleAttribute('data-home-active', item === active));
+  }
+  applyState(true);
+  if (autoplay) requestAnimationFrame(playActive);
+}
+
+function centeredVideo() {
+  const feed = page?.querySelector('.feed-list');
+  if (!feed) return null;
+  const frame = feed.getBoundingClientRect();
+  const center = frame.top + frame.height / 2;
+  let best = null;
+  let distance = Infinity;
+
+  videos.forEach((video) => {
+    const card = video.closest('article.post-card');
+    if (!card) return;
+    const rect = card.getBoundingClientRect();
+    if (rect.bottom <= frame.top || rect.top >= frame.bottom) return;
+    const d = Math.abs(rect.top + rect.height / 2 - center);
+    if (d < distance) { distance = d; best = video; }
+  });
+  return best;
+}
+
+function addSoundButton(card, video) {
   if (!card || card.querySelector('[data-home-sound]')) return;
   const row = card.querySelector('.explore-interaction-row');
   if (!row) return;
@@ -133,100 +144,36 @@ function ensureSoundButton(card, video) {
   button.addEventListener('click', (event) => {
     event.preventDefault();
     event.stopPropagation();
-
     if (video !== active) setActive(video, true);
-
-    soundEnabled = !soundEnabled;
+    sound = !sound;
     applyState();
-    if (soundEnabled) playActive({ mutedFirst: false });
+    if (sound) {
+      try { active?.play()?.catch?.(() => {}); } catch {}
+    }
   });
-
   row.prepend(button);
-  setButton(video);
+  syncButton(video);
 }
 
 function bindVideo(video) {
   if (video.dataset.homePlaybackBound === 'true') return;
   video.dataset.homePlaybackBound = 'true';
-
   video.addEventListener('pause', () => {
-    if (internalPause || hidden || video !== active) return;
-    video.dataset.homeUserPaused = 'true';
+    if (!internalPause && !hidden && video === active) video.dataset.homeUserPaused = 'true';
   });
-
   video.addEventListener('play', () => {
-    if (video === active) {
-      delete video.dataset.homeUserPaused;
-      return;
-    }
-    setActive(video, false, true);
+    if (video === active) delete video.dataset.homeUserPaused;
+    else setActive(video, false);
   });
-}
-
-function centeredVideo() {
-  const feed = page?.querySelector('.feed-list');
-  if (!feed) return null;
-  const frame = feed.getBoundingClientRect();
-  const centerY = frame.top + frame.height / 2;
-
-  let best = null;
-  let distance = Infinity;
-
-  videos.forEach((video) => {
-    const card = video.closest('article.post-card');
-    if (!card) return;
-    const rect = card.getBoundingClientRect();
-    if (rect.bottom <= frame.top || rect.top >= frame.bottom) return;
-
-    const d = Math.abs(rect.top + rect.height / 2 - centerY);
-    if (d < distance) {
-      distance = d;
-      best = video;
-    }
-  });
-
-  return best;
-}
-
-function markActive(video) {
-  videos.forEach((item) => {
-    item.closest('article.post-card')?.toggleAttribute('data-home-active', item === video);
-  });
-}
-
-function setActive(video, play = true, force = false) {
-  if (!video || !videos.includes(video)) return;
-
-  if (active === video && !force) {
-    markActive(video);
-    applyState();
-    if (play) playActive({ mutedFirst: true });
-    return;
-  }
-
-  pauseOthers(video);
-  active = video;
-  delete active.dataset.homeUserPaused;
-  saveActiveIndex();
-  markActive(video);
-  applyState({ muted: true });
-
-  if (play && document.visibilityState === 'visible') {
-    requestAnimationFrame(() => playActive({ mutedFirst: true }));
-  }
 }
 
 function setupObserver() {
-  if (observer) {
-    try { observer.disconnect(); } catch {}
-    observer = null;
-  }
-
+  observer?.disconnect();
   const feed = page?.querySelector('.feed-list');
   if (!feed) return;
 
   observer = new IntersectionObserver(() => {
-    if (currentFilter !== 'videos' || document.visibilityState !== 'visible') return;
+    if (filter !== 'videos' || document.visibilityState !== 'visible') return;
     const next = centeredVideo();
     if (next && next !== active) setActive(next, true);
   }, { root: feed, threshold: [0.65, 0.9] });
@@ -234,27 +181,23 @@ function setupObserver() {
   videos.forEach((video) => observer.observe(video));
 }
 
-function scheduleScroll() {
-  if (scrollFrame) return;
-
-  scrollFrame = requestAnimationFrame(() => {
-    scrollFrame = 0;
-    if (currentFilter !== 'videos' || document.visibilityState !== 'visible') return;
-
+function setupScroll() {
+  const feed = page?.querySelector('.feed-list');
+  if (!feed || feed.dataset.homeVideoScroll === 'true') return;
+  feed.dataset.homeVideoScroll = 'true';
+  feed.addEventListener('scroll', () => {
+    if (filter !== 'videos' || document.visibilityState !== 'visible') return;
     const next = centeredVideo();
     if (next && next !== active) setActive(next, true);
-  });
+  }, { passive: true });
 }
 
 function mount(p) {
-  if (!p || !isHome(p) || currentFilter !== 'videos') return;
-
   page = p;
   videos = getVideos(page);
   if (!videos.length) return;
 
-  const savedIndex = readSavedIndex();
-
+  const index = storedIndex();
   videos.forEach((video) => {
     video.controls = true;
     video.playsInline = true;
@@ -264,62 +207,38 @@ function mount(p) {
     video.removeAttribute('autoplay');
     video.setAttribute('playsinline', '');
     video.setAttribute('webkit-playsinline', '');
-
-    const card = video.closest('article.post-card');
-    if (card) ensureSoundButton(card, video);
+    addSoundButton(video.closest('article.post-card'), video);
     bindVideo(video);
   });
 
-  const feed = page.querySelector('.feed-list');
-  if (feed && !feed.dataset.homeVideoPlaybackBound) {
-    feed.dataset.homeVideoPlaybackBound = 'true';
-    feed.addEventListener('scroll', scheduleScroll, { passive: true });
-  }
-
+  setupScroll();
   setupObserver();
-
-  const next = videos[savedIndex] || centeredVideo() || videos[0];
-  setActive(next, true, true);
+  setActive(videos[index] || centeredVideo() || videos[0], true);
 }
 
 function cleanup() {
-  if (observer) {
-    try { observer.disconnect(); } catch {}
-    observer = null;
-  }
-
-  if (scrollFrame) {
-    cancelAnimationFrame(scrollFrame);
-    scrollFrame = 0;
-  }
-
-  stopAllVideos();
+  observer?.disconnect();
+  observer = null;
+  stopEveryVideo();
   active = null;
   videos = [];
   page = null;
 }
 
-function handleFilter(event) {
+function onFilter(event) {
   const p = event.detail?.page;
   if (!p || !isHome(p)) return;
-
-  currentFilter = VALID_FILTERS.has(event.detail?.filter) ? event.detail.filter : 'all';
-  try { window.localStorage.setItem(FILTER_STORAGE_KEY, currentFilter); } catch {}
-
-  if (currentFilter === 'videos') {
-    mount(p);
-  } else {
-    cleanup();
-  }
+  filter = VALID_FILTERS.has(event.detail?.filter) ? event.detail.filter : 'all';
+  try { localStorage.setItem(FILTER_KEY, filter); } catch {}
+  filter === 'videos' ? mount(p) : cleanup();
 }
 
-function restoreVideosAfterReturn() {
+function restoreAfterReturn() {
   const p = getPage();
-  if (!p || readFilter(p) !== 'videos') return;
-
-  currentFilter = 'videos';
+  if (!p || storedFilter(p) !== 'videos') return;
+  filter = 'videos';
   page = p;
-  stopAllVideos();
+  stopEveryVideo();
   videos = getVideos(page);
   if (!videos.length) return;
 
@@ -327,64 +246,53 @@ function restoreVideosAfterReturn() {
     video.controls = true;
     video.playsInline = true;
     video.loop = true;
-    video.preload = 'auto';
-    video.autoplay = false;
-    video.removeAttribute('autoplay');
     video.muted = true;
     video.defaultMuted = true;
     video.setAttribute('muted', '');
-    video.setAttribute('playsinline', '');
-    video.setAttribute('webkit-playsinline', '');
-
-    const card = video.closest('article.post-card');
-    if (card) ensureSoundButton(card, video);
+    addSoundButton(video.closest('article.post-card'), video);
     bindVideo(video);
   });
 
-  const savedIndex = readSavedIndex();
-  const next = videos[savedIndex] || centeredVideo() || videos[0];
-  if (!next) return;
-
-  pauseOthers(next);
+  setupScroll();
+  setupObserver();
+  const next = videos[storedIndex()] || centeredVideo() || videos[0];
   active = next;
-  markActive(active);
-  saveActiveIndex();
+  markActive(next);
 
-  let attempts = 0;
-  const attempt = () => {
-    if (document.visibilityState !== 'visible' || currentFilter !== 'videos' || !active) return;
-    attempts += 1;
-    playActive({ mutedFirst: true });
-    if (attempts < 4) setTimeout(attempt, attempts * 150);
+  let tries = 0;
+  const start = () => {
+    if (hidden || document.visibilityState !== 'visible' || !active) return;
+    tries += 1;
+    setActive(active, true);
+    if (tries < 4) setTimeout(start, 180);
   };
-
-  requestAnimationFrame(attempt);
+  requestAnimationFrame(start);
 }
 
-window.addEventListener('wolvex:home-filter', handleFilter);
+function markActive(video) {
+  videos.forEach((item) => item.closest('article.post-card')?.toggleAttribute('data-home-active', item === video));
+  saveIndex();
+}
 
-window.addEventListener('pageshow', (event) => {
-  if (event.persisted && currentFilter === 'videos') restoreVideosAfterReturn();
-});
+window.addEventListener('wolvex:home-filter', onFilter);
 
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') {
-    if (currentFilter === 'videos') {
+    if (filter === 'videos') {
       hidden = true;
-      saveActiveIndex();
-      stopAllVideos();
+      saveIndex();
+      stopEveryVideo();
     }
     return;
   }
 
   hidden = false;
-  if (currentFilter === 'videos') restoreVideosAfterReturn();
+  if (filter === 'videos') restoreAfterReturn();
 });
 
 document.addEventListener('DOMContentLoaded', () => {
   const p = getPage();
   if (!p) return;
-
-  currentFilter = readFilter(p);
-  if (currentFilter === 'videos') mount(p);
+  filter = storedFilter(p);
+  if (filter === 'videos') mount(p);
 });
