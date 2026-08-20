@@ -6,15 +6,37 @@ const HOME_FILTERS = [
   ['saved', '05', 'SAVED', '☆', 'Your bookmarks'],
 ];
 
+const FILTER_STORAGE_KEY = 'wolvex:home-active-filter';
+const VALID_FILTERS = new Set(HOME_FILTERS.map(([key]) => key));
+
 let mounted = null;
 let nav = null;
 let selectedFilter = 'all';
 let applying = false;
 let rootObserver = null;
 let syncQueued = false;
+let initializedFromSession = false;
 
 function isHome(page) {
   return page?.querySelector('.dashboard-kicker')?.textContent?.trim() === 'HOME / PERSONAL FEED';
+}
+
+function readStoredFilter() {
+  try {
+    const stored = window.sessionStorage.getItem(FILTER_STORAGE_KEY);
+    return VALID_FILTERS.has(stored) ? stored : 'all';
+  } catch {
+    return 'all';
+  }
+}
+
+function storeFilter(filter) {
+  if (!VALID_FILTERS.has(filter)) return;
+  try {
+    window.sessionStorage.setItem(FILTER_STORAGE_KEY, filter);
+  } catch {
+    // Ignore storage failures; the in-memory state still works for SPA navigation.
+  }
 }
 
 function classify(card) {
@@ -54,11 +76,13 @@ function dispatchFilter(page, filter) {
   window.dispatchEvent(new CustomEvent('wolvex:home-filter', { detail: { page, filter } }));
 }
 
-function applyFilter(page, filter) {
-  selectedFilter = filter || 'all';
-  applyVisibleFilter(page, selectedFilter);
-  dispatchFilter(page, selectedFilter);
-  requestAnimationFrame(() => applyVisibleFilter(page, selectedFilter));
+function applyFilter(page, filter, { persist = true } = {}) {
+  const nextFilter = VALID_FILTERS.has(filter) ? filter : 'all';
+  selectedFilter = nextFilter;
+  if (persist) storeFilter(nextFilter);
+  applyVisibleFilter(page, nextFilter);
+  dispatchFilter(page, nextFilter);
+  requestAnimationFrame(() => applyVisibleFilter(page, nextFilter));
 }
 
 function mount(page) {
@@ -89,14 +113,14 @@ function mount(page) {
   `).join('');
 
   nav.querySelectorAll('[data-home-filter]').forEach((button) => {
-    button.addEventListener('click', () => applyFilter(page, button.dataset.homeFilter));
+    button.addEventListener('click', () => applyFilter(page, button.dataset.homeFilter, { persist: true }));
   });
 
   const heading = page.querySelector('.dashboard-heading');
   if (heading) heading.insertAdjacentElement('afterend', nav);
   else page.prepend(nav);
 
-  applyFilter(page, selectedFilter);
+  applyFilter(page, selectedFilter, { persist: false });
 }
 
 function findHome() {
@@ -122,7 +146,7 @@ function queueSync() {
   requestAnimationFrame(sync);
 }
 
-function maybeQueueFromMutations(mutations) {
+function maybeQueueFromMutations() {
   const page = findHome();
   const navMissing = page && (!nav || !nav.isConnected);
   const pageChanged = page !== mounted;
@@ -132,11 +156,19 @@ function maybeQueueFromMutations(mutations) {
 window.addEventListener('wolvex:home-filter', (event) => {
   const page = event.detail?.page;
   if (!page || !isHome(page)) return;
+  const filter = VALID_FILTERS.has(event.detail?.filter) ? event.detail.filter : 'all';
+  selectedFilter = filter;
+  storeFilter(filter);
   if (page !== mounted || !nav?.isConnected) mount(page);
-  applyVisibleFilter(page, event.detail?.filter || selectedFilter);
+  applyVisibleFilter(page, filter);
 });
 
 function boot() {
+  if (!initializedFromSession) {
+    selectedFilter = readStoredFilter();
+    initializedFromSession = true;
+  }
+
   queueSync();
   setTimeout(queueSync, 50);
   setTimeout(queueSync, 250);
