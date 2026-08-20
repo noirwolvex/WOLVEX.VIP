@@ -43,23 +43,6 @@ function current(){
   return best;
 }
 
-function setSound(enabled,sourceVideo=null){
-  soundEnabled=enabled;
-  syncingSound=true;
-  boundVideos.forEach(v=>{
-    v.muted=!enabled;
-    v.defaultMuted=!enabled;
-    if(enabled)v.removeAttribute('muted');else v.setAttribute('muted','');
-    syncSoundButton(v,enabled);
-  });
-  syncingSound=false;
-  if(enabled){
-    const active=sourceVideo||current();
-    if(active){try{const p=active.play();if(p?.catch)p.catch(()=>{})}catch{}}
-    showSoundHint();
-  }
-}
-
 function applySound(video){
   video.muted=!soundEnabled;
   video.defaultMuted=!soundEnabled;
@@ -67,7 +50,11 @@ function applySound(video){
   syncSoundButton(video,soundEnabled);
 }
 
-function startVideo(video){
+function pauseOthers(active){
+  boundVideos.forEach(v=>{if(v!==active){try{v.pause()}catch{}}})
+}
+
+function playOne(video){
   if(!video)return;
   applySound(video);
   video.playsInline=true;
@@ -77,13 +64,36 @@ function startVideo(video){
   try{const p=video.play();if(p?.catch)p.catch(()=>{})}catch{}
 }
 
-function pauseOthers(active){boundVideos.forEach(v=>{if(v!==active){try{v.pause()}catch{}}})}
-
 function activate(v){
   if(!v)return;
   pauseOthers(v);
   boundVideos.forEach(x=>x.closest('article.post-card')?.toggleAttribute('data-home-active',x===v));
-  startVideo(v);
+  playOne(v);
+}
+
+function setSound(enabled,sourceVideo=null){
+  soundEnabled=enabled;
+  syncingSound=true;
+  boundVideos.forEach(v=>applySound(v));
+  syncingSound=false;
+
+  // Important: changing mute state on every video must NOT start every video.
+  // Only the currently active video is allowed to play.
+  const active=sourceVideo||current()||boundVideos[0];
+  if(active){
+    if(enabled){
+      activate(active);
+      showSoundHint();
+    }else{
+      try{active.pause()}catch{}
+      applySound(active);
+    }
+  }
+}
+
+function startVideo(video){
+  if(!video)return;
+  activate(video);
 }
 
 function ensureSoundButton(card,video){
@@ -106,25 +116,31 @@ function mount(page){
   boundHome=page;
   boundVideos=videosIn(page);
   if(!boundVideos.length)return;
+
   boundVideos.forEach(v=>{
     v.playsInline=true;v.autoplay=true;v.loop=true;v.preload='auto';
     v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.setAttribute('autoplay','');v.setAttribute('preload','auto');
-    v.controls=true;applySound(v);
+    v.controls=true;
+    applySound(v);
     const card=v.closest('article.post-card');if(card)ensureSoundButton(card,v);
     if(v.dataset.homeUiBound)return;
     v.dataset.homeUiBound='true';
+
     v.addEventListener('click',()=>{if(v.paused)startVideo(v)});
-    v.addEventListener('volumechange',()=>{if(syncingSound)return;if(v.muted===false)setSound(true,v);else if(soundEnabled)setSound(false)});
+    // Do not use volumechange to synchronize global sound state.
+    // Native controls can emit volumechange asynchronously for multiple videos,
+    // which previously caused every video to become unmuted and start together.
     v.addEventListener('canplay',()=>{if(v===current())activate(v)},{once:true});
   });
+
   const feed=page.querySelector('.feed-list');
   if(feed&&!feed.dataset.homeFinalScroll){
     feed.dataset.homeFinalScroll='true';
     feed.addEventListener('scroll',()=>{requestAnimationFrame(()=>activate(current()))},{passive:true});
   }
+
   const active=current()||boundVideos[0];
   requestAnimationFrame(()=>activate(active));
-  setTimeout(()=>activate(active),180);
 }
 
 window.addEventListener('wolvex:home-filter',e=>{
@@ -132,7 +148,10 @@ window.addEventListener('wolvex:home-filter',e=>{
   if(!page||!isHome(page))return;
   currentFilter=e.detail?.filter||'all';
   if(currentFilter==='videos')setTimeout(()=>mount(page),0);
-  else{boundVideos=[];boundHome=null;}
+  else{
+    boundVideos.forEach(v=>{try{v.pause()}catch{}});
+    boundVideos=[];boundHome=null;
+  }
 });
 
 document.addEventListener('DOMContentLoaded',()=>{
