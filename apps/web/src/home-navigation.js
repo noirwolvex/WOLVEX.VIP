@@ -58,6 +58,11 @@ function setActiveButton(filter) {
   });
 }
 
+function removeAllHomeNavigations() {
+  document.querySelectorAll('.home-page-nav').forEach((element) => element.remove());
+  nav = null;
+}
+
 function applyVisibleFilter(page, filter) {
   const feed = page?.querySelector('.feed-list');
   if (!feed || applying) return;
@@ -99,7 +104,7 @@ function mount(page) {
   }
 
   mounted = page;
-  nav?.remove();
+  removeAllHomeNavigations();
 
   nav = document.createElement('nav');
   nav.className = 'home-page-nav';
@@ -138,8 +143,8 @@ function sync() {
   const page = findHome();
 
   if (!page) {
+    removeAllHomeNavigations();
     mounted = null;
-    nav = null;
     lastCardCount = -1;
     return;
   }
@@ -170,6 +175,8 @@ function maybeQueueFromMutations() {
   const cardCount = getCardCount(page);
   const cardsChanged = !!page && cardCount !== lastCardCount;
   if (navMissing || pageChanged || cardsChanged) queueSync();
+
+  if (!page && document.querySelector('.home-page-nav')) queueSync();
 }
 
 window.addEventListener('wolvex:home-filter', (event) => {
