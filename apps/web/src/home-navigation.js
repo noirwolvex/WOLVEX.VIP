@@ -15,7 +15,7 @@ let selectedFilter = 'all';
 let applying = false;
 let rootObserver = null;
 let syncQueued = false;
-let initializedFromSession = false;
+let initializedFromStorage = false;
 
 function isHome(page) {
   return page?.querySelector('.dashboard-kicker')?.textContent?.trim() === 'HOME / PERSONAL FEED';
@@ -23,7 +23,7 @@ function isHome(page) {
 
 function readStoredFilter() {
   try {
-    const stored = window.sessionStorage.getItem(FILTER_STORAGE_KEY);
+    const stored = window.localStorage.getItem(FILTER_STORAGE_KEY);
     return VALID_FILTERS.has(stored) ? stored : 'all';
   } catch {
     return 'all';
@@ -33,7 +33,7 @@ function readStoredFilter() {
 function storeFilter(filter) {
   if (!VALID_FILTERS.has(filter)) return;
   try {
-    window.sessionStorage.setItem(FILTER_STORAGE_KEY, filter);
+    window.localStorage.setItem(FILTER_STORAGE_KEY, filter);
   } catch {
     // Ignore storage failures; the in-memory state still works for SPA navigation.
   }
@@ -164,9 +164,9 @@ window.addEventListener('wolvex:home-filter', (event) => {
 });
 
 function boot() {
-  if (!initializedFromSession) {
+  if (!initializedFromStorage) {
     selectedFilter = readStoredFilter();
-    initializedFromSession = true;
+    initializedFromStorage = true;
   }
 
   queueSync();
