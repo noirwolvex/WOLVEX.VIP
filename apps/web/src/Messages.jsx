@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { supabase } from './lib/supabase';
 
-const CHAT_URL = import.meta.env.VITE_CHAT_URL || 'ws://localhost:8787';
-const CHAT_HTTP_URL = CHAT_URL.replace(/^ws/, 'http').replace(/\/$/, '');
+const CHAT_URL = (import.meta.env.VITE_CHAT_URL || 'wss://chat.wolvex-vip.workers.dev').replace(/\/$/, '');
+const CHAT_HTTP_URL = CHAT_URL.replace(/^wss:/, 'https:').replace(/^ws:/, 'http:');
 const GLOBAL_CONVERSATION_ID = '00000000-0000-0000-0000-000000000001';
 const MAX_FILE_SIZE = 25 * 1024 * 1024;
 
@@ -111,10 +111,13 @@ export default function Messages({ user }) {
     setLastReadAt(null);
     try {
       const accessToken = await getSessionToken();
-      const base = CHAT_URL.replace(/^http/, 'ws').replace(/\/$/, '');
+      const base = CHAT_URL.replace(/^http:/, 'ws:').replace(/^https:/, 'wss:').replace(/\/$/, '');
       const socket = new WebSocket(`${base}/ws/${encodeURIComponent(conversation.id)}`, ['bearer', accessToken]);
       wsRef.current = socket;
-      socket.onopen = () => setConnecting(false);
+      socket.onopen = () => {
+        setConnecting(false);
+        setError('');
+      };
       socket.onmessage = (event) => {
         try {
           const payload = JSON.parse(event.data);
@@ -146,10 +149,11 @@ export default function Messages({ user }) {
         setConnecting(false);
         setError('Unable to connect to WOLVEX Cloud Chat.');
       };
-      socket.onclose = () => {
+      socket.onclose = (event) => {
         setConnecting(false);
         setIsOtherOnline(false);
         setOtherTyping(false);
+        if (event.code !== 1000 && event.code !== 1001) setError('Chat connection closed. Please try again.');
       };
     } catch (err) {
       setConnecting(false);
