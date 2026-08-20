@@ -26,6 +26,11 @@ type SocketAttachment = { userId: string; senderName: string | null; connectedAt
 function getBearerToken(request: Request): string | null {
   const authorization = request.headers.get("Authorization");
   if (authorization?.startsWith("Bearer ")) return authorization.slice(7).trim();
+
+  const url = new URL(request.url);
+  const queryToken = url.searchParams.get("access_token");
+  if (queryToken) return queryToken.trim();
+
   const protocolHeader = request.headers.get("Sec-WebSocket-Protocol");
   if (!protocolHeader) return null;
   const protocols = protocolHeader.split(",").map((v) => v.trim()).filter(Boolean);
