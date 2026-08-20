@@ -16,6 +16,7 @@ let applying = false;
 let rootObserver = null;
 let syncQueued = false;
 let initializedFromStorage = false;
+let lastCardCount = -1;
 
 function isHome(page) {
   return page?.querySelector('.dashboard-kicker')?.textContent?.trim() === 'HOME / PERSONAL FEED';
@@ -37,6 +38,10 @@ function storeFilter(filter) {
   } catch {
     // Ignore storage failures; the in-memory state still works for SPA navigation.
   }
+}
+
+function getCardCount(page) {
+  return page?.querySelectorAll('.feed-list article.post-card').length || 0;
 }
 
 function classify(card) {
@@ -121,6 +126,7 @@ function mount(page) {
   else page.prepend(nav);
 
   applyFilter(page, selectedFilter, { persist: false });
+  lastCardCount = getCardCount(page);
 }
 
 function findHome() {
@@ -134,10 +140,21 @@ function sync() {
   if (!page) {
     mounted = null;
     nav = null;
+    lastCardCount = -1;
     return;
   }
 
   mount(page);
+
+  const cardCount = getCardCount(page);
+  if (cardCount !== lastCardCount) {
+    lastCardCount = cardCount;
+    if (cardCount > 0) {
+      requestAnimationFrame(() => {
+        if (mounted === page) applyVisibleFilter(page, selectedFilter);
+      });
+    }
+  }
 }
 
 function queueSync() {
@@ -150,7 +167,9 @@ function maybeQueueFromMutations() {
   const page = findHome();
   const navMissing = page && (!nav || !nav.isConnected);
   const pageChanged = page !== mounted;
-  if (navMissing || pageChanged) queueSync();
+  const cardCount = getCardCount(page);
+  const cardsChanged = !!page && cardCount !== lastCardCount;
+  if (navMissing || pageChanged || cardsChanged) queueSync();
 }
 
 window.addEventListener('wolvex:home-filter', (event) => {
@@ -161,7 +180,13 @@ window.addEventListener('wolvex:home-filter', (event) => {
   storeFilter(filter);
   if (page !== mounted || !nav?.isConnected) mount(page);
   applyVisibleFilter(page, filter);
+  lastCardCount = getCardCount(page);
 });
+
+function restoreAndSync() {
+  selectedFilter = readStoredFilter();
+  queueSync();
+}
 
 function boot() {
   if (!initializedFromStorage) {
@@ -183,10 +208,10 @@ function boot() {
 }
 
 document.addEventListener('DOMContentLoaded', boot, { once: true });
-window.addEventListener('load', queueSync, { once: true });
-window.addEventListener('pageshow', queueSync);
-window.addEventListener('hashchange', queueSync);
-window.addEventListener('popstate', queueSync);
+window.addEventListener('load', restoreAndSync, { once: true });
+window.addEventListener('pageshow', restoreAndSync);
+window.addEventListener('hashchange', restoreAndSync);
+window.addEventListener('popstate', restoreAndSync);
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') queueSync();
+  if (document.visibilityState === 'visible') restoreAndSync();
 });
