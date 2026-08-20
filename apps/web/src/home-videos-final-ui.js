@@ -82,15 +82,17 @@ function setCardActive(video) {
   });
 }
 
+function syncSoundButton(video) {
+  const button = video?.closest('article.post-card')?.querySelector('[data-home-top-sound]');
+  if (!button) return;
+  const enabled = soundEnabled && video === activeVideo;
+  button.textContent = enabled ? '🔊' : '🔇';
+  button.setAttribute('aria-label', enabled ? 'Mute video' : 'Enable sound');
+  button.setAttribute('aria-pressed', String(enabled));
+}
+
 function syncSoundButtons() {
-  videos.forEach((video) => {
-    const button = video.closest('article.post-card')?.querySelector('[data-home-sound]');
-    if (!button) return;
-    const enabled = soundEnabled && video === activeVideo;
-    button.textContent = enabled ? '🔊' : '🔇';
-    button.setAttribute('aria-label', enabled ? 'Mute active video' : 'Enable sound');
-    button.setAttribute('aria-pressed', String(enabled));
-  });
+  videos.forEach(syncSoundButton);
 }
 
 function applyAudioState(muteAll = false) {
@@ -112,9 +114,7 @@ function playActive() {
   applyAudioState(true);
   try {
     const result = activeVideo.play();
-    if (result?.then) {
-      return result.then(() => true).catch(() => false);
-    }
+    if (result?.then) return result.then(() => true).catch(() => false);
   } catch {}
   return Promise.resolve(true);
 }
@@ -136,37 +136,43 @@ function chooseCenteredVideo() {
   const center = frame.top + frame.height / 2;
   let best = null;
   let distance = Infinity;
-
   videos.forEach((video) => {
     const card = video.closest('article.post-card');
     if (!card) return;
     const rect = card.getBoundingClientRect();
     if (rect.bottom <= frame.top || rect.top >= frame.bottom) return;
     const d = Math.abs(rect.top + rect.height / 2 - center);
-    if (d < distance) {
-      distance = d;
-      best = video;
-    }
+    if (d < distance) { distance = d; best = video; }
   });
   return best;
 }
 
-function selectVideo(video, autoplay = true) {
-  if (!video || !videos.includes(video)) return;
-  if (activeVideo === video) {
-    setCardActive(video);
-    syncSoundButtons();
-    if (autoplay) startActiveWithRetry();
-    return;
-  }
+function removeLegacySoundButtons(card) {
+  card?.querySelectorAll('.explore-interaction-row [data-home-sound], .explore-interaction-row .home-video-sound-button').forEach((button) => button.remove());
+}
 
-  pauseOthers(video);
-  activeVideo = video;
-  writeIndex(videos.indexOf(video));
-  delete video.dataset.homeUserPaused;
-  setCardActive(video);
-  applyAudioState(true);
-  if (autoplay) startActiveWithRetry();
+function addTopSoundButton(card, video) {
+  if (!card) return;
+  removeLegacySoundButtons(card);
+  let button = card.querySelector('[data-home-top-sound]');
+  if (!button) {
+    button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'home-video-top-sound';
+    button.dataset.homeTopSound = 'true';
+    button.addEventListener('click', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (video !== activeVideo) selectVideo(video, true);
+      soundEnabled = !soundEnabled;
+      applyAudioState(false);
+      if (soundEnabled) {
+        try { activeVideo?.play()?.catch?.(() => {}); } catch {}
+      }
+    });
+    card.appendChild(button);
+  }
+  syncSoundButton(video);
 }
 
 function bindVideo(video) {
@@ -205,6 +211,8 @@ function refreshVideos() {
     video.removeAttribute('autoplay');
     video.setAttribute('playsinline', '');
     video.setAttribute('webkit-playsinline', '');
+    const card = video.closest('article.post-card');
+    addTopSoundButton(card, video);
     bindVideo(video);
   });
 }
@@ -213,13 +221,11 @@ function setupObserver() {
   observer?.disconnect();
   observer = null;
   if (!feed || !videos.length) return;
-
   observer = new IntersectionObserver(() => {
     if (hidden || document.visibilityState !== 'visible' || readFilter(home) !== 'videos') return;
     const next = chooseCenteredVideo();
     if (next && next !== activeVideo) selectVideo(next, true);
   }, { root: feed, threshold: [0.65, 0.9] });
-
   videos.forEach((video) => observer.observe(video));
 }
 
@@ -237,13 +243,24 @@ function setupScroll() {
   }, { passive: true });
 }
 
+function selectVideo(video, autoplay = true) {
+  if (!video || !videos.includes(video)) return;
+  if (activeVideo !== video) {
+    pauseOthers(video);
+    activeVideo = video;
+    writeIndex(videos.indexOf(video));
+    delete video.dataset.homeUserPaused;
+    setCardActive(video);
+    applyAudioState(true);
+  }
+  if (autoplay) startActiveWithRetry();
+}
+
 function mount() {
   refreshVideos();
   if (!home || !feed || readFilter(home) !== 'videos' || !videos.length) return;
-
   setupScroll();
   setupObserver();
-
   const stored = readIndex();
   const next = videos[stored] || chooseCenteredVideo() || videos[0];
   selectVideo(next, true);
@@ -265,19 +282,14 @@ function handleFilter(event) {
   const page = event.detail?.page;
   const nextFilter = event.detail?.filter;
   if (!page || !isHome(page) || !VALID_FILTERS.has(nextFilter)) return;
-
-  if (nextFilter === 'videos') {
-    mount();
-  } else {
-    cleanup();
-  }
+  if (nextFilter === 'videos') mount();
+  else cleanup();
 }
 
 function recoverFromHidden() {
   if (readFilter(getHome()) !== 'videos') return;
   refreshVideos();
   if (!videos.length) return;
-
   stopEverything();
   const stored = readIndex();
   const next = videos[stored] || chooseCenteredVideo() || videos[0];
@@ -296,7 +308,6 @@ document.addEventListener('visibilitychange', () => {
     }
     return;
   }
-
   hidden = false;
   if (readFilter(getHome()) === 'videos') recoverFromHidden();
 });
