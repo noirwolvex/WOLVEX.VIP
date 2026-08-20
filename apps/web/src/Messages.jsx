@@ -112,7 +112,7 @@ export default function Messages({ user }) {
     try {
       const accessToken = await getSessionToken();
       const base = CHAT_URL.replace(/^http:/, 'ws:').replace(/^https:/, 'wss:').replace(/\/$/, '');
-      const socket = new WebSocket(`${base}/ws/${encodeURIComponent(conversation.id)}`, ['bearer', accessToken]);
+      const socket = new WebSocket(`${base}/ws/${encodeURIComponent(conversation.id)}`, [`wolvex-bearer.${accessToken}`]);
       wsRef.current = socket;
       socket.onopen = () => {
         setConnecting(false);
