@@ -4,24 +4,6 @@ import './noir-global-chat.css';
 const GLOBAL_CONVERSATION_ID = '00000000-0000-0000-0000-000000000001';
 const CHAT_URL = import.meta.env.VITE_CHAT_URL || 'ws://localhost:8787';
 
-// Normalize the browser-side WebSocket authentication format used by the chat UI.
-// The Worker accepts the token as a second protocol and returns the short `bearer`
-// protocol, avoiding the use of a JWT as the selected WebSocket subprotocol.
-const NativeWebSocket = window.WebSocket;
-class WOLVEXWebSocket extends NativeWebSocket {
-  constructor(url, protocols) {
-    let normalized = protocols;
-    if (Array.isArray(protocols) && protocols.length === 1 && String(protocols[0]).startsWith('wolvex-bearer.')) {
-      normalized = ['bearer', String(protocols[0]).slice('wolvex-bearer.'.length)];
-    }
-    super(url, normalized);
-  }
-}
-for (const name of ['CONNECTING', 'OPEN', 'CLOSING', 'CLOSED']) {
-  Object.defineProperty(WOLVEXWebSocket, name, { value: NativeWebSocket[name], enumerable: true });
-}
-window.WebSocket = WOLVEXWebSocket;
-
 let mountedPage = null;
 let host = null;
 let socket = null;
@@ -217,5 +199,3 @@ async function sync() {
 observer = new MutationObserver(() => { void sync(); });
 observer.observe(document.body, { childList: true, subtree: true });
 void sync();
-
-window.addEventListener('beforeunload', closeSocket);
