@@ -112,7 +112,9 @@ export default function Messages({ user }) {
     try {
       const accessToken = await getSessionToken();
       const base = CHAT_URL.replace(/^http:/, 'ws:').replace(/^https:/, 'wss:').replace(/\/$/, '');
-      const socket = new WebSocket(`${base}/ws/${encodeURIComponent(conversation.id)}`, [`wolvex-bearer.${accessToken}`]);
+      const url = new URL(`${base}/ws/${encodeURIComponent(conversation.id)}`);
+      url.searchParams.set('access_token', accessToken);
+      const socket = new WebSocket(url.toString());
       wsRef.current = socket;
       socket.onopen = () => {
         setConnecting(false);
@@ -153,7 +155,7 @@ export default function Messages({ user }) {
         setConnecting(false);
         setIsOtherOnline(false);
         setOtherTyping(false);
-        if (event.code !== 1000 && event.code !== 1001) setError('Chat connection closed. Please try again.');
+        if (event.code !== 1000 && event.code !== 1001) setError(`Chat connection closed (${event.code}). Please try again.`);
       };
     } catch (err) {
       setConnecting(false);
@@ -281,15 +283,9 @@ export default function Messages({ user }) {
           <div className="people-list">{!loading && !people.length && <div className="messages-empty">Follow someone in Explore first.</div>}{people.map((person) => <button key={person.id} className="message-person" onClick={() => openWith(person)} type="button"><div className="message-avatar">{person.avatar_url ? <img src={person.avatar_url} alt="" /> : (person.display_name?.[0] || person.username?.[0] || 'W').toUpperCase()}</div><div><strong>{person.display_name || person.username}</strong><span>@{person.username || 'member'}</span></div><span className="message-start">+</span></button>)}</div>
         </aside>
         <section className="chat-panel">
-          <header className="chat-header">{activeConversation ? <><div className="message-avatar large">{activeConversation.other?.avatar_url ? <img src={activeConversation.other.avatar_url} alt="" /> : (currentTitle?.[0] || 'W').toUpperCase()}</div><div><strong>{currentTitle}</strong><span>{otherTyping ? 'Typing…' : isOtherOnline ? 'Online' : currentUsername}</span></div><span className={`chat-status ${isOtherOnline ? 'online' : ''}`}>{connecting ? 'CONNECTING' : wsRef.current?.readyState === WebSocket.OPEN ? 'LIVE' : 'OFFLINE'}</span></> : <div><strong>Select a person</strong><span>Start a private conversation</span></div>}</header>
-          <div className="chat-messages">{activeConversation ? (messages.length ? messages.map((message) => <div key={message.id} className={`bubble-row ${message.senderId === user.id ? 'mine' : ''}`}><div className="bubble">{message.content && <div>{message.deletedAt ? 'Message deleted' : message.content}</div>}{renderAttachment(message)}<time>{new Date(message.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</time>{message.senderId === user.id && <small className="message-receipt">{message.readAt ? 'Seen' : 'Sent'}</small>}</div></div>) : <div className="chat-empty">No messages yet. Say hello.</div>) : <div className="chat-empty">Choose someone from the left to begin.</div>}{otherTyping && <div className="typing-indicator">Typing<span>•••</span></div>}</div>
-          <form className="chat-compose" onSubmit={sendMessage}>
-            {selectedFile && <div className="selected-chat-file"><span>{selectedFile.name}</span><button type="button" onClick={() => { setSelectedFile(null); const input = document.getElementById('chat-file-input'); if (input) input.value = ''; }}>Remove</button></div>}
-            <label className="chat-attach-button" htmlFor="chat-file-input" title="Attach image, video or file">＋</label>
-            <input id="chat-file-input" hidden type="file" accept="image/*,video/*,.pdf,.doc,.docx,.txt,.zip,.rar,.7z" onChange={(event) => setSelectedFile(event.target.files?.[0] || null)} disabled={!activeConversation || connecting || uploading} />
-            <input value={draft} onChange={onDraftChange} onBlur={() => sendTyping(false)} disabled={!activeConversation || connecting || uploading} placeholder={activeConversation ? 'Write a message…' : 'Select a conversation first'} maxLength={5000} />
-            <button type="submit" disabled={!activeConversation || connecting || (!draft.trim() && !selectedFile) || sending || uploading}>{uploading ? 'Uploading…' : sending ? '…' : 'Send'}</button>
-          </form>
+          <header className="chat-header">{activeConversation ? <><div className="message-avatar large">{activeConversation.other?.avatar_url ? <img src={activeConversation.other.avatar_url} alt="" /> : (currentTitle?.[0] || 'W').toUpperCase()}</div><div><strong>{currentTitle}</strong><span>{otherTyping ? 'Typing…' : isOtherOnline ? 'Online' : currentUsername}</span></div><span className={`chat-status ${isOtherOnline ? 'online' : ''}`}>{connecting ? 'CONNECTING' : wsRef.current?.readyState === WebSocket.OPEN ? 'LIVE' : 'OFFLINE'}</span></> : <div><strong>Select a person</strong><span>Choose someone from your following list.</span></div>}</header>
+          <div className="chat-body">{messages.length ? messages.map((message) => <article key={message.id} className={`chat-message ${message.senderId === user.id ? 'mine' : ''}`}><div className="message-avatar">{message.senderName?.[0]?.toUpperCase() || 'W'}</div><div className="chat-message-main"><div className="chat-message-meta"><strong>{message.senderName || 'WOLVEX member'}</strong><span>{message.editedAt ? 'edited · ' : ''}{new Date(message.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span></div><p>{message.deletedAt ? 'Message deleted' : message.content}</p>{renderAttachment(message)}</div></article>) : <div className="chat-empty">{activeConversation ? (connecting ? 'Connecting…' : 'No messages yet. Start the conversation.') : 'Choose a person to start chatting.'}</div>}</div>
+          {activeConversation && <form className="chat-compose" onSubmit={sendMessage}><input value={draft} onChange={onDraftChange} onBlur={() => sendTyping(false)} placeholder={`Message ${currentTitle}…`} autoComplete="off"/><input id="chat-file-input" type="file" onChange={(event) => setSelectedFile(event.target.files?.[0] || null)} hidden/><label htmlFor="chat-file-input" className="chat-file-button">＋</label><button type="submit" disabled={!draft.trim() && !selectedFile || sending || uploading || connecting}>Send</button></form>}
         </section>
       </div>
     </section>
