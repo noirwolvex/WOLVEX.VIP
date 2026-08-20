@@ -1,5 +1,5 @@
 const FILTER_KEY = 'wolvex:home-active-filter';
-const INDEX_KEY = 'wolvex:home-active-video-index';
+const INDEX_KEY = 'wolvex:home-active-video-index-v2';
 const VALID_FILTERS = new Set(['all', 'images', 'videos', 'phrases', 'saved']);
 
 let page = null;
@@ -57,11 +57,6 @@ function stopAllVideos() {
 }
 
 function pauseOthers(except) {
-  videos.forEach((video) => {
-    if (video !== except) {
-      try { video.pause(); } catch {}
-    }
-  });
   document.querySelectorAll('video').forEach((video) => {
     if (video !== except) {
       try { video.pause(); } catch {}
@@ -128,6 +123,17 @@ function playActive() {
   } catch {}
 }
 
+function playActiveWithRetry(video = activeVideo) {
+  if (!video) return;
+  const token = video;
+  const attempt = () => {
+    if (hidden || document.visibilityState !== 'visible' || activeVideo !== token) return;
+    playActive();
+  };
+  requestAnimationFrame(attempt);
+  [100, 250, 500].forEach((delay) => setTimeout(attempt, delay));
+}
+
 function activate(video) {
   if (!video || !videos.includes(video)) return;
   const index = videos.indexOf(video);
@@ -140,7 +146,7 @@ function activate(video) {
     });
   }
   applyMuteState();
-  requestAnimationFrame(playActive);
+  playActiveWithRetry(video);
 }
 
 function centeredVideo() {
@@ -261,6 +267,10 @@ document.addEventListener('visibilitychange', () => {
   }
   hidden = false;
   if (readFilter() === 'videos') restoreAfterReturn();
+});
+
+window.addEventListener('pagehide', () => {
+  if (readFilter() === 'videos') stopAllVideos();
 });
 
 document.addEventListener('DOMContentLoaded', () => {
