@@ -122,6 +122,13 @@ function queueSync() {
   requestAnimationFrame(sync);
 }
 
+function maybeQueueFromMutations(mutations) {
+  const page = findHome();
+  const navMissing = page && (!nav || !nav.isConnected);
+  const pageChanged = page !== mounted;
+  if (navMissing || pageChanged) queueSync();
+}
+
 window.addEventListener('wolvex:home-filter', (event) => {
   const page = event.detail?.page;
   if (!page || !isHome(page)) return;
@@ -138,10 +145,16 @@ function boot() {
 
   const root = document.getElementById('root');
   if (root && !rootObserver) {
-    rootObserver = new MutationObserver(() => queueSync());
-    rootObserver.observe(root, { childList: true });
+    rootObserver = new MutationObserver(maybeQueueFromMutations);
+    rootObserver.observe(root, { childList: true, subtree: true });
   }
 }
 
 document.addEventListener('DOMContentLoaded', boot, { once: true });
 window.addEventListener('load', queueSync, { once: true });
+window.addEventListener('pageshow', queueSync);
+window.addEventListener('hashchange', queueSync);
+window.addEventListener('popstate', queueSync);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') queueSync();
+});
