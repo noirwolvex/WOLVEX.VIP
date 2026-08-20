@@ -169,28 +169,6 @@ function selectVideo(video, autoplay = true) {
   if (autoplay) startActiveWithRetry();
 }
 
-function addSoundButton(card, video) {
-  if (!card || card.querySelector('[data-home-sound]')) return;
-  const row = card.querySelector('.explore-interaction-row');
-  if (!row) return;
-
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'explore-interaction-button home-video-sound-button';
-  button.dataset.homeSound = 'true';
-  button.addEventListener('click', (event) => {
-    event.preventDefault();
-    event.stopPropagation();
-    if (video !== activeVideo) selectVideo(video, true);
-    soundEnabled = !soundEnabled;
-    applyAudioState();
-    if (soundEnabled) startActiveWithRetry();
-  });
-
-  row.prepend(button);
-  syncSoundButtons();
-}
-
 function bindVideo(video) {
   if (video.dataset.homePlaybackBound === 'true') return;
   video.dataset.homePlaybackBound = 'true';
@@ -227,8 +205,6 @@ function refreshVideos() {
     video.removeAttribute('autoplay');
     video.setAttribute('playsinline', '');
     video.setAttribute('webkit-playsinline', '');
-    const card = video.closest('article.post-card');
-    if (card) addSoundButton(card, video);
     bindVideo(video);
   });
 }
