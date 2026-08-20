@@ -12,6 +12,7 @@ let scrollFrame = 0;
 let hidden = false;
 let soundOn = false;
 let rootObserver = null;
+let resumeTimer = 0;
 
 const isHome = (node) => node?.querySelector('.dashboard-kicker')?.textContent?.trim() === 'HOME / PERSONAL FEED';
 const getHome = () => [...document.querySelectorAll('.dashboard-center')].find(isHome) || null;
@@ -131,7 +132,7 @@ function playActiveWithRetry(video = activeVideo) {
     playActive();
   };
   requestAnimationFrame(attempt);
-  [100, 250, 500].forEach((delay) => setTimeout(attempt, delay));
+  [100, 250, 500, 900].forEach((delay) => setTimeout(attempt, delay));
 }
 
 function activate(video) {
@@ -185,6 +186,7 @@ function refresh() {
     video.setAttribute('webkit-playsinline', '');
     addTopSoundButton(video.closest('article.post-card'), video);
   });
+  if (activeVideo && !videos.includes(activeVideo)) activeVideo = null;
 }
 
 function setupScroll() {
@@ -213,15 +215,39 @@ function setupObserver() {
   videos.forEach((video) => observer.observe(video));
 }
 
-function mount() {
+function mount(forceNew = false) {
   refresh();
   if (!page || !feed || readFilter() !== 'videos' || !videos.length) return;
   setupScroll();
   setupObserver();
+
+  if (!forceNew && activeVideo && videos.includes(activeVideo)) {
+    playActiveWithRetry(activeVideo);
+    return;
+  }
+
   const next = videos[readIndex()] || centeredVideo() || videos[0];
   stopAllVideos();
   activeVideo = null;
   activate(next);
+}
+
+function scheduleResume() {
+  clearTimeout(resumeTimer);
+  const attempt = () => {
+    if (hidden || document.visibilityState !== 'visible' || readFilter() !== 'videos') return;
+    const current = getHome();
+    const currentVideos = getVideos(current);
+    if (!current || !currentVideos.length) {
+      resumeTimer = setTimeout(attempt, 100);
+      return;
+    }
+    mount(true);
+  };
+  requestAnimationFrame(attempt);
+  resumeTimer = setTimeout(attempt, 120);
+  setTimeout(attempt, 350);
+  setTimeout(attempt, 700);
 }
 
 function teardown() {
@@ -229,6 +255,7 @@ function teardown() {
   observer = null;
   if (scrollFrame) cancelAnimationFrame(scrollFrame);
   scrollFrame = 0;
+  clearTimeout(resumeTimer);
   stopAllVideos();
   activeVideo = null;
   videos = [];
@@ -237,20 +264,17 @@ function teardown() {
 }
 
 function restoreAfterReturn() {
+  hidden = false;
   if (readFilter() !== 'videos') return;
-  refresh();
-  if (!videos.length) return;
-  stopAllVideos();
   activeVideo = null;
-  const next = videos[readIndex()] || centeredVideo() || videos[0];
-  activate(next);
+  scheduleResume();
 }
 
 function handleFilter(event) {
   const target = event.detail?.page;
   const nextFilter = event.detail?.filter;
   if (!target || !isHome(target) || !VALID_FILTERS.has(nextFilter)) return;
-  if (nextFilter === 'videos') mount();
+  if (nextFilter === 'videos') mount(true);
   else teardown();
 }
 
@@ -265,7 +289,6 @@ document.addEventListener('visibilitychange', () => {
     }
     return;
   }
-  hidden = false;
   if (readFilter() === 'videos') restoreAfterReturn();
 });
 
@@ -277,9 +300,12 @@ document.addEventListener('DOMContentLoaded', () => {
   const root = document.getElementById('root');
   if (root) {
     rootObserver = new MutationObserver(() => {
-      if (readFilter() === 'videos' && !activeVideo && !hidden) mount();
+      if (readFilter() !== 'videos' || hidden) return;
+      const currentVideos = getVideos(getHome());
+      const changed = currentVideos.length !== videos.length || (activeVideo && !currentVideos.includes(activeVideo));
+      if (changed) mount(false);
     });
     rootObserver.observe(root, { childList: true, subtree: true });
   }
-  if (readFilter() === 'videos') mount();
+  if (readFilter() === 'videos') mount(true);
 });
