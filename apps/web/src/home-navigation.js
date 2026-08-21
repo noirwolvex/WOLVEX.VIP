@@ -126,7 +126,8 @@ function mount(page) {
     button.addEventListener('click', () => applyFilter(page, button.dataset.homeFilter, { persist: true }));
   });
 
-  const heading = page.querySelector('.dashboard-heading');
+  const headingBlock = page.querySelector('.home-heading-identity');
+  const heading = headingBlock || page.querySelector('.dashboard-heading');
   if (heading) heading.insertAdjacentElement('afterend', nav);
   else page.prepend(nav);
 
