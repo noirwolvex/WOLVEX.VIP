@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { supabase } from './lib/supabase';
 
 const GLOBAL_CONVERSATION_ID = '00000000-0000-0000-0000-000000000001';
@@ -88,9 +88,7 @@ export default function Messages({ user, profile }) {
     }
   };
 
-  useEffect(() => {
-    void loadData();
-  }, [user.id]);
+  useEffect(() => { void loadData(); }, [user.id]);
 
   useEffect(() => {
     if (!activeConversation?.id) {
@@ -128,15 +126,20 @@ export default function Messages({ user, profile }) {
     setSending(true);
     setError('');
     try {
-      const senderName = profile?.display_name || profile?.username || user.user_metadata?.full_name || user.email || 'WOLVEX member';
-      const { error: insertError } = await supabase.from('messages').insert({
-        id: crypto.randomUUID(),
-        conversation_id: activeConversation.id,
-        sender_id: user.id,
-        sender_name: senderName,
-        content,
+      const { data, error: rpcError } = await supabase.rpc('send_chat_message', {
+        p_conversation_id: activeConversation.id,
+        p_content: content,
+        p_reply_to_id: null,
+        p_attachment_key: null,
+        p_attachment_name: null,
+        p_attachment_type: null,
+        p_attachment_size: null,
       });
-      if (insertError) throw insertError;
+      if (rpcError) throw rpcError;
+      if (data) {
+        const next = normalize(Array.isArray(data) ? data[0] : data);
+        if (next?.id) setMessages((prev) => prev.some((m) => m.id === next.id) ? prev : [...prev, next]);
+      }
       setDraft('');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to send message.');
