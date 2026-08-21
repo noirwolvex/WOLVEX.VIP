@@ -25,6 +25,7 @@ export default function Messages({ user, profile }) {
   const [connecting, setConnecting] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
+  const [openingPersonId, setOpeningPersonId] = useState(null);
 
   const loadData = async () => {
     setLoading(true);
@@ -60,10 +61,20 @@ export default function Messages({ user, profile }) {
         : { data: [], error: null };
       if (otherError) throw otherError;
       const byId = Object.fromEntries((otherProfiles || []).map((p) => [p.id, p]));
+
+      // A private conversation is unique per other user in this UI.
+      // If old/duplicate rows exist, keep only the newest conversation for each person.
+      const seenPeople = new Set();
       const mapped = (convs || []).map((conversation) => {
         const otherMember = (members || []).find((m) => m.conversation_id === conversation.id && m.user_id !== user.id);
         return { ...conversation, other: otherMember ? byId[otherMember.user_id] || null : null };
-      }).filter((x) => x.other);
+      }).filter((x) => {
+        const otherId = x.other?.id;
+        if (!otherId || seenPeople.has(otherId)) return false;
+        seenPeople.add(otherId);
+        return true;
+      });
+
       setConversations(mapped);
       if (activeConversation && !mapped.some((x) => x.id === activeConversation.id)) setActiveConversation(null);
     } catch (err) {
@@ -110,13 +121,34 @@ export default function Messages({ user, profile }) {
   }, [activeConversation?.id, user.id]);
 
   const openWith = async (person) => {
+    if (!person?.id || openingPersonId) return;
     setError('');
-    const { data: conversationId, error: rpcError } = await supabase.rpc('create_direct_conversation', { target_user_id: person.id });
-    if (rpcError) { setError(rpcError.message); return; }
-    if (!conversationId || conversationId === GLOBAL_CONVERSATION_ID) { setError('Unable to create private conversation.'); return; }
-    const item = { id: conversationId, updated_at: new Date().toISOString(), other: person };
-    setConversations((prev) => [item, ...prev.filter((x) => x.id !== conversationId)]);
-    setActiveConversation(item);
+
+    // Never create another conversation if one is already present for this person.
+    const existing = conversations.find((conversation) => conversation.other?.id === person.id);
+    if (existing) {
+      setActiveConversation(existing);
+      return;
+    }
+
+    setOpeningPersonId(person.id);
+    try {
+      const { data: conversationId, error: rpcError } = await supabase.rpc('create_direct_conversation', { target_user_id: person.id });
+      if (rpcError) throw rpcError;
+      if (!conversationId || conversationId === GLOBAL_CONVERSATION_ID) throw new Error('Unable to create private conversation.');
+
+      const item = { id: conversationId, updated_at: new Date().toISOString(), other: person };
+      setConversations((prev) => {
+        const alreadyThere = prev.find((conversation) => conversation.other?.id === person.id || conversation.id === conversationId);
+        if (alreadyThere) return prev;
+        return [item, ...prev];
+      });
+      setActiveConversation(item);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to create private conversation.');
+    } finally {
+      setOpeningPersonId(null);
+    }
   };
 
   const sendMessage = async (event) => {
@@ -166,12 +198,16 @@ export default function Messages({ user, profile }) {
             </button>
           )) : <div className="messages-empty">No private conversations yet.</div>}
           <div className="messages-panel-title people-title">FOLLOWING</div>
-          <div className="people-list">{people.length ? people.map((person) => (
-            <button key={person.id} type="button" className="message-person" onClick={() => openWith(person)}>
-              <div className="message-avatar">{person.avatar_url ? <img src={person.avatar_url} alt="" /> : (person.display_name?.[0] || person.username?.[0] || 'W').toUpperCase()}</div>
-              <div><strong>{person.display_name || person.username}</strong><span>@{person.username || 'member'}</span></div><span className="message-start">+</span>
-            </button>
-          )) : <div className="messages-empty">Follow someone in Explore first.</div>}</div>
+          <div className="people-list">{people.length ? people.map((person) => {
+            const isOpen = conversations.some((conversation) => conversation.other?.id === person.id);
+            const isOpening = openingPersonId === person.id;
+            return (
+              <button key={person.id} type="button" className="message-person" onClick={() => openWith(person)} disabled={isOpening}>
+                <div className="message-avatar">{person.avatar_url ? <img src={person.avatar_url} alt="" /> : (person.display_name?.[0] || person.username?.[0] || 'W').toUpperCase()}</div>
+                <div><strong>{person.display_name || person.username}</strong><span>@{person.username || 'member'}</span></div><span className={`message-start ${isOpen ? 'message-opened' : ''}`}>{isOpening ? '…' : isOpen ? '✓' : '+'}</span>
+              </button>
+            );
+          }) : <div className="messages-empty">Follow someone in Explore first.</div>}</div>
         </aside>
         <section className="chat-panel">
           <header className="chat-header">{activeConversation ? <><div className="message-avatar large">{activeConversation.other?.avatar_url ? <img src={activeConversation.other.avatar_url} alt="" /> : (title?.[0] || 'W').toUpperCase()}</div><div><strong>{title}</strong><span>{username}</span></div><span className={`chat-status ${status === 'LIVE' ? 'online' : ''}`}>{status}</span></> : <div><strong>Select a person</strong></div>}</header>
