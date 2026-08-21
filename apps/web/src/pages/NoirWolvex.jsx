@@ -34,5 +34,8 @@ export default function NoirWolvex(){
         </div>
       </article>)}
     </div>
+
+    {/* Keeps the existing live Global Chat module mount point. */}
+    <div className="noir-wolvex-grid" aria-hidden="true" />
   </section>
 }
