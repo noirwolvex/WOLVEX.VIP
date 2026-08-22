@@ -42,7 +42,7 @@ function isAuthError(error) {
 
 async function refreshAuth(force = false) {
   authReady = authReady.catch(() => undefined).then(async () => {
-    let { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
     if (sessionError) throw sessionError;
 
     let session = sessionData.session || null;
@@ -85,7 +85,9 @@ async function withAuthRetry(operation) {
   for (let attempt = 0; attempt <= AUTH_RETRY_LIMIT; attempt += 1) {
     try {
       await requireUser(attempt > 0);
-      return await operation(userId);
+      const result = await operation(userId);
+      if (result?.error) throw result.error;
+      return result;
     } catch (error) {
       lastError = error;
       if (!isAuthError(error) || attempt >= AUTH_RETRY_LIMIT) break;
@@ -103,7 +105,6 @@ async function loadSavedIds() {
     supabase.from('saved_posts').select('post_id').eq('user_id', currentUserId)
   );
 
-  if (result.error) throw result.error;
   savedIds = new Set((result.data || []).map((row) => row.post_id));
 }
 
@@ -141,7 +142,7 @@ async function toggleSaved(postId, button) {
           .eq('post_id', postId);
         if (error) throw error;
         savedIds.delete(postId);
-        return;
+        return { data: true, error: null };
       }
 
       const { error } = await supabase
@@ -149,6 +150,7 @@ async function toggleSaved(postId, button) {
         .insert({ user_id: currentUserId, post_id: postId });
       if (error) throw error;
       savedIds.add(postId);
+      return { data: true, error: null };
     });
 
     updateButton(button, postId);
@@ -232,9 +234,7 @@ function subscribeToAuth() {
     const generation = ++authGeneration;
     setCurrentUser(session?.user || null);
 
-    if (!session?.user) {
-      return;
-    }
+    if (!session?.user) return;
 
     // Let Supabase finish writing the refreshed session before protected queries.
     queueMicrotask(() => {
