@@ -31,7 +31,9 @@ async function withAuthRetry(operation) {
   while (true) {
     await ensureSession();
     try {
-      return await operation();
+      const result = await operation();
+      if (result?.error) throw result.error;
+      return result;
     } catch (error) {
       if (!isAuthError(error) || refreshed) throw error;
       refreshed = true;
@@ -90,8 +92,7 @@ export default function ProfileOnboarding({ user, profile, onComplete }) {
       setLoading(true);
       if (await usernameTaken(normalizedUsername)) { setError('That username is already taken. Please choose another one.'); return; }
       const nextAvatarUrl = await uploadAvatar();
-      const { data, error: upsertError } = await withAuthRetry(() => supabase.from('profiles').upsert({ id: user.id, username: normalizedUsername, display_name: displayName.trim(), bio: bio.trim() || null, avatar_url: nextAvatarUrl, updated_at: new Date().toISOString() }, { onConflict: 'id' }).select().single());
-      if (upsertError) throw upsertError;
+      const { data } = await withAuthRetry(() => supabase.from('profiles').upsert({ id: user.id, username: normalizedUsername, display_name: displayName.trim(), bio: bio.trim() || null, avatar_url: nextAvatarUrl, updated_at: new Date().toISOString() }, { onConflict: 'id' }).select().single());
       setUsername(normalizedUsername);
       setAvatarUrl(nextAvatarUrl || '');
       setSelectedFile(null);
@@ -106,9 +107,7 @@ export default function ProfileOnboarding({ user, profile, onComplete }) {
 
   return (
     <main className="site-shell signed-in-shell onboarding-shell" id="top">
-      <div className="grain" />
-      <div className="ambient ambient-gold" />
-      <div className="ambient ambient-blue" />
+      <div className="grain" /><div className="ambient ambient-gold" /><div className="ambient ambient-blue" />
       <header className="topbar"><div className="brand"><div className="wmark" aria-hidden="true"><span>W</span></div><span>WOLVEX<span className="brand-dot">.</span>VIP</span></div><span className="topbar-note">CREATE YOUR IDENTITY</span></header>
       <section className="onboarding-layout">
         <div className="onboarding-copy"><p className="kicker">FIRST IMPRESSION</p><h1 className="hero-title hero-title-small">Make it<br /><em>yours.</em></h1><p className="hero-copy">Your profile is the identity that connects everything inside WOLVEX.VIP. You will only see this setup once.</p></div>
