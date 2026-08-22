@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from './lib/supabase';
+import { errorMessage, isDuplicate } from './lib/errors';
 
 const MAX_AVATAR_SIZE = 5 * 1024 * 1024;
 const ALLOWED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
@@ -8,13 +9,23 @@ function providerAvatar(user) {
   return user?.user_metadata?.avatar_url || user?.user_metadata?.picture || '';
 }
 
-export default function ProfileOnboarding({ user, onComplete }) {
-  const [username, setUsername] = useState('');
-  const [displayName, setDisplayName] = useState(user?.user_metadata?.full_name || user?.user_metadata?.name || '');
-  const [bio, setBio] = useState('');
-  const [avatarUrl, setAvatarUrl] = useState(providerAvatar(user));
+// crypto.randomUUID only exists in secure contexts (https / localhost), so it is
+// missing when the dev server is reached over plain http on a LAN address.
+function randomId() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+export default function ProfileOnboarding({ user, profile, onComplete }) {
+  const initialAvatar = profile?.avatar_url || providerAvatar(user);
+  const [username, setUsername] = useState(profile?.username || '');
+  const [displayName, setDisplayName] = useState(
+    profile?.display_name || user?.user_metadata?.full_name || user?.user_metadata?.name || ''
+  );
+  const [bio, setBio] = useState(profile?.bio || '');
+  const [avatarUrl, setAvatarUrl] = useState(initialAvatar);
   const [selectedFile, setSelectedFile] = useState(null);
-  const [previewUrl, setPreviewUrl] = useState(providerAvatar(user));
+  const [previewUrl, setPreviewUrl] = useState(initialAvatar);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -49,7 +60,7 @@ export default function ProfileOnboarding({ user, onComplete }) {
     if (!selectedFile) return avatarUrl || null;
 
     const extension = selectedFile.name.split('.').pop()?.toLowerCase() || 'jpg';
-    const path = `${user.id}/${crypto.randomUUID()}.${extension}`;
+    const path = `${user.id}/${randomId()}.${extension}`;
 
     const { data, error: uploadError } = await supabase.storage
       .from('avatars')
@@ -59,10 +70,25 @@ export default function ProfileOnboarding({ user, onComplete }) {
         upsert: false,
       });
 
-    if (uploadError) throw uploadError;
+    if (uploadError) {
+      throw new Error(`Profile photo upload failed: ${errorMessage(uploadError, 'unknown storage error')}`);
+    }
 
     const { data: publicUrlData } = supabase.storage.from('avatars').getPublicUrl(data.path);
     return publicUrlData.publicUrl;
+  };
+
+  const usernameTaken = async (value) => {
+    const { data, error: lookupError } = await supabase
+      .from('profiles')
+      .select('id')
+      .eq('username', value)
+      .neq('id', user.id)
+      .limit(1);
+
+    // A failed lookup must not block saving: the unique index is the real guard.
+    if (lookupError) return false;
+    return (data || []).length > 0;
   };
 
   const submit = async (event) => {
@@ -83,26 +109,44 @@ export default function ProfileOnboarding({ user, onComplete }) {
 
     try {
       setLoading(true);
+
+      if (await usernameTaken(normalizedUsername)) {
+        setError('That username is already taken. Please choose another one.');
+        return;
+      }
+
       const nextAvatarUrl = await uploadAvatar();
 
       const { data, error: upsertError } = await supabase
         .from('profiles')
-        .upsert({
-          id: user.id,
-          username: normalizedUsername,
-          display_name: displayName.trim(),
-          bio: bio.trim() || null,
-          avatar_url: nextAvatarUrl,
-          updated_at: new Date().toISOString(),
-        })
+        .upsert(
+          {
+            id: user.id,
+            username: normalizedUsername,
+            display_name: displayName.trim(),
+            bio: bio.trim() || null,
+            avatar_url: nextAvatarUrl,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: 'id' }
+        )
         .select()
         .single();
 
       if (upsertError) throw upsertError;
+
+      setUsername(normalizedUsername);
+      setAvatarUrl(nextAvatarUrl || '');
+      setSelectedFile(null);
       onComplete(data);
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Unable to save your profile.';
-      setError(message.includes('profiles_username_key') ? 'That username is already taken.' : message);
+      setError(
+        isDuplicate(err, 'username')
+          ? 'That username is already taken. Please choose another one.'
+          : errorMessage(err, 'Unable to save your profile.')
+      );
+      // Surfaced in full for debugging: the UI only shows the summary above.
+      console.error('Profile save failed', err);
     } finally {
       setLoading(false);
     }

@@ -1,0 +1,259 @@
+/* ==========================================================================
+   WOLVEX HOME — CREATIVE LUXE LAYER
+   Palette: dark black · gold · white · baby blue.
+   Motion-first (transform/opacity only), loaded last so it wins the cascade
+   over the earlier home layers. Scoped to Home via :has(.rooms-panel).
+   ========================================================================== */
+
+/* 1 — Scoped tokens + deeper black stage --------------------------------- */
+.dashboard-shell:has(.rooms-panel){
+  --lux-void:#020203;--lux-ink:#08080b;
+  --lux-gold:#d9b86c;--lux-gold-lite:#f7e6aa;--lux-gold-deep:#8f7233;
+  --lux-blue:#9fdfff;--lux-blue-deep:#3fa9dd;
+  --lux-white:#f8f8f6;
+  --lux-rim:rgba(255,255,255,.08);
+  --lux-ease:cubic-bezier(.2,.85,.24,1);
+  background:
+    radial-gradient(1100px 620px at 78% -14%,rgba(217,184,108,.11),transparent 62%),
+    radial-gradient(900px 560px at 10% 6%,rgba(159,223,255,.07),transparent 60%),
+    radial-gradient(1200px 700px at 32% 112%,rgba(217,184,108,.055),transparent 62%),
+    var(--lux-void);
+}
+.dashboard-shell:has(.rooms-panel) ::selection{background:rgba(217,184,108,.28);color:#fff}
+
+/* 2 — Living backdrop: drifting gold + baby-blue aurora, breathing grid -- */
+.dashboard-content:has(.rooms-panel){position:relative;isolation:isolate}
+.dashboard-content:has(.rooms-panel)>*{position:relative;z-index:1}
+.dashboard-content:has(.rooms-panel)::before{content:"";position:fixed;inset:-16% -12%;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(38% 42% at 20% 24%,rgba(159,223,255,.15),transparent 64%),
+    radial-gradient(34% 40% at 82% 16%,rgba(217,184,108,.20),transparent 62%),
+    radial-gradient(46% 44% at 62% 94%,rgba(159,223,255,.09),transparent 66%),
+    radial-gradient(30% 34% at 5% 82%,rgba(217,184,108,.13),transparent 64%);
+  filter:blur(30px) saturate(118%);animation:luxAurora 28s ease-in-out infinite alternate}
+.dashboard-content:has(.rooms-panel)::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.55;
+  background-image:linear-gradient(rgba(255,255,255,.021) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.021) 1px,transparent 1px);
+  background-size:66px 66px,66px 66px;
+  -webkit-mask-image:radial-gradient(circle at 50% 26%,#000,transparent 76%);
+  mask-image:radial-gradient(circle at 50% 26%,#000,transparent 76%);
+  animation:luxGrid 44s linear infinite}
+@keyframes luxAurora{0%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(-2.6%,1.6%,0) scale(1.07)}100%{transform:translate3d(2.2%,-2%,0) scale(1.02)}}
+@keyframes luxGrid{to{background-position:66px 66px,66px 66px}}
+
+/* 3 — Hero: the greeting becomes a luminous obsidian panel -------------- */
+.dashboard-center:has(.rooms-panel) .home-heading-identity{position:relative;overflow:hidden;flex-wrap:wrap;margin:0 0 26px;padding:38px 40px 36px;border:1px solid var(--lux-rim);border-radius:30px;
+  background:
+    radial-gradient(120% 150% at 90% 4%,rgba(159,223,255,.10),transparent 46%),
+    radial-gradient(100% 130% at 4% 98%,rgba(217,184,108,.12),transparent 44%),
+    linear-gradient(150deg,rgba(255,255,255,.065),rgba(255,255,255,.012) 54%,rgba(255,255,255,.032));
+  box-shadow:0 44px 120px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.06);backdrop-filter:blur(22px);
+  animation:luxRise .95s var(--lux-ease) both}
+.dashboard-center:has(.rooms-panel) .home-heading-identity::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(159,223,255,.5),rgba(247,230,170,.95),rgba(159,223,255,.5),transparent);animation:luxHairline 7s ease-in-out infinite}
+.dashboard-center:has(.rooms-panel) .home-heading-identity::after{content:"";position:absolute;inset:-45% -55%;pointer-events:none;
+  background:linear-gradient(115deg,transparent 42%,rgba(255,255,255,.055) 50%,transparent 58%);animation:luxSweep 11s ease-in-out infinite}
+.dashboard-center:has(.rooms-panel) .home-heading-identity .dashboard-heading{position:relative;z-index:2;margin:0;padding:2px 0 2px 26px}
+.dashboard-center:has(.rooms-panel) .home-heading-identity .dashboard-heading::before{content:"";position:absolute;left:0;top:4px;bottom:4px;width:2px;border-radius:2px;
+  background:linear-gradient(180deg,transparent,var(--lux-gold-lite) 16%,var(--lux-gold) 44%,rgba(159,223,255,.9) 82%,transparent);
+  box-shadow:0 0 20px rgba(217,184,108,.45);animation:luxRail 5.5s ease-in-out infinite}
+.dashboard-center:has(.rooms-panel) .home-heading-identity .dashboard-kicker{display:inline-flex;align-items:center;gap:10px;margin:0 0 15px;color:var(--lux-blue);font:800 .56rem/1 "Manrope",Arial,sans-serif;letter-spacing:.3em;animation:luxUp .8s var(--lux-ease) both .06s}
+.dashboard-center:has(.rooms-panel) .home-heading-identity .dashboard-kicker::before{content:"";flex:0 0 auto;width:6px;height:6px;border-radius:50%;background:var(--lux-blue);animation:luxPulse 2.6s ease-out infinite}
+.dashboard-center:has(.rooms-panel) .home-heading-identity h1{margin:0;max-width:24ch;font:600 clamp(2.5rem,5.2vw,5.2rem)/.94 'Playfair Display',Georgia,serif;letter-spacing:-.05em;color:var(--lux-white);text-shadow:0 20px 64px rgba(0,0,0,.6);animation:luxUp .95s var(--lux-ease) both .14s}
+.dashboard-center:has(.rooms-panel) .home-heading-identity h1 em{font-style:italic;
+  background:linear-gradient(100deg,#8f7233,#f7e6aa 26%,#fffdf6 42%,#f7e6aa 58%,#d9b86c 78%,#8f7233);background-size:260% 100%;
+  -webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:luxShimmer 7s linear infinite}
+.dashboard-center:has(.rooms-panel) .home-heading-identity .dashboard-heading>div>p:last-child{margin:18px 0 0;max-width:58ch;color:rgba(248,248,246,.5);font-size:.76rem;line-height:1.85;animation:luxUp 1s var(--lux-ease) both .22s}
+.dashboard-center:has(.rooms-panel) .home-heading-identity .home-identity-flip-card{position:relative;z-index:2;animation:luxRise 1.05s var(--lux-ease) both .18s,luxFloat 9s ease-in-out 1.2s infinite}
+.dashboard-center:has(.home-videos-reels) .home-heading-identity{display:none!important}
+
+/* 3b — Hero decoration injected by home-creative-motion.js -------------- */
+.lux-orbits{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden;border-radius:inherit}
+.lux-orb{position:absolute;border-radius:50%;filter:blur(24px);opacity:.55;mix-blend-mode:screen}
+.lux-orb.o1{width:230px;height:230px;top:-70px;right:12%;background:radial-gradient(circle,rgba(217,184,108,.55),transparent 68%);animation:luxDrift1 17s ease-in-out infinite}
+.lux-orb.o2{width:180px;height:180px;bottom:-80px;left:22%;background:radial-gradient(circle,rgba(159,223,255,.5),transparent 68%);animation:luxDrift2 21s ease-in-out infinite}
+.lux-orb.o3{width:120px;height:120px;top:38%;left:-40px;background:radial-gradient(circle,rgba(255,255,255,.34),transparent 66%);animation:luxDrift3 25s ease-in-out infinite}
+.lux-ticker{position:relative;z-index:2;flex:1 0 100%;display:flex;gap:0;margin:26px 0 0;padding-top:18px;border-top:1px solid rgba(255,255,255,.06);overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.lux-ticker-track{display:flex;flex:0 0 auto;gap:34px;padding-right:34px;animation:luxTicker 26s linear infinite}
+.lux-ticker-track span{flex:0 0 auto;display:inline-flex;align-items:center;gap:12px;color:rgba(248,248,246,.34);font:800 .53rem/1 "Manrope",Arial,sans-serif;letter-spacing:.26em;white-space:nowrap}
+.lux-ticker-track span::after{content:"◆";color:rgba(217,184,108,.6);font-size:.42rem;letter-spacing:0}
+.lux-ticker:hover .lux-ticker-track{animation-play-state:paused}
+
+/* 4 — Filter rail: gold underline that glows, icons that lift ----------- */
+.dashboard-center:has(.rooms-panel) .home-page-nav{margin:22px 0 28px!important;padding:2px 4px 2px!important}
+.dashboard-center:has(.rooms-panel) .home-page-nav button{padding:9px 14px 13px!important;border-radius:12px!important;transition:color .24s var(--lux-ease),transform .24s var(--lux-ease),background .24s ease!important}
+.dashboard-center:has(.rooms-panel) .home-page-nav button:hover{transform:translateY(-2px)!important;background:rgba(255,255,255,.03)!important}
+.dashboard-center:has(.rooms-panel) .home-page-nav button::after{left:12px!important;right:12px!important;height:2px!important;border-radius:2px!important;transition:transform .3s var(--lux-ease),background .3s ease,box-shadow .3s ease!important}
+.dashboard-center:has(.rooms-panel) .home-page-nav button:hover::after{background:linear-gradient(90deg,transparent,var(--lux-blue),transparent)!important;transform:scaleX(.8)!important;box-shadow:0 0 14px rgba(159,223,255,.5)!important}
+.dashboard-center:has(.rooms-panel) .home-page-nav button.active::after{background:linear-gradient(90deg,rgba(159,223,255,.35),var(--lux-gold-lite),var(--lux-gold),rgba(159,223,255,.35))!important;transform:scaleX(1)!important;box-shadow:0 0 18px rgba(217,184,108,.55)!important}
+.dashboard-center:has(.rooms-panel) .home-page-nav .home-nav-glow{display:block!important;position:absolute;inset:2px 6px 8px;z-index:-1;border-radius:11px;opacity:0;background:radial-gradient(60% 120% at 50% 100%,rgba(217,184,108,.22),transparent 70%);transition:opacity .3s ease}
+.dashboard-center:has(.rooms-panel) .home-page-nav button.active .home-nav-glow{opacity:1;animation:luxGlowBreath 3.4s ease-in-out infinite}
+.dashboard-center:has(.rooms-panel) .home-page-nav .home-nav-icon{transition:transform .3s var(--lux-ease),opacity .3s ease}
+.dashboard-center:has(.rooms-panel) .home-page-nav button:hover .home-nav-icon{transform:translateY(-1px) scale(1.22)}
+.dashboard-center:has(.rooms-panel) .home-page-nav button.active .home-nav-icon{transform:scale(1.16);text-shadow:0 0 14px rgba(217,184,108,.7)}
+
+/* 5 — Rooms: obsidian glass stage, score badge with a living ring ------- */
+.dashboard-center:has(.rooms-panel) section.rooms-panel{position:relative;overflow:hidden;padding:26px 30px 30px;border:1px solid var(--lux-rim);border-radius:26px;
+  background:radial-gradient(110% 120% at 92% 0,rgba(159,223,255,.06),transparent 48%),linear-gradient(150deg,rgba(255,255,255,.045),rgba(255,255,255,.01));
+  box-shadow:0 34px 96px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.045);backdrop-filter:blur(24px)}
+.dashboard-center:has(.rooms-panel) section.rooms-panel::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,transparent,rgba(217,184,108,.75),rgba(159,223,255,.5),transparent);animation:luxHairline 9s ease-in-out infinite reverse}
+.dashboard-center:has(.rooms-panel) .rooms-hero h2 em{font-style:italic;color:var(--lux-gold);text-shadow:0 0 26px rgba(217,184,108,.35)}
+.dashboard-center:has(.rooms-panel) .score-badge{position:relative;overflow:hidden;border:1px solid rgba(217,184,108,.24);background:linear-gradient(150deg,rgba(217,184,108,.13),rgba(255,255,255,.015))}
+.dashboard-center:has(.rooms-panel) .score-badge::after{content:"";position:absolute;inset:-50%;background:conic-gradient(from 0deg,transparent 0 68%,rgba(247,230,170,.5) 82%,transparent 96%);animation:luxSpin 6.5s linear infinite;opacity:.5;pointer-events:none}
+.dashboard-center:has(.rooms-panel) .score-badge strong{position:relative;z-index:1;background:linear-gradient(100deg,#f7e6aa,#fffdf6 40%,#d9b86c);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+.dashboard-center:has(.rooms-panel) .score-badge>span{position:relative;z-index:1}
+
+/* 6 — Room cards: tilt, spotlight, shine, gold breathing rim ----------- */
+.dashboard-center:has(.rooms-panel) .rooms-list article.room-card{position:relative;overflow:hidden;border-radius:20px;
+  background:linear-gradient(150deg,rgba(255,255,255,.052),rgba(255,255,255,.012));
+  box-shadow:0 20px 52px rgba(0,0,0,.3);transform:perspective(760px) rotateX(var(--lux-ty,0deg)) rotateY(var(--lux-tx,0deg)) translateY(0);
+  transition:transform .34s var(--lux-ease),border-color .3s ease,box-shadow .3s ease,background .3s ease}
+.dashboard-center:has(.rooms-panel) .rooms-list article.room-card::before{content:"";position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity .34s ease;
+  background:radial-gradient(220px 180px at var(--lux-x,50%) var(--lux-y,50%),rgba(159,223,255,.16),rgba(217,184,108,.08) 45%,transparent 70%)}
+.dashboard-center:has(.rooms-panel) .rooms-list article.room-card.unlocked:hover::before{opacity:1}
+.dashboard-center:has(.rooms-panel) .rooms-list article.room-card::after{content:"";position:absolute;top:0;bottom:0;width:38%;left:-45%;pointer-events:none;transform:skewX(-18deg);
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.11),transparent);transition:left .65s var(--lux-ease)}
+.dashboard-center:has(.rooms-panel) .rooms-list article.room-card.unlocked:hover::after{left:118%}
+.dashboard-center:has(.rooms-panel) .rooms-list article.room-card.unlocked:hover{transform:perspective(760px) rotateX(var(--lux-ty,0deg)) rotateY(var(--lux-tx,0deg)) translateY(-6px);border-color:rgba(159,223,255,.26);box-shadow:0 34px 74px rgba(0,0,0,.42),0 0 40px rgba(159,223,255,.09)}
+.dashboard-center:has(.rooms-panel) .rooms-list article.room-card.joined{animation:luxJoined 4.2s ease-in-out infinite}
+.dashboard-center:has(.rooms-panel) .rooms-list article.room-card.locked{filter:grayscale(.35)}
+.dashboard-center:has(.rooms-panel) .rooms-list article.room-card>*{position:relative;z-index:1}
+.dashboard-center:has(.rooms-panel) .room-core strong{transition:color .28s ease,text-shadow .28s ease}
+.dashboard-center:has(.rooms-panel) .room-card.unlocked:hover .room-core strong{color:#fff;text-shadow:0 0 24px rgba(159,223,255,.45)}
+.dashboard-center:has(.rooms-panel) .room-enter-button{position:relative;overflow:hidden}
+.dashboard-center:has(.rooms-panel) .room-enter-button::after{content:"";position:absolute;inset:0;transform:translateX(-120%);background:linear-gradient(90deg,transparent,rgba(255,255,255,.6),transparent);transition:transform .7s var(--lux-ease)}
+.dashboard-center:has(.rooms-panel) .room-enter-button:hover:not(:disabled)::after{transform:translateX(120%)}
+
+/* 7 — Composer: reacts to focus with a gold halo ----------------------- */
+.dashboard-center:has(.rooms-panel) form.composer-card{position:relative;overflow:hidden;margin-top:24px;padding:20px;border:1px solid var(--lux-rim);border-radius:24px;
+  background:radial-gradient(120% 140% at 100% 0,rgba(159,223,255,.055),transparent 46%),linear-gradient(150deg,rgba(255,255,255,.055),rgba(255,255,255,.012));
+  box-shadow:0 30px 80px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.05);backdrop-filter:blur(20px);
+  transition:border-color .34s ease,box-shadow .34s ease,transform .34s var(--lux-ease);animation:luxRise .9s var(--lux-ease) both .1s}
+.dashboard-center:has(.rooms-panel) form.composer-card::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,transparent,rgba(217,184,108,.6),transparent);opacity:.7}
+.dashboard-center:has(.rooms-panel) form.composer-card:focus-within{border-color:rgba(217,184,108,.34);box-shadow:0 36px 92px rgba(0,0,0,.5),0 0 0 1px rgba(217,184,108,.13),0 0 52px rgba(217,184,108,.1)}
+.dashboard-center:has(.rooms-panel) form.composer-card .feed-avatar{box-shadow:0 0 0 1px rgba(217,184,108,.4),0 0 22px rgba(217,184,108,.2);animation:luxAvatar 4.6s ease-in-out infinite}
+.dashboard-center:has(.rooms-panel) .composer-textarea{border-radius:14px;background:rgba(0,0,0,.34);transition:border-color .28s ease,background .28s ease,box-shadow .28s ease}
+.dashboard-center:has(.rooms-panel) .composer-textarea:focus{outline:0;border-color:rgba(159,223,255,.32);background:rgba(0,0,0,.46);box-shadow:0 0 0 3px rgba(159,223,255,.07)}
+.dashboard-center:has(.rooms-panel) .composer-media-button{border:1px solid rgba(255,255,255,.08);border-radius:10px;transition:color .24s ease,border-color .24s ease,transform .24s var(--lux-ease),background .24s ease}
+.dashboard-center:has(.rooms-panel) .composer-media-button:hover{color:var(--lux-blue);border-color:rgba(159,223,255,.28);background:rgba(159,223,255,.05);transform:translateY(-1px)}
+.dashboard-center:has(.rooms-panel) .composer-actions button[type=submit]{position:relative;overflow:hidden;margin-left:auto;padding:9px 20px;border:1px solid rgba(217,184,108,.4);border-radius:11px;color:#08080a;
+  background:linear-gradient(135deg,#f7e6aa,#d9b86c);font:800 .6rem/1 "Manrope",Arial,sans-serif;letter-spacing:.1em;
+  box-shadow:0 12px 28px rgba(217,184,108,.16);transition:transform .24s var(--lux-ease),box-shadow .24s ease,filter .24s ease}
+.dashboard-center:has(.rooms-panel) .composer-actions button[type=submit]:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 18px 38px rgba(217,184,108,.26);filter:brightness(1.04)}
+.dashboard-center:has(.rooms-panel) .composer-actions button[type=submit]:disabled{opacity:.34;box-shadow:none}
+.dashboard-center:has(.rooms-panel) .composer-actions button[type=submit]::after{content:"";position:absolute;inset:0;transform:translateX(-130%);background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent);transition:transform .7s var(--lux-ease)}
+.dashboard-center:has(.rooms-panel) .composer-actions button[type=submit]:hover:not(:disabled)::after{transform:translateX(130%)}
+.dashboard-center:has(.rooms-panel) .selected-media{margin-top:12px;padding:8px 12px;border:1px dashed rgba(159,223,255,.24);border-radius:10px;color:var(--lux-blue);font-size:.58rem;letter-spacing:.06em;animation:luxUp .4s var(--lux-ease) both}
+
+/* 8 — Feed cards: staggered arrival, spotlight, luminous edge ---------- */
+.dashboard-center:has(.rooms-panel) .feed-list:not(.home-videos-reels){margin-top:22px;gap:18px}
+.dashboard-center:has(.rooms-panel) .feed-list:not(.home-videos-reels)>article.post-card{position:relative;overflow:hidden;border:1px solid var(--lux-rim);border-radius:22px;
+  background:linear-gradient(152deg,rgba(255,255,255,.05),rgba(255,255,255,.012));
+  box-shadow:0 26px 66px rgba(0,0,0,.36);
+  transform:translateY(0);transition:transform .34s var(--lux-ease),border-color .3s ease,box-shadow .3s ease;
+  animation:luxCardIn .78s var(--lux-ease) both}
+.dashboard-center:has(.rooms-panel) .feed-list:not(.home-videos-reels)>article.post-card::before{content:"";position:absolute;inset:0;z-index:0;opacity:0;pointer-events:none;transition:opacity .34s ease;
+  background:radial-gradient(320px 240px at var(--lux-x,50%) var(--lux-y,0%),rgba(159,223,255,.1),rgba(217,184,108,.05) 42%,transparent 68%)}
+.dashboard-center:has(.rooms-panel) .feed-list:not(.home-videos-reels)>article.post-card:hover::before{opacity:1}
+.dashboard-center:has(.rooms-panel) .feed-list:not(.home-videos-reels)>article.post-card::after{content:"";position:absolute;left:14%;right:14%;top:0;height:1px;pointer-events:none;opacity:0;
+  background:linear-gradient(90deg,transparent,rgba(247,230,170,.85),rgba(159,223,255,.6),transparent);transition:opacity .34s ease,left .45s var(--lux-ease),right .45s var(--lux-ease)}
+.dashboard-center:has(.rooms-panel) .feed-list:not(.home-videos-reels)>article.post-card:hover::after{opacity:1;left:0;right:0}
+.dashboard-center:has(.rooms-panel) .feed-list:not(.home-videos-reels)>article.post-card:hover{transform:translateY(-4px);border-color:rgba(217,184,108,.24);box-shadow:0 38px 84px rgba(0,0,0,.5),0 0 44px rgba(217,184,108,.07)}
+.dashboard-center:has(.rooms-panel) .feed-list:not(.home-videos-reels)>article.post-card>*{position:relative;z-index:1}
+.dashboard-center:has(.rooms-panel) .feed-list:not(.home-videos-reels)>article.post-card:nth-child(1){animation-delay:.06s}
+.dashboard-center:has(.rooms-panel) .feed-list:not(.home-videos-reels)>article.post-card:nth-child(2){animation-delay:.12s}
+.dashboard-center:has(.rooms-panel) .feed-list:not(.home-videos-reels)>article.post-card:nth-child(3){animation-delay:.18s}
+.dashboard-center:has(.rooms-panel) .feed-list:not(.home-videos-reels)>article.post-card:nth-child(4){animation-delay:.24s}
+.dashboard-center:has(.rooms-panel) .feed-list:not(.home-videos-reels)>article.post-card:nth-child(n+5){animation-delay:.3s}
+
+/* 9 — Card internals: avatars, media, interactions --------------------- */
+.dashboard-center:has(.rooms-panel) .feed-list:not(.home-videos-reels)>article.post-card .post-avatar{box-shadow:0 0 0 1px rgba(217,184,108,.35),0 0 18px rgba(217,184,108,.16);transition:transform .38s var(--lux-ease),box-shadow .38s ease}
+.dashboard-center:has(.rooms-panel) .feed-list:not(.home-videos-reels)>article.post-card:hover .post-avatar{transform:scale(1.07) rotate(-3deg);box-shadow:0 0 0 1px rgba(247,230,170,.6),0 0 26px rgba(217,184,108,.3)}
+.dashboard-center:has(.rooms-panel) .feed-list:not(.home-videos-reels)>article.post-card .post-author strong{transition:color .26s ease}
+.dashboard-center:has(.rooms-panel) .feed-list:not(.home-videos-reels)>article.post-card:hover .post-author strong{color:#fff}
+.dashboard-center:has(.rooms-panel) .feed-list:not(.home-videos-reels)>article.post-card .follow-button{padding:7px 14px;border-radius:99px;letter-spacing:.1em;font-weight:800;transition:color .26s ease,border-color .26s ease,background .26s ease,transform .26s var(--lux-ease),box-shadow .26s ease}
+.dashboard-center:has(.rooms-panel) .feed-list:not(.home-videos-reels)>article.post-card .follow-button:hover{transform:translateY(-1px);color:#07070a;border-color:rgba(159,223,255,.5);background:linear-gradient(135deg,#d9f4ff,#9fdfff);box-shadow:0 10px 24px rgba(159,223,255,.2)}
+.dashboard-center:has(.rooms-panel) .feed-list:not(.home-videos-reels)>article.post-card .follow-button.following:hover{border-color:rgba(217,184,108,.5);background:linear-gradient(135deg,#f7e6aa,#d9b86c);box-shadow:0 10px 24px rgba(217,184,108,.22)}
+.dashboard-center:has(.rooms-panel) .feed-list:not(.home-videos-reels)>article.post-card .post-content{color:rgba(248,248,246,.82);letter-spacing:.005em}
+.dashboard-center:has(.rooms-panel) .feed-list:not(.home-videos-reels)>article.post-card .post-media{border-radius:16px;transition:transform .6s var(--lux-ease),filter .5s ease}
+.dashboard-center:has(.rooms-panel) .feed-list:not(.home-videos-reels)>article.post-card:hover .post-media{transform:scale(1.014);filter:saturate(1.06) contrast(1.02)}
+.dashboard-center:has(.rooms-panel) .feed-list:not(.home-videos-reels)>article.post-card .explore-interaction-row{position:relative;gap:10px;margin-top:16px;padding-top:14px;border-top:1px solid rgba(217,184,108,.14)}
+.dashboard-center:has(.rooms-panel) .feed-list:not(.home-videos-reels)>article.post-card .explore-interaction-button{padding:8px 15px;border:1px solid rgba(255,255,255,.07);border-radius:99px;background:rgba(255,255,255,.02);
+  transition:color .24s ease,border-color .24s ease,background .24s ease,transform .24s var(--lux-ease),box-shadow .24s ease}
+.dashboard-center:has(.rooms-panel) .feed-list:not(.home-videos-reels)>article.post-card .explore-interaction-button:hover{transform:translateY(-2px);color:var(--lux-blue);border-color:rgba(159,223,255,.3);background:rgba(159,223,255,.06);box-shadow:0 10px 24px rgba(0,0,0,.3)}
+.dashboard-center:has(.rooms-panel) .feed-list:not(.home-videos-reels)>article.post-card .explore-interaction-button.liked{color:#07070a;border-color:rgba(217,184,108,.5);background:linear-gradient(135deg,#f7e6aa,#d9b86c);box-shadow:0 10px 26px rgba(217,184,108,.22);animation:luxPop .46s var(--lux-ease)}
+.dashboard-center:has(.rooms-panel) .feed-list:not(.home-videos-reels)>article.post-card .explore-interaction-button.comment-open{color:var(--lux-blue);border-color:rgba(159,223,255,.36);background:rgba(159,223,255,.09)}
+.dashboard-center:has(.rooms-panel) .feed-list:not(.home-videos-reels)>article.post-card .explore-comment-area{margin-top:14px;padding:14px;border:1px solid rgba(255,255,255,.06);border-radius:16px;background:rgba(0,0,0,.3);animation:luxUp .38s var(--lux-ease) both}
+.dashboard-center:has(.rooms-panel) .feed-list:not(.home-videos-reels)>article.post-card .explore-comment-box input:focus{outline:0;border-color:rgba(159,223,255,.34);box-shadow:0 0 0 3px rgba(159,223,255,.07)}
+.dashboard-center:has(.rooms-panel) .feed-list:not(.home-videos-reels)>article.post-card .explore-comment-box button{border-color:rgba(217,184,108,.4);color:#08080a;background:linear-gradient(135deg,#f7e6aa,#d9b86c);transition:transform .22s var(--lux-ease),filter .22s ease}
+.dashboard-center:has(.rooms-panel) .feed-list:not(.home-videos-reels)>article.post-card .explore-comment-box button:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.05)}
+.dashboard-center:has(.rooms-panel) .post-error,.dashboard-center:has(.rooms-panel) .rooms-error{margin-top:12px;padding:9px 13px;border:1px solid rgba(255,120,120,.24);border-radius:10px;color:#ffb4b4;background:rgba(255,90,90,.06);font-size:.6rem;animation:luxUp .34s var(--lux-ease) both}
+
+/* 10 — Motion library ------------------------------------------------- */
+@keyframes luxRise{from{opacity:0;transform:translateY(26px) scale(.988)}to{opacity:1;transform:none}}
+@keyframes luxUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes luxCardIn{from{opacity:0;transform:translateY(26px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes luxHairline{0%,100%{opacity:.25}50%{opacity:.95}}
+@keyframes luxSweep{0%,58%{transform:translateX(-58%)}90%,100%{transform:translateX(58%)}}
+@keyframes luxRail{0%,100%{opacity:.55;transform:scaleY(.92)}50%{opacity:1;transform:scaleY(1)}}
+@keyframes luxPulse{0%{box-shadow:0 0 0 0 rgba(159,223,255,.5);opacity:1}70%{box-shadow:0 0 0 9px rgba(159,223,255,0);opacity:.75}100%{box-shadow:0 0 0 0 rgba(159,223,255,0);opacity:1}}
+@keyframes luxShimmer{0%{background-position:0% 50%}100%{background-position:260% 50%}}
+@keyframes luxFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+@keyframes luxDrift1{0%,100%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(-28px,22px,0) scale(1.14)}}
+@keyframes luxDrift2{0%,100%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(34px,-18px,0) scale(1.1)}}
+@keyframes luxDrift3{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(22px,-26px,0)}}
+@keyframes luxTicker{from{transform:translateX(0)}to{transform:translateX(-100%)}}
+@keyframes luxGlowBreath{0%,100%{opacity:.55}50%{opacity:1}}
+@keyframes luxSpin{to{transform:rotate(360deg)}}
+@keyframes luxJoined{0%,100%{border-color:rgba(217,184,108,.3);box-shadow:inset 0 0 0 1px rgba(217,184,108,.06),0 20px 52px rgba(0,0,0,.3)}50%{border-color:rgba(247,230,170,.6);box-shadow:inset 0 0 0 1px rgba(217,184,108,.14),0 20px 52px rgba(0,0,0,.3),0 0 34px rgba(217,184,108,.16)}}
+@keyframes luxAvatar{0%,100%{box-shadow:0 0 0 1px rgba(217,184,108,.35),0 0 18px rgba(217,184,108,.14)}50%{box-shadow:0 0 0 1px rgba(247,230,170,.6),0 0 26px rgba(217,184,108,.3)}}
+@keyframes luxPop{0%{transform:scale(1)}38%{transform:scale(1.16)}100%{transform:scale(1)}}
+
+/* 11 — Responsive -------------------------------------------------------- */
+@media(max-width:1100px){
+  .dashboard-center:has(.rooms-panel) .home-heading-identity{padding:32px 30px 30px}
+  .dashboard-center:has(.rooms-panel) section.rooms-panel{padding:22px 22px 26px}
+}
+@media(max-width:820px){
+  .dashboard-center:has(.rooms-panel) .home-heading-identity{padding:28px 24px 26px;border-radius:26px}
+  .dashboard-center:has(.rooms-panel) .home-heading-identity .dashboard-heading{padding-left:20px}
+  .lux-orb.o3{display:none}
+  .lux-ticker{margin-top:22px;padding-top:15px}
+}
+@media(max-width:700px){
+  /* the shell switches to flex-direction:column here — wrapping would spill
+     children into extra columns, so the ticker just stacks instead */
+  .dashboard-center:has(.rooms-panel) .home-heading-identity{flex-wrap:nowrap;padding:24px 20px 22px;border-radius:24px}
+  .dashboard-center:has(.rooms-panel) .home-heading-identity h1{font-size:clamp(2.1rem,9vw,2.9rem);max-width:none}
+  .dashboard-center:has(.rooms-panel) .home-heading-identity .dashboard-kicker{letter-spacing:.22em;font-size:.52rem}
+  .dashboard-center:has(.rooms-panel) section.rooms-panel{padding:18px 16px 22px;border-radius:22px}
+  .dashboard-center:has(.rooms-panel) form.composer-card{padding:16px;border-radius:20px}
+  .dashboard-center:has(.rooms-panel) .feed-list:not(.home-videos-reels)>article.post-card{border-radius:18px}
+  .lux-orb.o1{width:170px;height:170px;top:-60px;right:4%}
+  .lux-orb.o2{width:140px;height:140px}
+  .lux-ticker{flex:0 0 auto;align-self:stretch;width:100%}
+  .lux-ticker-track{gap:24px;padding-right:24px}
+  .lux-ticker-track span{font-size:.48rem;letter-spacing:.2em}
+}
+@media(max-width:520px){
+  .dashboard-center:has(.rooms-panel) .home-heading-identity{padding:21px 16px 20px}
+  .dashboard-center:has(.rooms-panel) .home-heading-identity .dashboard-heading{padding-left:16px}
+  .dashboard-center:has(.rooms-panel) .home-heading-identity .dashboard-heading>div>p:last-child{font-size:.68rem;margin-top:14px}
+  .dashboard-content:has(.rooms-panel)::after{opacity:.35}
+}
+
+/* 12 — Reduced motion: keep the palette, drop the movement -------------- */
+@media(prefers-reduced-motion:reduce){
+  .dashboard-shell:has(.rooms-panel) *,
+  .dashboard-content:has(.rooms-panel)::before,
+  .dashboard-content:has(.rooms-panel)::after,
+  .dashboard-center:has(.rooms-panel) .home-heading-identity::before,
+  .dashboard-center:has(.rooms-panel) .home-heading-identity::after,
+  .dashboard-center:has(.rooms-panel) .home-heading-identity .dashboard-heading::before,
+  .dashboard-center:has(.rooms-panel) .home-heading-identity .dashboard-kicker::before,
+  .dashboard-center:has(.rooms-panel) section.rooms-panel::before,
+  .dashboard-center:has(.rooms-panel) .score-badge::after{animation:none!important;transition:none!important}
+  .dashboard-center:has(.rooms-panel) .rooms-list article.room-card,
+  .dashboard-center:has(.rooms-panel) .rooms-list article.room-card.unlocked:hover{transform:none!important}
+  .dashboard-center:has(.rooms-panel) .home-heading-identity h1 em{-webkit-text-fill-color:initial;color:var(--lux-gold);background:none}
+}
+
