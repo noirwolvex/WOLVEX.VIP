@@ -5,6 +5,7 @@ import RoomPage from'./RoomPage';
 import Home from'./pages/Home';
 import Explore from'./pages/Explore';
 import NoirWolvex from'./pages/NoirWolvex';
+import Community from'./pages/Community';
 import Notifications from'./pages/Notifications';
 import'./dashboard-pages-polish.css';
 import'./notifications-redesign.css';
@@ -19,6 +20,7 @@ const fields='id,author_id,content,media_url,media_type,created_at,like_count,co
 export default function Dashboard({user,profile,onLogout,loading}){
   const[active,setActive]=useState('home');
   const[roomSlug,setRoomSlug]=useState(()=>{const m=window.location.hash.match(/^#\/room\/([^/?#]+)$/);return m?decodeURIComponent(m[1]):null});
+  const[communities,setCommunities]=useState([]);
   const[posts,setPosts]=useState([]),[explore,setExplore]=useState({posts:[],videos:[],images:[]}),[following,setFollowing]=useState(new Set()),[suggestions,setSuggestions]=useState([]),[liked,setLiked]=useState(new Set());
   const[composer,setComposer]=useState(''),[media,setMedia]=useState(null),[error,setError]=useState('');
   const[notifications,setNotifications]=useState([]),[unread,setUnread]=useState(0);
@@ -37,6 +39,7 @@ export default function Dashboard({user,profile,onLogout,loading}){
   const loadComments=async postId=>{setCommentsLoading(postId);setCommentStatus('');try{const{data,e}=await supabase.from('post_comments').select('id,post_id,author_id,content,created_at').eq('post_id',postId).order('created_at',{ascending:true});if(e)throw e;const ids=[...new Set((data||[]).map(c=>c.author_id))];const{data:rows}=ids.length?await supabase.from('profiles').select('id,username,display_name,avatar_url').in('id',ids):{data:[]};const by=Object.fromEntries((rows||[]).map(p=>[p.id,p]));const out=(data||[]).map(c=>({...c,profiles:by[c.author_id]}));setComments(prev=>({...prev,[postId]:out}));setCommentsLoaded(prev=>new Set([...prev,postId]))}catch(e){setCommentStatus(e instanceof Error?e.message:'Unable to load comments')}finally{setCommentsLoading(null)}};
 
   useEffect(()=>{(async()=>{const s=await loadFollowing();await Promise.all([loadPosts(),loadExplore(),loadPeople(s),loadNotifications()])})();const ch=supabase.channel(`notif:${user.id}`).on('postgres_changes',{event:'INSERT',schema:'public',table:'notifications',filter:`recipient_id=eq.${user.id}`},loadNotifications).subscribe();const onHashChange=()=>{const m=window.location.hash.match(/^#\/room\/([^/?#]+)$/);setRoomSlug(m?decodeURIComponent(m[1]):null);if(!m)setActive('home')};window.addEventListener('hashchange',onHashChange);return()=>{supabase.removeChannel(ch);window.removeEventListener('hashchange',onHashChange)}},[]);
+  useEffect(()=>{const onCommunity=event=>{if(event.detail?.action==='create')setActive('community');};document.addEventListener('noir:community',onCommunity);return()=>document.removeEventListener('noir:community',onCommunity)},[]);
 
   const publish=async e=>{e.preventDefault();if(!composer.trim()&&!media)return;try{let url=null,type=null;if(media){type=media.type.startsWith('video/')?'video':'image';const ext=media.name.split('.').pop()||'bin',path=`${user.id}/${crypto.randomUUID()}.${ext}`;const{error:e1}=await supabase.storage.from('post-media').upload(path,media,{contentType:media.type});if(e1)throw e1;url=supabase.storage.from('post-media').getPublicUrl(path).data.publicUrl}const{error:e2}=await supabase.from('posts').insert({author_id:user.id,content:composer.trim()||' ',media_url:url,media_type:type});if(e2)throw e2;setComposer('');setMedia(null);await Promise.all([loadPosts(),loadExplore()])}catch(e){setError(e instanceof Error?e.message:'Unable to publish')}};
   const like=async p=>{const has=liked.has(p.id),delta=has?-1:1;setLiked(prev=>{const next=new Set(prev);has?next.delete(p.id):next.add(p.id);return next});updatePostCount(p.id,'like_count',delta);const r=has?await supabase.from('post_likes').delete().eq('post_id',p.id).eq('user_id',user.id):await supabase.from('post_likes').insert({post_id:p.id,user_id:user.id});if(r.error){setLiked(prev=>{const next=new Set(prev);has?next.add(p.id):next.delete(p.id);return next});updatePostCount(p.id,'like_count',-delta);setCommentStatus(r.error.message)}};
@@ -46,7 +49,7 @@ export default function Dashboard({user,profile,onLogout,loading}){
   const note=n=>{const name=n.actor?.display_name||n.actor?.username||'Someone';return n.type==='follow'?`${name} followed you`:n.type==='like'?`${name} liked your post`:n.type==='comment'?`${name} commented on your post`:`${name} shared your post`};
   const postProps={user,following,liked,comments,commenting,commentText,commentBusy,commentStatus,commentsLoading,onFollow:follow,onLike:like,onToggleComment:toggleComment,onCommentTextChange:setCommentText,onSubmitComment:submitComment};
 
-  const currentPage=active==='messages'?<Messages user={user} profile={profile}/>:active==='explore'?<Explore explore={explore} postProps={postProps}/>:active==='noir'?<NoirWolvex/>:active==='notifications'?<Notifications notifications={notifications} unread={unread} onMarkAllRead={markAllRead} note={note}/>:<Home user={user} posts={posts} postProps={postProps} greeting={greeting} image={image} initial={initial} composer={composer} setComposer={setComposer} media={media} setMedia={setMedia} publish={publish} error={error}/>;
+  const currentPage=active==='messages'?<Messages user={user} profile={profile}/>:active==='explore'?<Explore explore={explore} postProps={postProps}/>:active==='noir'?<NoirWolvex/>:active==='community'?<Community communities={communities} setCommunities={setCommunities} onBack={()=>setActive('noir')}/>:active==='notifications'?<Notifications notifications={notifications} unread={unread} onMarkAllRead={markAllRead} note={note}/>:<Home user={user} posts={posts} postProps={postProps} greeting={greeting} image={image} initial={initial} composer={composer} setComposer={setComposer} media={media} setMedia={setMedia} publish={publish} error={error}/>;
 
   return <main className="dashboard-shell">
     {roomSlug?<RoomPage user={user} slug={roomSlug} onBack={()=>{window.location.hash='#/home';setRoomSlug(null)}}/>:<>
