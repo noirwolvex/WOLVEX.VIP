@@ -10,10 +10,17 @@ function apply(page, filter = currentFilter) {
   currentPage = page;
   currentFilter = filter || 'all';
   const homeOnly = currentFilter === 'all';
-  const rooms = page.querySelector('.rooms-panel');
-  const composer = page.querySelector('.composer-card');
 
-  [rooms, composer].forEach((element) => {
+  const allOnly = page.querySelectorAll('[data-home-all-only="true"]');
+  allOnly.forEach((element) => {
+    element.classList.toggle('home-context-visible', homeOnly);
+    element.classList.toggle('home-context-hidden', !homeOnly);
+    element.setAttribute('aria-hidden', String(!homeOnly));
+  });
+
+  const rooms = page.querySelector('.rooms-panel');
+  const legacyComposer = page.querySelector('.composer-card');
+  [rooms, legacyComposer].forEach((element) => {
     if (!element) return;
     element.classList.toggle('home-context-visible', homeOnly);
     element.classList.toggle('home-context-hidden', !homeOnly);
