@@ -5,6 +5,7 @@ import RoomPage from'./RoomPage';
 import Home from'./pages/Home';
 import Explore from'./pages/Explore';
 import NoirWolvex from'./pages/NoirWolvex';
+import Community from'./pages/Community';
 import Notifications from'./pages/Notifications';
 import'./dashboard-pages-polish.css';
 import'./notifications-redesign.css';
@@ -19,6 +20,7 @@ const fields='id,author_id,content,media_url,media_type,created_at,like_count,co
 export default function Dashboard({user,profile,onLogout,loading}){
   const[active,setActive]=useState('home');
   const[roomSlug,setRoomSlug]=useState(()=>{const m=window.location.hash.match(/^#\/room\/([^/?#]+)$/);return m?decodeURIComponent(m[1]):null});
+  const[communities,setCommunities]=useState([]);
   const[posts,setPosts]=useState([]),[explore,setExplore]=useState({posts:[],videos:[],images:[]}),[following,setFollowing]=useState(new Set()),[suggestions,setSuggestions]=useState([]),[liked,setLiked]=useState(new Set());
   const[composer,setComposer]=useState(''),[media,setMedia]=useState(null),[error,setError]=useState('');
   const[notifications,setNotifications]=useState([]),[unread,setUnread]=useState(0);
@@ -46,7 +48,7 @@ export default function Dashboard({user,profile,onLogout,loading}){
   const note=n=>{const name=n.actor?.display_name||n.actor?.username||'Someone';return n.type==='follow'?`${name} followed you`:n.type==='like'?`${name} liked your post`:n.type==='comment'?`${name} commented on your post`:`${name} shared your post`};
   const postProps={user,following,liked,comments,commenting,commentText,commentBusy,commentStatus,commentsLoading,onFollow:follow,onLike:like,onToggleComment:toggleComment,onCommentTextChange:setCommentText,onSubmitComment:submitComment};
 
-  const currentPage=active==='messages'?<Messages user={user} profile={profile}/>:active==='explore'?<Explore explore={explore} postProps={postProps}/>:active==='noir'?<NoirWolvex/>:active==='notifications'?<Notifications notifications={notifications} unread={unread} onMarkAllRead={markAllRead} note={note}/>:<Home user={user} posts={posts} postProps={postProps} greeting={greeting} image={image} initial={initial} composer={composer} setComposer={setComposer} media={media} setMedia={setMedia} publish={publish} error={error}/>;
+  const currentPage=active==='messages'?<Messages user={user} profile={profile}/>:active==='explore'?<Explore explore={explore} postProps={postProps}/>:active==='noir'?<NoirWolvex onOpenCommunity={()=>setActive('community')}/>:active==='community'?<Community communities={communities} setCommunities={setCommunities} onBack={()=>setActive('noir')}/>:active==='notifications'?<Notifications notifications={notifications} unread={unread} onMarkAllRead={markAllRead} note={note}/>:<Home user={user} posts={posts} postProps={postProps} greeting={greeting} image={image} initial={initial} composer={composer} setComposer={setComposer} media={media} setMedia={setMedia} publish={publish} error={error}/>;
 
   return <main className="dashboard-shell">
     {roomSlug?<RoomPage user={user} slug={roomSlug} onBack={()=>{window.location.hash='#/home';setRoomSlug(null)}}/>:<>
