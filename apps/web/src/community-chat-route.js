@@ -1,6 +1,7 @@
 const ROUTE_RE = /^#\/community\/([^/?#]+)$/;
 let routeRoot = null;
 let styleLink = null;
+let iconStyleLink = null;
 
 const ICONS = {
   back: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5 7.5 12l7 7"/><path d="M8 12h9"/></svg>',
@@ -25,11 +26,18 @@ function getCommunity(id) {
   return {id,name:id.replace(/[-_]+/g,' '),description:'A new community inside WOLVEX.',image:'',members:1};
 }
 function ensureStyle(){
-  if (styleLink) return;
-  styleLink=document.createElement('link');
-  styleLink.rel='stylesheet';
-  styleLink.href='/src/pages/community-chat-page.css';
-  document.head.appendChild(styleLink);
+  if (!styleLink) {
+    styleLink=document.createElement('link');
+    styleLink.rel='stylesheet';
+    styleLink.href='/src/pages/community-chat-page.css';
+    document.head.appendChild(styleLink);
+  }
+  if (!iconStyleLink) {
+    iconStyleLink=document.createElement('link');
+    iconStyleLink.rel='stylesheet';
+    iconStyleLink.href='/src/pages/community-chat-icons.css';
+    document.head.appendChild(iconStyleLink);
+  }
 }
 function avatar(c, large=false){
   const cls = large ? 'ccp-avatar ccp-avatar-large' : 'ccp-avatar';
