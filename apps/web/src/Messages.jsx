@@ -189,15 +189,15 @@ export default function Messages({ user, profile }) {
       <div className="messages-heading"><div><p className="dashboard-kicker">MESSAGES / DIRECT</p><h1>Talk to your <em>people</em>.</h1><p>Private conversations powered by Supabase.</p></div><div className="messages-heading-badge" aria-hidden="true"><span className="mh-dot" /><span className="mh-label">ENCRYPTED</span><span className="mh-sep" /><span className="mh-label">LIVE</span></div></div>
       {error && <p className="post-error">{error}</p>}
       <div className="messages-layout">
-        <aside className="messages-list-panel">
-          <div className="messages-panel-title">CONVERSATIONS</div>
+        <aside className="messages-list-panel" aria-label="Direct message contacts">
+          <div className="messages-panel-title"><span>CONVERSATIONS</span><b>{conversations.length}</b></div>
           {loading ? <div className="messages-empty">Loading…</div> : conversations.length ? conversations.map((conversation) => (
             <button key={conversation.id} type="button" className={`message-person ${activeConversation?.id === conversation.id ? 'active' : ''}`} onClick={() => setActiveConversation(conversation)}>
               <div className="message-avatar">{conversation.other?.avatar_url ? <img src={conversation.other.avatar_url} alt="" /> : (conversation.other?.display_name?.[0] || conversation.other?.username?.[0] || 'W').toUpperCase()}</div>
               <div><strong>{conversation.other?.display_name || conversation.other?.username || 'WOLVEX member'}</strong><span>@{conversation.other?.username || 'member'}</span></div>
             </button>
           )) : <div className="messages-empty">No private conversations yet.</div>}
-          <div className="messages-panel-title people-title">FOLLOWING</div>
+          <div className="messages-panel-title people-title"><span>FOLLOWING</span><b>{people.length}</b></div>
           <div className="people-list">{people.length ? people.map((person) => {
             const isOpen = conversations.some((conversation) => conversation.other?.id === person.id);
             const isOpening = openingPersonId === person.id;
@@ -211,7 +211,7 @@ export default function Messages({ user, profile }) {
         </aside>
         <section className="chat-panel">
           <header className="chat-header">{activeConversation ? <><div className="message-avatar large">{activeConversation.other?.avatar_url ? <img src={activeConversation.other.avatar_url} alt="" /> : (title?.[0] || 'W').toUpperCase()}</div><div><strong>{title}</strong><span>{username}</span></div><span className={`chat-status ${status === 'LIVE' ? 'online' : ''}`}>{status}</span></> : <div><strong>Select a person</strong></div>}</header>
-          <div className="chat-messages">{activeConversation ? messages.length ? messages.map((message, index) => {
+          <div className="chat-messages" role="log" aria-live="polite" aria-label="Private conversation">{activeConversation ? messages.length ? messages.map((message, index) => {
             const mine = message.senderId === user.id;
             const deleted = !!message.deletedAt;
             return (
@@ -221,7 +221,7 @@ export default function Messages({ user, profile }) {
               </article>
             );
           }) : <div className="messages-empty chat-empty"><span className="chat-empty-orb" aria-hidden="true" /><span className="chat-empty-text">No messages yet — say hello.</span></div> : <div className="messages-empty chat-empty"><span className="chat-empty-orb" aria-hidden="true" /><span className="chat-empty-text">Select a conversation to begin.</span></div>}</div>
-          {activeConversation && <form className="chat-compose" onSubmit={sendMessage}><input id="private-chat-input" name="private-chat-input" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={`Message ${title}…`} maxLength={5000} autoComplete="off"/><button disabled={!draft.trim() || connecting || sending} type="submit">{sending ? 'Sending…' : 'Send'}</button></form>}
+          {activeConversation && <form className="chat-compose" onSubmit={sendMessage}><input id="private-chat-input" name="private-chat-input" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={`Message ${title}…`} maxLength={5000} autoComplete="off"/><button aria-label={sending ? 'Sending message' : 'Send message'} disabled={!draft.trim() || connecting || sending} type="submit"><span>{sending ? 'Sending…' : 'Send'}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 4 16 8-16 8 3.2-7.1L14 12l-6.8-.9L4 4Z" /></svg></button></form>}
         </section>
       </div>
     </section>
