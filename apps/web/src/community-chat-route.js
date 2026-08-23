@@ -1,26 +1,34 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
-import { supabase } from './lib/supabase';
 import CommunityChat from './pages/CommunityChat';
 
 const ROUTE_RE = /^#\/community\/([^/?#]+)$/;
 let routeRoot = null;
 let reactRoot = null;
 
-function getCommunity() {
+function getCommunity(routeId) {
   const memory = window.__WOLVEX_ACTIVE_COMMUNITY__;
-  if (memory) return memory;
+  if (memory && String(memory.id) === routeId) return memory;
   try {
     const raw = sessionStorage.getItem('wolvex:active-community');
-    return raw ? JSON.parse(raw) : null;
+    const stored = raw ? JSON.parse(raw) : null;
+    if (stored && String(stored.id) === routeId) return stored;
   } catch {
-    return null;
+    // Ignore storage failures and use the safe fallback below.
   }
+  return {
+    id: routeId,
+    name: decodeURIComponent(routeId).replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()),
+    description: 'A new community inside WOLVEX.',
+    image: '',
+    members: 1,
+    channels: ['general'],
+  };
 }
 
 function clearCommunityHandoff() {
   delete window.__WOLVEX_ACTIVE_COMMUNITY__;
-  try { sessionStorage.removeItem('wolvex:active-community'); } catch { /* ignore storage errors */ }
+  try { sessionStorage.removeItem('wolvex:active-community'); } catch { /* ignore */ }
 }
 
 function closeRouteRoot() {
@@ -52,25 +60,16 @@ function openRouteRoot(community) {
   reactRoot.render(<CommunityChat community={community} onBack={returnToCommunities} />);
 }
 
-async function sync() {
+function sync() {
   const match = window.location.hash.match(ROUTE_RE);
-  if (!match) { closeRouteRoot(); return; }
-  const { data } = await supabase.auth.getSession();
-  if (!data.session) { closeRouteRoot(); window.location.hash = '#/home'; return; }
-  const community = getCommunity();
-  if (!community || String(community.id) !== decodeURIComponent(match[1])) {
+  if (!match) {
     closeRouteRoot();
-    window.location.hash = '#/home';
     return;
   }
-  openRouteRoot(community);
+  const routeId = decodeURIComponent(match[1]);
+  openRouteRoot(getCommunity(routeId));
 }
 
 window.addEventListener('hashchange', sync);
 window.addEventListener('DOMContentLoaded', sync);
-supabase.auth.onAuthStateChange((_event, session) => {
-  if (!session && ROUTE_RE.test(window.location.hash)) {
-    clearCommunityHandoff(); closeRouteRoot(); window.location.hash = '#/home';
-  }
-});
 sync();
