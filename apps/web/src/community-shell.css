@@ -1,8 +1,18 @@
-/* Community lives as its own full-width destination inside the Dashboard. */
+/* Community is a true full-page destination inside the Dashboard.
+   The outer Dashboard content shell must disappear; only the inner UI panels/cards remain. */
 .dashboard-content:has(.community-space-page),
 .dashboard-content:has(.community-create-screen),
 .dashboard-content:has(.community-chat-page){
   grid-template-columns:minmax(0,1fr)!important;
+  gap:0!important;
+  width:100%!important;
+  max-width:none!important;
+  margin:0!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
 }
 
 .dashboard-content:has(.community-space-page) .dashboard-center,
@@ -12,6 +22,12 @@
   width:100%!important;
   max-width:none!important;
   min-width:0!important;
+  margin:0!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
 }
 
 .dashboard-content:has(.community-space-page) .dashboard-rightbar,
@@ -23,10 +39,24 @@
 .dashboard-content:has(.community-space-page) .community-space-page,
 .dashboard-content:has(.community-create-screen) .community-create-screen,
 .dashboard-content:has(.community-chat-page) .community-chat-page{
-  width:100%;
-  max-width:none;
-  min-height:calc(100vh - 110px);
+  display:flex;
+  flex-direction:column;
+  width:100%!important;
+  max-width:none!important;
+  min-height:calc(100vh - 68px)!important;
+  margin:0!important;
   box-sizing:border-box;
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+}
+
+/* Create + list may still use inner cards; only their page shell is flat/full. */
+.dashboard-content:has(.community-space-page) .community-list-card,
+.dashboard-content:has(.community-space-page) .community-create-card,
+.dashboard-content:has(.community-create-screen) .community-form-panel,
+.dashboard-content:has(.community-create-screen) .community-create-preview{
+  /* intentionally keep these as inner UI surfaces */
 }
 
 @media(max-width:760px){
