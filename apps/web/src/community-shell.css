@@ -1,0 +1,38 @@
+/* Community lives as its own full-width destination inside the Dashboard. */
+.dashboard-content:has(.community-space-page),
+.dashboard-content:has(.community-create-screen),
+.dashboard-content:has(.community-chat-page){
+  grid-template-columns:minmax(0,1fr)!important;
+}
+
+.dashboard-content:has(.community-space-page) .dashboard-center,
+.dashboard-content:has(.community-create-screen) .dashboard-center,
+.dashboard-content:has(.community-chat-page) .dashboard-center{
+  grid-column:1/-1!important;
+  width:100%!important;
+  max-width:none!important;
+  min-width:0!important;
+}
+
+.dashboard-content:has(.community-space-page) .dashboard-rightbar,
+.dashboard-content:has(.community-create-screen) .dashboard-rightbar,
+.dashboard-content:has(.community-chat-page) .dashboard-rightbar{
+  display:none!important;
+}
+
+.dashboard-content:has(.community-space-page) .community-space-page,
+.dashboard-content:has(.community-create-screen) .community-create-screen,
+.dashboard-content:has(.community-chat-page) .community-chat-page{
+  width:100%;
+  max-width:none;
+  min-height:calc(100vh - 110px);
+  box-sizing:border-box;
+}
+
+@media(max-width:760px){
+  .dashboard-content:has(.community-space-page) .dashboard-center,
+  .dashboard-content:has(.community-create-screen) .dashboard-center,
+  .dashboard-content:has(.community-chat-page) .dashboard-center{
+    width:100%!important;
+  }
+}
