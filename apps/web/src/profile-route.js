@@ -36,10 +36,10 @@ async function getProfileData() {
 
 function card(post, index) {
   if (post.media_url && post.media_type === 'video') {
-    return `<article class="wxp-post wxp-post-video"><video src="${esc(post.media_url)}" muted loop playsinline preload="metadata"></video><div class="wxp-post-meta"><strong>VIDEO / ${String(index+1).padStart(2,'0')}</strong><span>${esc(post.content?.slice(0,24) || 'WOLVEX')}</span></div></article>`;
+    return `<article class="wxp-post wxp-post-video"><video src="${esc(post.media_url)}" muted loop playsinline preload="metadata"></video><div class="wxp-post-meta"><strong>MOTION / ${String(index+1).padStart(2,'0')}</strong><span>${esc(post.content?.slice(0,24) || 'WOLVEX')}</span></div></article>`;
   }
   if (post.media_url) {
-    return `<article class="wxp-post wxp-post-image"><img src="${esc(post.media_url)}" alt="" loading="lazy"><div class="wxp-post-meta"><strong>IMAGE / ${String(index+1).padStart(2,'0')}</strong><span>${esc(post.content?.slice(0,24) || 'WOLVEX')}</span></div></article>`;
+    return `<article class="wxp-post wxp-post-image"><img src="${esc(post.media_url)}" alt="" loading="lazy"><div class="wxp-post-meta"><strong>VISUAL / ${String(index+1).padStart(2,'0')}</strong><span>${esc(post.content?.slice(0,24) || 'WOLVEX')}</span></div></article>`;
   }
   const background = `radial-gradient(circle at ${25+((index*17)%55)}% ${24+((index*13)%50)}%,rgba(159,223,255,.18),transparent 22%),linear-gradient(145deg,#101721,#07090d)`;
   return `<article class="wxp-post wxp-post-text"><div style="width:100%;height:100%;background:${background}"></div><div class="wxp-post-meta"><strong>POST / ${String(index+1).padStart(2,'0')}</strong><span>${esc(post.content?.slice(0,24) || 'WOLVEX')}</span></div></article>`;
@@ -96,11 +96,14 @@ function bindTabs(data) {
   const grid = page.querySelector('.wxp-grid');
   const apply = filter => {
     tabs.forEach(t => t.classList.toggle('active', t.dataset.filter === filter));
-    const filtered = filter === 'posts' ? data.posts : filter === 'images' ? data.posts.filter(p => p.media_url && p.media_type !== 'video') : data.posts.filter(p => p.media_url && p.media_type === 'video');
-    grid.innerHTML = filtered.length ? filtered.map(card).join('') : `<div class="wxp-empty">No ${filter} yet.</div>`;
+    let filtered = data.posts;
+    if (filter === 'visuals') filtered = data.posts.filter(p => p.media_url && p.media_type !== 'video');
+    else if (filter === 'motion') filtered = data.posts.filter(p => p.media_url && p.media_type === 'video');
+    else if (filter === 'post') filtered = data.posts.filter(p => !p.media_url);
+    grid.innerHTML = filtered.length ? filtered.map(card).join('') : `<div class="wxp-empty">No ${filter === 'all' ? 'content' : filter} yet.</div>`;
   };
   tabs.forEach(tab => { tab.onclick = () => apply(tab.dataset.filter); });
-  apply('posts');
+  apply('all');
 }
 
 async function render(force = false) {
@@ -114,7 +117,7 @@ async function render(force = false) {
     const p=data.profile;
     const avatar=p.avatar_url ? `<img src="${esc(p.avatar_url)}" alt="">` : esc((p.display_name||p.username||'W').slice(0,1).toUpperCase());
     page=document.createElement('main'); page.id='wolvex-profile-page';
-    page.innerHTML=`<div class="wxp-shell"><div class="wxp-top"><div class="wxp-brand">WOLVEX / PROFILE</div><button class="wxp-back" type="button">← BACK</button></div><section class="wxp-hero"><div class="wxp-cover"></div><div class="wxp-profile-row"><div class="wxp-avatar">${avatar}</div><div class="wxp-identity"><div class="wxp-name">${esc(p.display_name||p.username||'WOLVEX')}</div><div class="wxp-handle">@${esc(p.username||'member')}</div><div class="wxp-bio">${esc(p.bio||'Building creative worlds through code, design, motion and ideas.')}</div></div><div class="wxp-actions"><button class="wxp-action primary" id="wxp-edit" type="button">EDIT PROFILE</button><button class="wxp-action" id="wxp-share" type="button">SHARE</button></div></div><div class="wxp-stats"><div class="wxp-stat"><strong>${data.posts.length}</strong><span>POSTS</span></div><div class="wxp-stat"><strong>${data.followers}</strong><span>FOLLOWERS</span></div><div class="wxp-stat"><strong>${data.following}</strong><span>FOLLOWING</span></div></div></section><nav class="wxp-tabs" aria-label="Profile content"><button class="wxp-tab active" data-filter="posts">POSTS</button><button class="wxp-tab" data-filter="images">IMAGES</button><button class="wxp-tab" data-filter="videos">VIDEOS</button></nav><section class="wxp-grid"></section></div>`;
+    page.innerHTML=`<div class="wxp-shell"><div class="wxp-top"><div class="wxp-brand">WOLVEX / PROFILE</div><button class="wxp-back" type="button">← BACK</button></div><section class="wxp-hero"><div class="wxp-cover"></div><div class="wxp-profile-row"><div class="wxp-avatar">${avatar}</div><div class="wxp-identity"><div class="wxp-name">${esc(p.display_name||p.username||'WOLVEX')}</div><div class="wxp-handle">@${esc(p.username||'member')}</div><div class="wxp-bio">${esc(p.bio||'Building creative worlds through code, design, motion and ideas.')}</div></div><div class="wxp-actions"><button class="wxp-action primary" id="wxp-edit" type="button">EDIT PROFILE</button><button class="wxp-action" id="wxp-share" type="button">SHARE</button></div></div><div class="wxp-stats"><div class="wxp-stat"><strong>${data.posts.length}</strong><span>POSTS</span></div><div class="wxp-stat"><strong>${data.followers}</strong><span>FOLLOWERS</span></div><div class="wxp-stat"><strong>${data.following}</strong><span>FOLLOWING</span></div></div></section><nav class="wxp-tabs" aria-label="Profile content"><button class="wxp-tab active" data-filter="all">ALL</button><button class="wxp-tab" data-filter="visuals">VISUALS</button><button class="wxp-tab" data-filter="motion">MOTION</button><button class="wxp-tab" data-filter="post">POST</button></nav><section class="wxp-grid"></section></div>`;
     document.body.appendChild(page);
     page.querySelector('.wxp-back').onclick=()=>location.hash='#/home';
     page.querySelector('#wxp-edit').onclick=()=>renderEditor(data);
