@@ -41,8 +41,9 @@ function card(post, index) {
   if (post.media_url) {
     return `<article class="wxp-post wxp-post-image"><img src="${esc(post.media_url)}" alt="" loading="lazy"><div class="wxp-post-meta"><strong>VISUAL / ${String(index+1).padStart(2,'0')}</strong><span>${esc(post.content?.slice(0,24) || 'WOLVEX')}</span></div></article>`;
   }
-  const background = `radial-gradient(circle at ${25+((index*17)%55)}% ${24+((index*13)%50)}%,rgba(159,223,255,.18),transparent 22%),linear-gradient(145deg,#101721,#07090d)`;
-  return `<article class="wxp-post wxp-post-text"><div style="width:100%;height:100%;background:${background}"></div><div class="wxp-post-meta"><strong>POST / ${String(index+1).padStart(2,'0')}</strong><span>${esc(post.content?.slice(0,24) || 'WOLVEX')}</span></div></article>`;
+  const text = String(post.content || '').trim();
+  const background = `radial-gradient(circle at ${25+((index*17)%55)}% ${24+((index*13)%50)}%,rgba(159,223,255,.22),transparent 25%),radial-gradient(circle at ${72-((index*11)%35)}% ${70-((index*7)%28)}%,rgba(217,184,108,.16),transparent 30%),linear-gradient(145deg,#111821,#05070b)`;
+  return `<article class="wxp-post wxp-post-text"><div class="wxp-post-text-bg" style="background:${background}"></div><div class="wxp-post-quote"><span class="wxp-post-quote-mark">“</span><p>${esc(text || 'WOLVEX')}</p><span class="wxp-post-quote-mark wxp-post-quote-mark-end">”</span></div><div class="wxp-post-meta"><strong>POST / ${String(index+1).padStart(2,'0')}</strong><span>TEXT / PHRASE</span></div></article>`;
 }
 
 function renderEditor(data) {
