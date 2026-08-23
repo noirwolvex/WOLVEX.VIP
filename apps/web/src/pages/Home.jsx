@@ -14,9 +14,9 @@ export default function Home({user,posts,postProps,greeting,image,initial,compos
       </div>
       <HomeIdentityFlipCard />
     </div>
-    <HomeCommunityCards />
+    <section className="home-all-only home-community-slot" data-home-all-only="true"><HomeCommunityCards /></section>
     <Rooms user={user}/>
-    <HomePublishCard composer={composer} setComposer={setComposer} media={media} setMedia={setMedia} publish={publish} error={error}/>
+    <section className="home-all-only home-publish-slot" data-home-all-only="true"><HomePublishCard composer={composer} setComposer={setComposer} media={media} setMedia={setMedia} publish={publish} error={error}/></section>
     <div className="feed-list">{posts.map(p=><ExplorePost key={p.id} p={p} {...postProps}/>)}</div>
   </>
 }
