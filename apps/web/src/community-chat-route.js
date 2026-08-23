@@ -31,6 +31,15 @@ function closeRouteRoot() {
   document.body.style.overflow = '';
 }
 
+function returnToCommunities() {
+  clearCommunityHandoff();
+  closeRouteRoot();
+  window.location.hash = '#/home';
+  window.setTimeout(() => {
+    document.dispatchEvent(new CustomEvent('noir:community', { detail: { action: 'create' } }));
+  }, 0);
+}
+
 function openRouteRoot(community) {
   closeRouteRoot();
   routeRoot = document.createElement('div');
@@ -40,7 +49,7 @@ function openRouteRoot(community) {
   document.body.classList.add('wolvex-chat-route-active');
   document.body.style.overflow = 'hidden';
   reactRoot = createRoot(routeRoot);
-  reactRoot.render(<CommunityChat community={community} onBack={() => { clearCommunityHandoff(); window.history.back(); }} />);
+  reactRoot.render(<CommunityChat community={community} onBack={returnToCommunities} />);
 }
 
 async function sync() {
@@ -49,7 +58,11 @@ async function sync() {
   const { data } = await supabase.auth.getSession();
   if (!data.session) { closeRouteRoot(); window.location.hash = '#/home'; return; }
   const community = getCommunity();
-  if (!community || String(community.id) !== decodeURIComponent(match[1])) { closeRouteRoot(); window.location.hash = '#/home'; return; }
+  if (!community || String(community.id) !== decodeURIComponent(match[1])) {
+    closeRouteRoot();
+    window.location.hash = '#/home';
+    return;
+  }
   openRouteRoot(community);
 }
 
