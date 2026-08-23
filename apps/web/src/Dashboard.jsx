@@ -59,7 +59,7 @@ export default function Dashboard({user,profile,onLogout,loading}){
   return <main className="dashboard-shell">
     {roomSlug?<RoomPage user={user} slug={roomSlug} onBack={()=>{window.location.hash='#/home';setRoomSlug(null)}}/>:<>
       <aside className="dashboard-sidebar">
-        <div className="dashboard-brand-row"><div className="dashboard-mark">W</div><div><strong>WOLVEX<span>.</span>VIP</span><small>PRIVATE BETA</small></div></div>
+        <div className="dashboard-brand-row"><div className="dashboard-mark">W</div><div><strong>WOLVEX<span>.</span>VIP</strong><small>PRIVATE BETA</small></div></div>
         <nav className="dashboard-nav">{nav.map(([id,label,icon])=><button key={id} className={active===id?'active':''} onClick={()=>setActive(id)}><span className="nav-icon">{icon}</span><span>{label}</span>{id==='notifications'&&unread>0&&<span className="nav-badge">{unread}</span>}</button>)}</nav>
         <div className="sidebar-spacer"/>
         <div className="sidebar-profile"><div className="mini-avatar">{image?<img src={image} alt=""/>:initial}</div><div className="sidebar-profile-text"><strong>{greeting}</strong><span>@{profile?.username}</span></div></div>
