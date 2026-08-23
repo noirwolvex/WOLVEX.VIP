@@ -2,21 +2,12 @@ import React, { useEffect, useRef } from 'react';
 import './home-community-cards.css';
 
 const CARDS = [
-  {
-    image: 'https://i.pravatar.cc/160?img=12',
-    name: 'NOIR',
-    subtitle: 'Creative Visionary & Artist',
-  },
-  {
-    image: 'https://i.pravatar.cc/160?img=32',
-    name: 'ALEX',
-    subtitle: 'Digital Designer & Strategist',
-  },
-  {
-    image: 'https://i.pravatar.cc/160?img=47',
-    name: 'MAYA',
-    subtitle: 'Visual Creator & Storyteller',
-  },
+  { image: 'https://i.pravatar.cc/160?img=12', name: 'NOIR', subtitle: 'Creative Visionary & Artist' },
+  { image: 'https://i.pravatar.cc/160?img=32', name: 'ALEX', subtitle: 'Digital Designer & Strategist' },
+  { image: 'https://i.pravatar.cc/160?img=47', name: 'MAYA', subtitle: 'Visual Creator & Storyteller' },
+  { image: 'https://i.pravatar.cc/160?img=5', name: 'LUNA', subtitle: 'Creative Director & Maker' },
+  { image: 'https://i.pravatar.cc/160?img=15', name: 'ELI', subtitle: 'Motion Artist & Visual Thinker' },
+  { image: 'https://i.pravatar.cc/160?img=25', name: 'NOVA', subtitle: 'Digital Artist & Explorer' },
 ];
 
 function CommunityCard({ card }) {
@@ -109,7 +100,22 @@ function CommunityCard({ card }) {
 }
 
 export default function HomeCommunityCards() {
+  const scrollerRef = useRef(null);
+
+  const scroll = (direction) => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    const distance = Math.min(324, el.clientWidth * 0.82);
+    el.scrollBy({ left: direction * distance, behavior: 'smooth' });
+  };
+
   return <section className="home-community-cards" aria-label="Community actions">
-    {CARDS.map((card) => <CommunityCard key={card.title} card={card} />)}
+    <button type="button" className="home-community-scroll-arrow home-community-scroll-arrow-left" aria-label="Scroll communities left" onClick={() => scroll(-1)}>←</button>
+    <div ref={scrollerRef} className="home-community-cards-viewport">
+      <div className="home-community-cards-track">
+        {CARDS.map((card) => <CommunityCard key={card.name} card={card} />)}
+      </div>
+    </div>
+    <button type="button" className="home-community-scroll-arrow home-community-scroll-arrow-right" aria-label="Scroll communities right" onClick={() => scroll(1)}>→</button>
   </section>;
 }
