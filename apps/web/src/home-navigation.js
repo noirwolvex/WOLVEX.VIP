@@ -4,22 +4,11 @@ const HOME_FILTERS = [
   ['videos', '03', 'VIDEOS', '▶', 'Short-form video'],
   ['phrases', '04', 'PHRASES', 'Aa', 'Text & ideas'],
 ];
-
+const LONG_VIDEO_ITEM = ['long-video', '05', 'LONG VIDEO', '▣', 'Long-form video'];
 const FILTER_STORAGE_KEY = 'wolvex:home-active-filter';
 const VALID_FILTERS = new Set(HOME_FILTERS.map(([key]) => key));
-
-let mounted = null;
-let nav = null;
-let selectedFilter = 'all';
-let applying = false;
-let rootObserver = null;
-let syncQueued = false;
-let initializedFromStorage = false;
-let lastCardCount = -1;
-
-function isHome(page) {
-  return page?.querySelector('.dashboard-kicker')?.textContent?.trim() === 'HOME / PERSONAL FEED';
-}
+let mounted = null, nav = null, selectedFilter = 'all', applying = false, rootObserver = null, syncQueued = false, initializedFromStorage = false, lastCardCount = -1;
+function isHome(page) { return page?.querySelector('.dashboard-kicker')?.textContent?.trim() === 'HOME / PERSONAL FEED'; }
 function readStoredFilter() { try { const stored = window.localStorage.getItem(FILTER_STORAGE_KEY); return VALID_FILTERS.has(stored) ? stored : 'all'; } catch { return 'all'; } }
 function storeFilter(filter) { if (!VALID_FILTERS.has(filter)) return; try { window.localStorage.setItem(FILTER_STORAGE_KEY, filter); } catch {} }
 function getCardCount(page) { return page?.querySelectorAll('.feed-list article.post-card').length || 0; }
@@ -33,8 +22,12 @@ function mount(page) {
   if (!page) return;
   if (mounted === page && nav?.isConnected) { applyVisibleFilter(page, selectedFilter); return; }
   mounted = page; removeAllHomeNavigations(); nav = document.createElement('nav'); nav.className = 'home-page-nav'; nav.setAttribute('aria-label', 'Home feed filters'); nav.setAttribute('role', 'tablist');
-  nav.innerHTML = HOME_FILTERS.map(([key, index, label, icon, description]) => `<button type="button" role="tab" data-home-filter="${key}" aria-selected="${key === selectedFilter}" title="${description}"><span class="home-nav-index">${index}</span><span class="home-nav-icon" aria-hidden="true">${icon}</span><span class="home-nav-copy"><span class="home-nav-label">${label}</span><span class="home-nav-description">${description}</span></span><span class="home-nav-glow" aria-hidden="true"></span></button>`).join('');
+  const regular = HOME_FILTERS.map(([key, index, label, icon, description]) => `<button type="button" role="tab" data-home-filter="${key}" aria-selected="${key === selectedFilter}" title="${description}"><span class="home-nav-index">${index}</span><span class="home-nav-icon" aria-hidden="true">${icon}</span><span class="home-nav-copy"><span class="home-nav-label">${label}</span><span class="home-nav-description">${description}</span></span><span class="home-nav-glow" aria-hidden="true"></span></button>`).join('');
+  const [key, index, label, icon, description] = LONG_VIDEO_ITEM;
+  const longVideo = `<button type="button" role="tab" data-home-long-video="${key}" title="${description}"><span class="home-nav-index">${index}</span><span class="home-nav-icon" aria-hidden="true">${icon}</span><span class="home-nav-copy"><span class="home-nav-label">${label}</span><span class="home-nav-description">${description}</span></span><span class="home-nav-glow" aria-hidden="true"></span></button>`;
+  nav.innerHTML = regular + longVideo;
   nav.querySelectorAll('[data-home-filter]').forEach((button) => button.addEventListener('click', () => applyFilter(page, button.dataset.homeFilter, { persist: true })));
+  nav.querySelector('[data-home-long-video]')?.addEventListener('click', () => { window.location.hash = '#/long-video'; });
   const headingBlock = page.querySelector('.home-heading-identity'); const heading = headingBlock || page.querySelector('.dashboard-heading'); if (heading) heading.insertAdjacentElement('afterend', nav); else page.prepend(nav); applyFilter(page, selectedFilter, { persist: false }); lastCardCount = getCardCount(page);
 }
 function findHome() { return [...document.querySelectorAll('.dashboard-center')].find(isHome) || null; }
