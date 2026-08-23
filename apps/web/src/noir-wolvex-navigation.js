@@ -1,3 +1,5 @@
+import { renderCommunity, clearCommunity } from './noir-community.js';
+
 const routes = [
   { key: 'global', index: '01', label: 'GLOBAL CHAT' },
   { key: 'map', index: '02', label: 'MAP' },
@@ -33,10 +35,17 @@ function setRoute(page, key) {
     placeholder.className = 'noir-wolvex-route-placeholder';
     page.appendChild(placeholder);
   }
-  const label = key === 'map' ? 'MAP' : 'COMMUNITY';
+
+  // COMMUNITY owns the panel outright: three destinations instead of a label.
+  if (key === 'community') {
+    renderCommunity(placeholder, { onEnterWorld: () => setRoute(page, 'global') });
+    return;
+  }
+
+  clearCommunity(placeholder);
   placeholder.replaceChildren();
   const title = document.createElement('strong');
-  title.textContent = label;
+  title.textContent = 'MAP';
   const subtitle = document.createElement('span');
   subtitle.textContent = 'Content space reserved for the next phase.';
   placeholder.append(title, subtitle);

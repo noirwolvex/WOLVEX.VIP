@@ -1,0 +1,660 @@
+/* ══ NOIR WOLVEX · COMMUNITY ═══════════════════════════════════════════════
+   Three destinations inside the big COMMUNITY panel: join · create · world.
+   Decisions, so later edits keep them:
+   • The panel is the object; the three cards are its content. The panel keeps
+     one hairline and one halo — the cards carry the detail.
+   • Colour is meaning, not decoration: gold = what you start or own,
+     baby blue = other people and the live network, white = the words.
+   • Type follows the page it sits in: Bodoni Moda for headlines with tight
+     negative tracking, Manrope for copy and for the wide-tracked uppercase
+     micro-labels. No third family is introduced here.
+   • Motion: cubic-bezier(.23,1,.32,1) for enter, ≤300ms on hover, 60ms
+     stagger, transform+opacity only, never `transition:all`. Enter starts at
+     scale(.972) — never scale(0). Ambient loops are slow and low-contrast and
+     every one of them dies under prefers-reduced-motion.
+   • Enter animations use fill-mode `backwards`, not `both`: a forwards fill
+     would pin `transform` and silently kill every hover lift below.
+   Rules are scoped to [data-noir-community] so they outrank the single-class
+   .noir-wolvex-route-placeholder defaults in noir-wolvex-navigation.css.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+.noir-wolvex-route-placeholder[data-noir-community]{
+  --nc-gold:#d9b86c;
+  --nc-gold-lt:#f7e6aa;
+  --nc-blue:#9fdfff;
+  --nc-white:#f8f8f6;
+  --nc-ease-out:cubic-bezier(.23,1,.32,1);
+  --nc-ease-io:cubic-bezier(.77,0,.175,1);
+  --nc-display:"Bodoni Moda",Didot,Georgia,serif;
+  --nc-text:"Manrope",Arial,sans-serif;
+  --nc-pad:clamp(20px,3vw,48px);
+
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  place-items:normal;
+  isolation:isolate;
+  overflow:hidden;
+  min-height:clamp(680px,78vh,920px);
+  margin-top:18px;
+  padding:clamp(28px,3.4vw,52px) var(--nc-pad) clamp(28px,3.2vw,46px);
+  border:1px solid rgba(217,184,108,.2);
+  border-radius:28px;
+  background:
+    radial-gradient(120% 92% at 10% -6%,rgba(159,223,255,.055),transparent 46%),
+    radial-gradient(110% 100% at 94% 106%,rgba(217,184,108,.065),transparent 52%),
+    linear-gradient(162deg,rgba(13,15,18,.96),rgba(4,5,7,.99));
+  box-shadow:
+    0 40px 120px rgba(0,0,0,.55),
+    inset 0 1px 0 rgba(255,255,255,.045),
+    inset 0 -40px 90px rgba(0,0,0,.35);
+  color:var(--nc-white);
+  font-size:1rem;
+  letter-spacing:normal;
+  text-transform:none;
+  animation:ncPanelIn .52s var(--nc-ease-out) backwards;
+}
+/* Ambient aurora that drifts behind everything, and the top hairline. */
+.noir-wolvex-route-placeholder[data-noir-community]::before{
+  content:"";
+  position:absolute;
+  z-index:0;
+  inset:-32% -12% auto;
+  height:74%;
+  pointer-events:none;
+  background:
+    radial-gradient(46% 62% at 22% 42%,rgba(159,223,255,.17),transparent 70%),
+    radial-gradient(42% 58% at 78% 30%,rgba(217,184,108,.18),transparent 72%);
+  filter:blur(48px);
+  opacity:.72;
+  animation:ncPanelDrift 24s var(--nc-ease-io) infinite;
+}
+.noir-wolvex-route-placeholder[data-noir-community]::after{
+  content:"";
+  position:absolute;
+  z-index:1;
+  left:var(--nc-pad);
+  right:var(--nc-pad);
+  top:0;
+  height:1px;
+  pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(159,223,255,.5),rgba(217,184,108,.62),transparent);
+  opacity:.85;
+}
+
+.noir-community{
+  position:relative;
+  z-index:2;
+  flex:1;
+  display:flex;
+  flex-direction:column;
+  gap:clamp(24px,2.8vw,42px);
+}
+
+/* ── Head ───────────────────────────────────────────────────────────────── */
+.noir-community-head{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:14px;
+  margin-inline:auto;
+  max-width:66ch;
+  text-align:center;
+  animation:ncRiseIn .5s var(--nc-ease-out) backwards;
+}
+.noir-community-kicker{
+  display:inline-flex;
+  align-items:center;
+  gap:9px;
+  margin:0;
+  color:rgba(159,223,255,.74);
+  font:800 .6rem/1 "Manrope",Arial,sans-serif;
+  letter-spacing:.3em;
+  text-transform:uppercase;
+}
+.noir-community-kicker::before,
+.noir-community-kicker::after{
+  content:"";
+  width:clamp(18px,3vw,42px);
+  height:1px;
+  background:linear-gradient(90deg,transparent,rgba(217,184,108,.6));
+}
+.noir-community-kicker::after{background:linear-gradient(90deg,rgba(217,184,108,.6),transparent)}
+
+/* The page already owns exactly one gradient headline (its h1). This one
+   stays solid white so the hierarchy holds; gold carries the emphasis. */
+.noir-community-title{
+  margin:0;
+  max-width:22ch;
+  font-family:var(--nc-display);
+  font-size:clamp(1.9rem,3.4vw,3rem);
+  font-weight:600;
+  line-height:1.1;
+  letter-spacing:-.028em;
+  text-transform:none;
+  color:var(--nc-white);
+  text-wrap:balance;
+}
+.noir-community-title em{
+  font-style:normal;
+  color:var(--nc-gold-lt);
+  text-shadow:0 0 30px rgba(217,184,108,.28);
+}
+.noir-community-lead{
+  margin:0;
+  max-width:58ch;
+  font-family:var(--nc-text);
+  font-size:clamp(.8rem,1vw,.94rem);
+  font-weight:500;
+  line-height:1.72;
+  letter-spacing:normal;
+  text-transform:none;
+  color:rgba(248,248,246,.52);
+  text-wrap:pretty;
+}
+/* ── Grid ───────────────────────────────────────────────────────────────── */
+/* Explicit tracks only. An implicit track here would collapse to min-content
+   and clip the medallions. */
+.noir-community-grid{
+  flex:1;
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:clamp(14px,1.5vw,24px);
+  align-content:stretch;
+  perspective:1400px;
+}
+
+/* ── Card ───────────────────────────────────────────────────────────────── */
+.noir-community-card{
+  position:relative;
+  z-index:1;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  isolation:isolate;
+  overflow:hidden;
+  min-height:clamp(370px,44vh,480px);
+  margin:0;
+  padding:clamp(20px,2vw,28px) clamp(18px,1.8vw,26px) clamp(22px,2vw,30px);
+  appearance:none;
+  border:1px solid rgba(255,255,255,.075);
+  border-radius:22px;
+  background-color:rgba(255,255,255,.012);
+  background-image:linear-gradient(158deg,rgba(255,255,255,.042),rgba(255,255,255,.006) 54%,rgba(0,0,0,.26));
+  box-shadow:
+    0 18px 54px rgba(0,0,0,.34),
+    inset 0 1px 0 rgba(255,255,255,.05);
+  color:var(--nc-white);
+  text-align:center;
+  cursor:pointer;
+  transform:translateZ(0);
+  transition:
+    transform .28s var(--nc-ease-out),
+    border-color .28s var(--nc-ease-out),
+    box-shadow .28s var(--nc-ease-out),
+    background-color .28s var(--nc-ease-out);
+  animation:ncCardIn .62s var(--nc-ease-out) backwards;
+}
+.noir-community-card:nth-child(1){animation-delay:.04s}
+.noir-community-card:nth-child(2){animation-delay:.1s}
+.noir-community-card:nth-child(3){animation-delay:.16s}
+/* Rotating gold + baby-blue halo, clipped by the card so it reads as light
+   moving under the glass. Negative z-index inside `isolation:isolate` paints
+   above the card's own background but below its content. */
+.noir-community-card-halo{
+  position:absolute;
+  z-index:-1;
+  inset:-46%;
+  border-radius:50%;
+  pointer-events:none;
+  background:conic-gradient(from 90deg,
+    transparent 0%,rgba(217,184,108,.42) 13%,transparent 32%,
+    transparent 55%,rgba(159,223,255,.36) 70%,transparent 88%);
+  filter:blur(30px);
+  opacity:.3;
+  animation:ncHalo 15s linear infinite;
+  transition:opacity .3s var(--nc-ease-out);
+}
+
+/* One-shot sheen, fired only by a real pointer entering the card. */
+.noir-community-card-sheen{
+  position:absolute;
+  z-index:3;
+  left:-40%;
+  top:-10%;
+  width:36%;
+  height:120%;
+  pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.13),rgba(159,223,255,.26),transparent);
+  transform:skewX(-16deg) translateX(-170%);
+  opacity:0;
+}
+
+/* Bottom rule — draws out from the centre on hover / focus. */
+.noir-community-card-rule{
+  position:absolute;
+  z-index:2;
+  left:clamp(18px,1.8vw,26px);
+  right:clamp(18px,1.8vw,26px);
+  bottom:0;
+  height:1px;
+  pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(217,184,108,.55),rgba(159,223,255,.45),transparent);
+  transform:scaleX(0);
+  opacity:0;
+  transition:transform .36s var(--nc-ease-out),opacity .26s var(--nc-ease-out);
+}
+/* ── Card top row ───────────────────────────────────────────────────────── */
+.noir-community-card-top{
+  position:relative;
+  z-index:2;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  width:100%;
+}
+.noir-community-card-index{
+  font:800 .58rem/1 "Manrope",Arial,sans-serif;
+  letter-spacing:.2em;
+  color:rgba(247,230,170,.8);
+}
+.noir-community-card-eyebrow{
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  padding:5px 11px;
+  border:1px solid rgba(159,223,255,.2);
+  border-radius:999px;
+  background-color:rgba(159,223,255,.055);
+  font:800 .5rem/1 "Manrope",Arial,sans-serif;
+  letter-spacing:.22em;
+  text-transform:uppercase;
+  color:rgba(159,223,255,.82);
+  transition:
+    color .26s var(--nc-ease-out),
+    border-color .26s var(--nc-ease-out),
+    background-color .26s var(--nc-ease-out);
+}
+.noir-community-card-eyebrow::before{
+  content:"";
+  width:4px;
+  height:4px;
+  border-radius:50%;
+  background:currentColor;
+  box-shadow:0 0 9px currentColor;
+}
+/* ── Medallion ──────────────────────────────────────────────────────────── */
+.noir-community-medallion{
+  position:relative;
+  z-index:2;
+  display:grid;
+  place-items:center;
+  width:clamp(94px,8.6vw,116px);
+  aspect-ratio:1;
+  margin:clamp(24px,2.6vw,36px) 0 clamp(18px,2vw,26px);
+  border:1px solid rgba(217,184,108,.34);
+  border-radius:50%;
+  background:
+    radial-gradient(circle at 34% 26%,rgba(159,223,255,.16),transparent 52%),
+    radial-gradient(circle at 72% 78%,rgba(217,184,108,.2),transparent 56%),
+    linear-gradient(158deg,rgba(22,24,29,.96),rgba(5,6,8,.99));
+  box-shadow:
+    inset 0 1px 12px rgba(255,255,255,.06),
+    0 14px 36px rgba(0,0,0,.5);
+  transition:
+    transform .3s var(--nc-ease-out),
+    border-color .3s var(--nc-ease-out),
+    box-shadow .3s var(--nc-ease-out);
+}
+.noir-community-medallion-ring,
+.noir-community-medallion-arc{
+  position:absolute;
+  border-radius:50%;
+  pointer-events:none;
+}
+.noir-community-medallion-ring{
+  inset:-9px;
+  border:1px solid rgba(217,184,108,.28);
+  box-shadow:0 0 30px rgba(217,184,108,.16),inset 0 0 16px rgba(159,223,255,.05);
+  transition:border-color .3s var(--nc-ease-out),box-shadow .3s var(--nc-ease-out);
+}
+.noir-community-medallion-arc{
+  inset:-19px;
+  border:1px dashed rgba(159,223,255,.26);
+  animation:ncSpin 22s linear infinite;
+}
+.noir-community-icon{
+  position:relative;
+  width:clamp(46px,4.4vw,56px);
+  height:clamp(46px,4.4vw,56px);
+  overflow:visible;
+}
+/* ── Icon strokes ───────────────────────────────────────────────────────── */
+.noir-community-icon [class^="nc-i-"]{
+  transition:stroke .3s var(--nc-ease-out),fill .3s var(--nc-ease-out),opacity .3s var(--nc-ease-out);
+}
+.nc-i-soft,.nc-i-core,.nc-i-badge-ring,.nc-i-badge-mark,
+.nc-i-hex,.nc-i-plus,.nc-i-spark,
+.nc-i-globe,.nc-i-mer,.nc-i-lat,.nc-i-orbit-ring{fill:none}
+
+.nc-i-soft{stroke:rgba(159,223,255,.36)}
+.nc-i-core{stroke:var(--nc-blue);filter:drop-shadow(0 0 6px rgba(159,223,255,.35))}
+.nc-i-badge-bg{fill:#080a0d}
+.nc-i-badge-ring{stroke:rgba(217,184,108,.6)}
+.nc-i-badge-mark{stroke:var(--nc-gold-lt);filter:drop-shadow(0 0 7px rgba(217,184,108,.55))}
+
+.nc-i-hex{stroke:rgba(217,184,108,.5)}
+.nc-i-vertex{fill:rgba(159,223,255,.5);transition:fill .3s var(--nc-ease-out),transform .34s var(--nc-ease-out)}
+.nc-i-plus{stroke:var(--nc-gold-lt);filter:drop-shadow(0 0 8px rgba(217,184,108,.5))}
+.nc-i-spark{stroke:rgba(159,223,255,.7)}
+
+.nc-i-orbit-ring{stroke:rgba(217,184,108,.45)}
+.nc-i-sat{fill:var(--nc-gold-lt);filter:drop-shadow(0 0 8px rgba(217,184,108,.7))}
+.nc-i-globe{stroke:rgba(159,223,255,.62);filter:drop-shadow(0 0 6px rgba(159,223,255,.28))}
+.nc-i-mer,.nc-i-lat{stroke:rgba(159,223,255,.34)}
+
+/* Ambient icon motion. transform-box is set explicitly so transform-origin
+   resolves against the viewBox instead of the element's own bounding box. */
+.nc-icon-join .nc-i-badge{
+  transform-box:view-box;
+  transform-origin:35.2px 35.2px;
+  animation:ncBreathe 3.6s ease-in-out infinite;
+  /* The hover payoff rides `scale`, not `transform`: ncBreathe owns transform,
+     and a running animation outranks a plain :hover declaration — the two
+     compose only because they are separate properties. */
+  transition:scale .3s var(--nc-ease-out);
+}
+.nc-icon-join .nc-i-back{transition:transform .34s var(--nc-ease-out)}
+
+.nc-icon-create .nc-i-frame{
+  transform-box:view-box;
+  transform-origin:22px 22px;
+  animation:ncSpinSlow 28s linear infinite;
+}
+.nc-icon-create .nc-i-plus{
+  transform-box:view-box;
+  transform-origin:22px 22px;
+  transition:transform .38s var(--nc-ease-out),filter .3s var(--nc-ease-out);
+}
+.nc-icon-create .nc-i-spark{
+  transform-box:view-box;
+  transform-origin:22px 22px;
+  animation:ncTwinkle 2.8s ease-in-out infinite;
+}
+/* World: the two meridians squeeze and release out of phase, which is exactly
+   what longitude lines do on a turning sphere — a real rotation, transform
+   only, no repaint. The orbit carries the satellite around it. */
+.nc-icon-world .nc-i-orbit{
+  transform-box:view-box;
+  transform-origin:22px 22px;
+  animation:ncSpin 19s linear infinite;
+}
+.nc-icon-world .nc-i-globe-group{
+  transform-box:view-box;
+  transform-origin:22px 22px;
+  transition:transform .32s var(--nc-ease-out);
+}
+.nc-icon-world .nc-i-mer{
+  transform-box:view-box;
+  transform-origin:22px 22px;
+}
+.nc-icon-world .nc-i-mer-a{animation:ncMeridian 8s ease-in-out infinite}
+.nc-icon-world .nc-i-mer-b{animation:ncMeridian 8s ease-in-out -4s infinite}
+
+/* ── Card body ──────────────────────────────────────────────────────────── */
+.noir-community-card-body{
+  position:relative;
+  z-index:2;
+  /* The panel is deliberately taller than the copy needs. Growing the body
+     splits that slack above and below the text instead of letting it pool
+     into one dead band over the action pill. */
+  flex:1 1 auto;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:11px;
+  width:100%;
+}
+.noir-community-card-title{
+  font-family:var(--nc-display);
+  font-size:clamp(1.24rem,1.65vw,1.58rem);
+  font-weight:600;
+  line-height:1.2;
+  letter-spacing:-.022em;
+  text-transform:none;
+  color:var(--nc-white);
+  text-shadow:0 0 26px rgba(159,223,255,.14);
+  transition:color .26s var(--nc-ease-out),text-shadow .26s var(--nc-ease-out);
+}
+.noir-community-card-text{
+  max-width:32ch;
+  font-family:var(--nc-text);
+  font-size:clamp(.76rem,.92vw,.86rem);
+  font-weight:500;
+  line-height:1.74;
+  letter-spacing:normal;
+  text-transform:none;
+  /* .46 measured ~4.3:1 on this card — under AA for text this small. */
+  color:rgba(248,248,246,.58);
+  text-wrap:pretty;
+}
+/* ── Action pill ────────────────────────────────────────────────────────── */
+/* margin-top:auto pins every pill to the same baseline, so cards stay even
+   no matter how long the copy above runs. */
+.noir-community-card-action{
+  position:relative;
+  z-index:2;
+  display:inline-flex;
+  align-items:center;
+  gap:9px;
+  margin-top:auto;
+  padding:11px 17px;
+  border:1px solid rgba(217,184,108,.26);
+  border-radius:999px;
+  background-color:rgba(217,184,108,.06);
+  background-image:linear-gradient(140deg,rgba(217,184,108,.14),rgba(159,223,255,.05));
+  font-family:var(--nc-text);
+  font-size:clamp(.62rem,.76vw,.7rem);
+  font-weight:800;
+  line-height:1.6;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:var(--nc-gold-lt);
+  transition:
+    transform .28s var(--nc-ease-out),
+    border-color .28s var(--nc-ease-out),
+    background-color .28s var(--nc-ease-out),
+    color .28s var(--nc-ease-out);
+}
+.noir-community-card-arrow{
+  flex:none;
+  width:17px;
+  height:17px;
+  transition:transform .28s var(--nc-ease-out);
+}
+
+/* ── Panel foot ─────────────────────────────────────────────────────────── */
+.noir-community-foot{
+  position:relative;
+  z-index:2;
+  display:flex;
+  align-items:center;
+  gap:14px;
+  color:rgba(247,230,170,.52);
+  font:800 .54rem/1 "Manrope",Arial,sans-serif;
+  letter-spacing:.22em;
+  text-transform:uppercase;
+}
+.noir-community-foot-line{
+  flex:1;
+  height:1px;
+  background:linear-gradient(90deg,rgba(217,184,108,.06),rgba(159,223,255,.34),rgba(217,184,108,.06));
+}
+/* ── Interaction ────────────────────────────────────────────────────────── */
+/* Hover motion is gated: a tap on touch fires a phantom :hover and the card
+   would stay lifted with no way to un-lift it. */
+@media (hover:hover) and (pointer:fine){
+  .noir-community-card:hover{
+    transform:translateY(-7px);
+    border-color:rgba(217,184,108,.4);
+    background-color:rgba(255,255,255,.026);
+    box-shadow:
+      0 34px 92px rgba(0,0,0,.48),
+      0 0 0 1px rgba(217,184,108,.16),
+      0 0 56px rgba(159,223,255,.1);
+  }
+  .noir-community-card:hover .noir-community-card-halo{opacity:.68}
+  .noir-community-card:hover .noir-community-card-sheen{animation:ncSheen .92s var(--nc-ease-out)}
+  .noir-community-card:hover .noir-community-card-rule{transform:scaleX(1);opacity:1}
+  .noir-community-card:hover .noir-community-card-eyebrow{
+    color:var(--nc-gold-lt);
+    border-color:rgba(217,184,108,.4);
+    background-color:rgba(217,184,108,.1);
+  }
+  .noir-community-card:hover .noir-community-medallion{
+    transform:translateY(-3px);
+    border-color:rgba(255,231,150,.6);
+    box-shadow:
+      inset 0 1px 14px rgba(255,255,255,.09),
+      0 18px 44px rgba(0,0,0,.55),
+      0 0 40px rgba(217,184,108,.22);
+  }
+  .noir-community-card:hover .noir-community-medallion-ring{
+    border-color:rgba(159,223,255,.5);
+    box-shadow:0 0 40px rgba(159,223,255,.22),inset 0 0 18px rgba(217,184,108,.08);
+  }
+  .noir-community-card:hover .noir-community-card-title{
+    color:#fff;
+    text-shadow:0 0 32px rgba(159,223,255,.3);
+  }
+  .noir-community-card:hover .noir-community-card-action{
+    transform:translateY(-2px);
+    border-color:rgba(217,184,108,.55);
+    background-color:rgba(217,184,108,.14);
+    color:#fff6d8;
+  }
+  /* The arrow trails the label and points right, so the nudge is forward. */
+  .noir-community-card:hover .noir-community-card-arrow{transform:translateX(4px)}
+}
+/* Per-icon hover payoff — each one says what the card does. */
+@media (hover:hover) and (pointer:fine){
+  /* Join: the group opens up and the badge steps forward. */
+  .noir-community-card:hover .nc-icon-join .nc-i-back-l{transform:translateX(-1.6px)}
+  .noir-community-card:hover .nc-icon-join .nc-i-back-r{transform:translateX(1.6px)}
+  .noir-community-card:hover .nc-icon-join .nc-i-soft{stroke:rgba(159,223,255,.6)}
+  .noir-community-card:hover .nc-icon-join .nc-i-badge{scale:1.12}
+
+  /* Create: the plus turns a quarter and the vertices light up in a ripple. */
+  .noir-community-card:hover .nc-icon-create .nc-i-plus{transform:rotate(90deg) scale(1.1)}
+  .noir-community-card:hover .nc-icon-create .nc-i-hex{stroke:rgba(247,230,170,.8)}
+  .noir-community-card:hover .nc-icon-create .nc-i-vertex{fill:var(--nc-gold-lt)}
+  .nc-icon-create .nc-i-vertex:nth-of-type(1){transition-delay:0s}
+  .nc-icon-create .nc-i-vertex:nth-of-type(2){transition-delay:.05s}
+  .nc-icon-create .nc-i-vertex:nth-of-type(3){transition-delay:.1s}
+  .nc-icon-create .nc-i-vertex:nth-of-type(4){transition-delay:.15s}
+  .nc-icon-create .nc-i-vertex:nth-of-type(5){transition-delay:.2s}
+  .nc-icon-create .nc-i-vertex:nth-of-type(6){transition-delay:.25s}
+
+  /* World: the sphere comes closer and the wireframe sharpens. */
+  .noir-community-card:hover .nc-icon-world .nc-i-globe-group{transform:scale(1.06)}
+  .noir-community-card:hover .nc-icon-world .nc-i-globe{stroke:var(--nc-blue)}
+  .noir-community-card:hover .nc-icon-world .nc-i-mer,
+  .noir-community-card:hover .nc-icon-world .nc-i-lat{stroke:rgba(159,223,255,.58)}
+  .noir-community-card:hover .nc-icon-world .nc-i-orbit-ring{stroke:rgba(247,230,170,.75)}
+}
+
+.noir-community-card:focus-visible{
+  outline:none;
+  border-color:rgba(159,223,255,.5);
+  box-shadow:
+    0 0 0 2px #06070a,
+    0 0 0 4px rgba(159,223,255,.55),
+    0 30px 82px rgba(0,0,0,.45);
+}
+.noir-community-card:focus-visible .noir-community-card-rule{transform:scaleX(1);opacity:1}
+.noir-community-card:focus-visible .noir-community-card-halo{opacity:.6}
+
+/* Press: 0.978 is inside the 0.95–0.98 range that reads as a press rather
+   than a shrink, and the shorter duration keeps it attached to the finger. */
+.noir-community-card:active{
+  transform:translateY(-2px) scale(.978);
+  transition-duration:.14s;
+}
+/* ── Keyframes ──────────────────────────────────────────────────────────── */
+@keyframes ncPanelIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes ncRiseIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes ncCardIn{from{opacity:0;transform:translateY(18px) scale(.972)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes ncPanelDrift{
+  0%,100%{transform:translate3d(-2%,0,0) scale(1)}
+  50%{transform:translate3d(2%,2%,0) scale(1.07)}
+}
+@keyframes ncHalo{to{transform:rotate(360deg)}}
+@keyframes ncSpin{to{transform:rotate(360deg)}}
+@keyframes ncSpinSlow{to{transform:rotate(360deg)}}
+@keyframes ncSheen{
+  0%{opacity:0;transform:skewX(-16deg) translateX(-170%)}
+  24%{opacity:1}
+  100%{opacity:0;transform:skewX(-16deg) translateX(430%)}
+}
+@keyframes ncBreathe{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+@keyframes ncMeridian{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.12)}}
+@keyframes ncTwinkle{0%,100%{opacity:.4;transform:scale(.9)}50%{opacity:1;transform:scale(1.06)}}
+
+/* ── Responsive ─────────────────────────────────────────────────────────── */
+@media (max-width:1080px){
+  .noir-wolvex-route-placeholder[data-noir-community]{min-height:auto}
+  .noir-community-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .noir-community-card:last-child{
+    grid-column:1/-1;
+    justify-self:center;
+    width:100%;
+    max-width:440px;
+  }
+}
+@media (max-width:720px){
+  .noir-wolvex-route-placeholder[data-noir-community]{
+    --nc-pad:16px;
+    min-height:auto;
+    border-radius:20px;
+    padding:clamp(22px,4vw,28px) var(--nc-pad) 26px;
+  }
+  .noir-community-grid{grid-template-columns:minmax(0,1fr);gap:14px}
+  .noir-community-card{min-height:0}
+  .noir-community-card:last-child{grid-column:auto;max-width:none}
+  .noir-community-foot{font-size:.5rem;letter-spacing:.16em}
+}
+/* ── Reduced motion ────────────────────────────────────────────────────── */
+/* Gentler, not gone: colour and opacity still respond so the cards read as
+   interactive; everything that moves or loops stops. */
+@media (prefers-reduced-motion:reduce){
+  .noir-wolvex-route-placeholder[data-noir-community],
+  .noir-wolvex-route-placeholder[data-noir-community]::before,
+  .noir-community-head,
+  .noir-community-card,
+  .noir-community-card-halo,
+  .noir-community-card-sheen,
+  .noir-community-medallion-arc,
+  .noir-community-icon *{animation:none!important}
+  .noir-community-card{
+    transition:
+      border-color .2s ease,
+      box-shadow .2s ease,
+      background-color .2s ease;
+  }
+  .noir-community-card:hover,
+  .noir-community-card:active,
+  .noir-community-card:hover .noir-community-medallion,
+  .noir-community-card:hover .noir-community-card-action,
+  .noir-community-card:hover .noir-community-card-arrow,
+  .noir-community-card:hover .nc-icon-join .nc-i-back-l,
+  .noir-community-card:hover .nc-icon-join .nc-i-back-r,
+  .noir-community-card:hover .nc-icon-join .nc-i-badge,
+  .noir-community-card:hover .nc-icon-create .nc-i-plus,
+  .noir-community-card:hover .nc-icon-world .nc-i-globe-group{transform:none}
+  /* The badge payoff lives on `scale`, so `transform:none` above misses it. */
+  .noir-community-card:hover .nc-icon-join .nc-i-badge{scale:1}
+  .noir-community-card-halo{opacity:.24}
+  .noir-community-card-rule{transform:scaleX(1);opacity:.45;transition:opacity .2s ease}
+}

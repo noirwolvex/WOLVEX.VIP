@@ -186,7 +186,7 @@ export default function Messages({ user, profile }) {
 
   return (
     <section className="messages-page">
-      <div className="messages-heading"><div><p className="dashboard-kicker">MESSAGES / DIRECT</p><h1>Talk to your <em>people</em>.</h1><p>Private conversations powered by Supabase.</p></div></div>
+      <div className="messages-heading"><div><p className="dashboard-kicker">MESSAGES / DIRECT</p><h1>Talk to your <em>people</em>.</h1><p>Private conversations powered by Supabase.</p></div><div className="messages-heading-badge" aria-hidden="true"><span className="mh-dot" /><span className="mh-label">ENCRYPTED</span><span className="mh-sep" /><span className="mh-label">LIVE</span></div></div>
       {error && <p className="post-error">{error}</p>}
       <div className="messages-layout">
         <aside className="messages-list-panel">
@@ -211,7 +211,16 @@ export default function Messages({ user, profile }) {
         </aside>
         <section className="chat-panel">
           <header className="chat-header">{activeConversation ? <><div className="message-avatar large">{activeConversation.other?.avatar_url ? <img src={activeConversation.other.avatar_url} alt="" /> : (title?.[0] || 'W').toUpperCase()}</div><div><strong>{title}</strong><span>{username}</span></div><span className={`chat-status ${status === 'LIVE' ? 'online' : ''}`}>{status}</span></> : <div><strong>Select a person</strong></div>}</header>
-          <div className="chat-messages">{activeConversation ? messages.length ? messages.map((message) => <article key={message.id} className={`chat-message ${message.senderId === user.id ? 'mine' : ''}`}><div className="chat-message-content"><p>{message.deletedAt ? 'Message deleted' : message.content}</p><time>{new Date(message.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</time></div></article>) : <div className="messages-empty">No messages yet. Start the conversation.</div> : <div className="messages-empty">Select a private conversation to start.</div>}</div>
+          <div className="chat-messages">{activeConversation ? messages.length ? messages.map((message, index) => {
+            const mine = message.senderId === user.id;
+            const deleted = !!message.deletedAt;
+            return (
+              <article key={message.id} className={`chat-message ${mine ? 'mine' : ''}`} style={{ '--i': index }}>
+                {!mine && <div className="chat-message-avatar" aria-hidden="true">{activeConversation.other?.avatar_url ? <img src={activeConversation.other.avatar_url} alt="" /> : (title?.[0] || 'W').toUpperCase()}</div>}
+                <div className={`chat-message-content ${deleted ? 'is-deleted' : ''}`}><p>{deleted ? 'Message deleted' : message.content}</p><time>{new Date(message.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</time></div>
+              </article>
+            );
+          }) : <div className="messages-empty chat-empty"><span className="chat-empty-orb" aria-hidden="true" /><span className="chat-empty-text">No messages yet — say hello.</span></div> : <div className="messages-empty chat-empty"><span className="chat-empty-orb" aria-hidden="true" /><span className="chat-empty-text">Select a conversation to begin.</span></div>}</div>
           {activeConversation && <form className="chat-compose" onSubmit={sendMessage}><input id="private-chat-input" name="private-chat-input" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={`Message ${title}…`} maxLength={5000} autoComplete="off"/><button disabled={!draft.trim() || connecting || sending} type="submit">{sending ? 'Sending…' : 'Send'}</button></form>}
         </section>
       </div>

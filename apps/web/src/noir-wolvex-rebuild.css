@@ -15,23 +15,238 @@
 .dashboard-content:has(.noir-wolvex-page) .noir-wolvex-lead{margin:24px 0 0!important;max-width:820px!important;color:rgba(248,248,246,.48)!important;font-size:clamp(.86rem,1.2vw,1.02rem)!important;line-height:1.8!important}
 .dashboard-content:has(.noir-wolvex-page) .noir-wolvex-grid{display:none!important}
 
-/* Chat becomes the dominant canvas: no nested card, no side gutters. */
-.dashboard-content:has(.noir-wolvex-page) .noir-global-chat{position:relative!important;z-index:3!important;width:100%!important;max-width:none!important;margin:clamp(36px,5vw,70px) 0 0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;overflow:visible!important}
-.dashboard-content:has(.noir-wolvex-page) .noir-global-chat:before{display:none!important}
-.dashboard-content:has(.noir-wolvex-page) .noir-global-head{display:flex!important;justify-content:space-between!important;align-items:flex-end!important;gap:22px!important;margin:0!important;padding:0 clamp(22px,4vw,72px) 16px!important;border:0!important;background:transparent!important;box-shadow:none!important}
-.dashboard-content:has(.noir-wolvex-page) .noir-global-head h2{margin:6px 0 6px!important;font:800 clamp(2rem,3.4vw,3.6rem)/.95 "Manrope",Arial,sans-serif!important;letter-spacing:-.06em!important}
-.dashboard-content:has(.noir-wolvex-page) .noir-global-head h2 em{font-style:normal!important;background:linear-gradient(90deg,#ffffff,#f7e6aa 48%,#9fdfff);-webkit-background-clip:text;background-clip:text;color:transparent}
-.dashboard-content:has(.noir-wolvex-page) .noir-global-head > div:first-child p:not(.dashboard-kicker){max-width:720px!important;color:rgba(248,248,246,.42)!important;font-size:.76rem!important}
-.dashboard-content:has(.noir-wolvex-page) .noir-global-head-status{padding-bottom:4px}
-.dashboard-content:has(.noir-wolvex-page) .noir-global-shell{position:relative!important;width:100%!important;min-height:clamp(760px,80vh,980px)!important;height:min(980px,80vh)!important;grid-template-rows:minmax(0,1fr) auto!important;border:1px solid rgba(255,255,255,.07)!important;border-radius:28px!important;background:linear-gradient(180deg,rgba(8,10,12,.72),rgba(1,2,3,.96))!important;box-shadow:0 36px 120px rgba(0,0,0,.44),inset 0 1px 0 rgba(255,255,255,.03)!important;overflow:hidden!important}
-.dashboard-content:has(.noir-wolvex-page) .noir-global-shell:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 84% 0%,rgba(217,184,108,.08),transparent 24%),radial-gradient(circle at 18% 100%,rgba(159,223,255,.06),transparent 22%)}
-.dashboard-content:has(.noir-wolvex-page) .noir-global-body{position:relative!important;z-index:1!important;min-height:0!important;height:100%!important;max-height:none!important;padding:clamp(26px,3vw,48px) clamp(20px,4vw,70px)!important;scroll-behavior:smooth}
-.dashboard-content:has(.noir-wolvex-page) .noir-global-compose{position:relative!important;z-index:2!important;padding:16px 18px!important;border-top:1px solid rgba(255,255,255,.07)!important;background:rgba(2,3,4,.92)!important;backdrop-filter:blur(18px)!important}
-.dashboard-content:has(.noir-wolvex-page) .noir-global-compose input{height:56px!important;font-size:.92rem!important;border-radius:14px!important;background:rgba(255,255,255,.035)!important}
-.dashboard-content:has(.noir-wolvex-page) .noir-global-compose button{height:56px!important;min-width:124px!important;border-radius:14px!important;background:linear-gradient(135deg,#f2d88d,#d9b86c)!important;box-shadow:0 14px 34px rgba(217,184,108,.1)!important}
-.dashboard-content:has(.noir-wolvex-page) .noir-global-message{max-width:86%!important;margin-bottom:17px!important}
-.dashboard-content:has(.noir-wolvex-page) .noir-global-message-main{padding:13px 16px!important;border-radius:18px!important}
-.dashboard-content:has(.noir-wolvex-page) .noir-global-empty{font-size:.75rem!important;color:rgba(248,248,246,.26)!important}
+/* ══ GLOBAL CHAT ══════════════════════════════════════════════════════════
+   One room for the whole network. The decisions, so later edits keep them:
+   • Open, never a card. The transcript sits on the page background; the
+     composer is the only solid object, because it is the only place you act.
+   • Colour means something instead of decorating: blue = other people and
+     liveness, gold = you and your own actions. The two are never blended.
+   • The "Here now" band is the signature. A global room's real subject is who
+     is present, so presence gets display type — not a 9px dot in a corner.
+   • Display face is Bodoni Moda (the brand serif already loaded by
+     styles.css). The page keeps exactly one gradient headline: its own h1.
+   Every rule carries [data-noir-global-chat] to outrank noir-wolvex-page.css,
+   which is JS-imported and so wins ties on source order.
+   Do NOT set `display` on the root — noir-wolvex-navigation.js hides the chat
+   via inline style.display, and !important here would break the MAP tab. */
+.dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat]{
+  position:relative!important;z-index:3!important;width:100%!important;max-width:none!important;
+  margin:clamp(24px,3vw,52px) 0 0!important;padding:0 clamp(22px,4vw,72px)!important;
+  border:0!important;border-radius:0!important;background:transparent!important;
+  box-shadow:none!important;backdrop-filter:none!important;overflow:visible!important;
+  scroll-margin-top:120px!important;transition:none!important;
+}
+/* Cancel the hover lift and the two blurred orbs inherited from earlier sheets. */
+.dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat]:hover{
+  transform:none!important;box-shadow:none!important;border-color:transparent!important;
+}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat]:before,
+.dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat]:after{display:none!important}
+
+/* Header — a title, not a second hero. Its left edge sits on the page gutter,
+   so h1, lead, cards, transcript and composer all share one alignment. */
+.dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-head{
+  display:flex!important;align-items:flex-end!important;justify-content:space-between!important;
+  gap:24px!important;margin:0!important;padding:0 0 18px!important;
+  border:0!important;background:transparent!important;box-shadow:none!important;
+}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-head .dashboard-kicker{
+  margin:0 0 12px!important;color:rgba(159,223,255,.6)!important;letter-spacing:.28em!important;
+}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-head h2{
+  margin:0!important;color:#f8f8f6!important;background:none!important;-webkit-text-fill-color:currentColor!important;
+  font:600 clamp(2.3rem,3.2vw,3.4rem)/1 "Bodoni Moda",Didot,Georgia,serif!important;letter-spacing:-.025em!important;
+}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-head-titles p:not(.dashboard-kicker){
+  margin:14px 0 0!important;max-width:38ch!important;color:rgba(248,248,246,.42)!important;
+  font:500 .82rem/1.7 "Manrope",Arial,sans-serif!important;
+}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-head-status{
+  display:flex!important;align-items:center!important;gap:10px!important;padding-bottom:6px!important;
+}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-status{
+  padding:7px 12px!important;border-radius:999px!important;
+  font:800 .58rem/1 "Manrope",Arial,sans-serif!important;letter-spacing:.2em!important;text-transform:uppercase!important;
+}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-status[data-tone=connecting]{border-color:rgba(217,184,108,.26)!important;color:#f2d48a!important}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-status[data-tone=live]{border-color:rgba(159,223,255,.3)!important;color:#9fdfff!important}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-status[data-tone=error]{border-color:rgba(255,120,120,.3)!important;color:#ffb0b0!important}
+/* The dot only pulses when the room really is live. */
+.dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-live-dot{
+  width:7px!important;height:7px!important;opacity:0!important;transition:opacity .3s ease!important;
+}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-head-status:has(.noir-global-status[data-tone=live]) .noir-global-live-dot{opacity:1!important}
+
+/* ── Signature: "Here now" ────────────────────────────────────────────────
+   Live occupancy, stated plainly: the label, the people, the tally. Your own
+   tile is gold so you can find yourself in the room at a glance. */
+.dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-presence{
+  display:flex;align-items:center;flex-wrap:wrap;gap:clamp(12px,1.4vw,20px);
+  margin:0 0 4px;padding:0 0 14px;border-bottom:1px solid rgba(255,255,255,.08);
+}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-presence-label{
+  flex:0 0 auto;color:rgba(248,248,246,.34);
+  font:800 .58rem/1 "Manrope",Arial,sans-serif;letter-spacing:.24em;text-transform:uppercase;
+}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-presence-faces{
+  display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:32px;
+}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-face{
+  display:grid;place-items:center;width:32px;height:32px;padding:0 5px;border-radius:10px;
+  border:1px solid rgba(159,223,255,.22);background:rgba(159,223,255,.07);color:#cdeeff;
+  font:800 .62rem/1 "Manrope",Arial,sans-serif;cursor:default;
+}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-face.you{
+  border-color:rgba(217,184,108,.42);background:rgba(217,184,108,.13);color:#f2d48a;
+}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-face.more{
+  width:auto;min-width:32px;border-color:rgba(255,255,255,.1);background:transparent;color:rgba(248,248,246,.38);
+}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-presence-count{
+  margin-left:auto;color:#f8f8f6;font-variant-numeric:tabular-nums;letter-spacing:-.02em;
+  font:600 clamp(1.6rem,2.2vw,2.2rem)/1 "Bodoni Moda",Didot,Georgia,serif;
+}
+
+/* Open surface — header, transcript, composer. No shell box. */
+.dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-shell{
+  display:flex!important;flex-direction:column!important;width:100%!important;min-width:0!important;
+  height:auto!important;min-height:min(80vh,1200px)!important;max-height:min(80vh,1200px)!important;
+  grid-template-rows:none!important;
+  border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;
+  overflow:hidden!important;
+}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-shell:before{display:none!important}
+
+/* Transcript — scrolls inside itself, even rhythm. */
+.dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-body{
+  flex:1 1 auto!important;min-height:0!important;height:auto!important;max-height:none!important;
+  display:flex!important;flex-direction:column!important;align-items:flex-start!important;
+  justify-content:flex-start!important;gap:clamp(14px,1.6vw,22px)!important;
+  padding:clamp(18px,2vw,28px) 0 8px!important;overflow-y:auto!important;overscroll-behavior:contain!important;
+  /* Jump to the newest message, don't animate there: the arrival fade already
+     says something came in, and smooth scrolling fights a fast reader. */
+  scroll-behavior:auto!important;
+}
+/* Bottom-anchors while the room is quiet, collapses to 0 once it overflows, so
+   the oldest message stays reachable at scrollTop 0. Never use justify-content:
+   flex-end here — it clips the top of the overflow. */
+.dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-body > :first-child{margin-top:auto!important}
+
+/* Messages — blue is someone else, gold is you. */
+.dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-message{
+  display:flex!important;gap:14px!important;max-width:80%!important;margin:0!important;
+  animation:noirGlobalArrive .3s cubic-bezier(.22,.8,.24,1) both!important;
+}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-message.mine{
+  margin-left:auto!important;flex-direction:row-reverse!important;
+}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-avatar{
+  width:34px!important;height:34px!important;flex:0 0 34px!important;border-radius:11px!important;
+  border:1px solid rgba(159,223,255,.2)!important;background:rgba(159,223,255,.08)!important;
+  color:#cdeeff!important;font:800 .68rem/1 "Manrope",Arial,sans-serif!important;box-shadow:none!important;
+}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-message.mine .noir-global-avatar{
+  border-color:rgba(217,184,108,.4)!important;background:rgba(217,184,108,.13)!important;color:#f2d48a!important;
+}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-message-main{
+  min-width:200px!important;padding:15px 19px!important;border-radius:16px!important;
+  border:1px solid rgba(159,223,255,.12)!important;background:rgba(159,223,255,.035)!important;
+  box-shadow:none!important;transform:none!important;transition:border-color .25s ease,background .25s ease!important;
+}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-message-main:hover{
+  transform:none!important;border-color:rgba(159,223,255,.22)!important;background:rgba(159,223,255,.05)!important;
+}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-message.mine .noir-global-message-main{
+  border-color:rgba(217,184,108,.26)!important;background:rgba(217,184,108,.09)!important;
+}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-message.mine .noir-global-message-main:hover{
+  border-color:rgba(217,184,108,.36)!important;background:rgba(217,184,108,.12)!important;
+}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-message-meta{
+  display:flex!important;align-items:baseline!important;gap:10px!important;margin-bottom:8px!important;
+}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-message.mine .noir-global-message-meta{justify-content:flex-end!important}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-message-meta strong{
+  color:#f8f8f6!important;letter-spacing:-.01em!important;
+  font:600 .95rem/1 "Bodoni Moda",Didot,Georgia,serif!important;
+}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-message.mine .noir-global-message-meta strong{color:#f2d48a!important}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-message-meta time{
+  color:rgba(248,248,246,.3)!important;font:700 .56rem/1 "Manrope",Arial,sans-serif!important;letter-spacing:.14em!important;
+}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-message-main p{
+  margin:0!important;color:rgba(248,248,246,.84)!important;
+  font:500 .9rem/1.72 "Manrope",Arial,sans-serif!important;
+}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-message-main p.removed{
+  color:rgba(248,248,246,.3)!important;font-style:italic!important;
+}
+
+/* Empty room — an invitation, centred in the transcript. */
+.dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-empty{
+  display:grid!important;place-items:center!important;align-content:center!important;gap:10px!important;
+  margin:auto!important;width:100%!important;min-height:0!important;text-align:center!important;
+}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-empty strong{
+  color:rgba(248,248,246,.62);font:600 1.5rem/1.2 "Bodoni Moda",Didot,Georgia,serif;
+}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-empty span{
+  color:rgba(248,248,246,.3);font:800 .6rem/1 "Manrope",Arial,sans-serif;letter-spacing:.22em;text-transform:uppercase;
+}
+
+/* Failures state what happened and what to do, right above the composer. */
+.dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-note{
+  flex:0 0 auto;margin:12px 0 0;padding:11px 15px;border-radius:12px;
+  border:1px solid rgba(255,120,120,.22);background:rgba(255,120,120,.06);color:#ffc9c9;
+  font:600 .74rem/1.5 "Manrope",Arial,sans-serif;
+}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-note[hidden]{display:none}
+
+/* Composer — the one solid object on the page, because it is the one you act on. */
+.dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-compose{
+  flex:0 0 auto!important;display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;
+  align-items:center!important;gap:12px!important;margin:16px 0 0!important;padding:14px!important;
+  border:1px solid rgba(255,255,255,.1)!important;border-radius:20px!important;
+  background:linear-gradient(180deg,rgba(16,18,22,.82),rgba(6,7,9,.94))!important;
+  backdrop-filter:blur(20px)!important;box-shadow:0 18px 44px rgba(0,0,0,.3)!important;
+}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-compose input{
+  height:60px!important;padding:0 20px!important;border:1px solid rgba(255,255,255,.08)!important;
+  border-radius:14px!important;background:rgba(255,255,255,.04)!important;color:#f8f8f6!important;
+  font:500 .95rem "Manrope",Arial,sans-serif!important;
+}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-compose input::placeholder{color:rgba(248,248,246,.3)!important}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-compose input:focus,
+.dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-compose input:focus-visible{
+  outline:none!important;border-color:rgba(159,223,255,.42)!important;background:rgba(255,255,255,.055)!important;
+  box-shadow:0 0 0 4px rgba(159,223,255,.09)!important;
+}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-compose button{
+  height:60px!important;min-width:136px!important;padding:0 22px!important;border:0!important;border-radius:14px!important;
+  background:linear-gradient(135deg,#f2d48a,#d9b86c)!important;color:#0a0b0c!important;
+  font:800 .78rem/1 "Manrope",Arial,sans-serif!important;letter-spacing:.14em!important;text-transform:uppercase!important;
+  box-shadow:0 12px 30px rgba(217,184,108,.14)!important;
+}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-compose button:hover{
+  transform:translateY(-1px)!important;filter:brightness(1.04)!important;
+}
+.dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-compose button:focus-visible{
+  outline:2px solid #9fdfff!important;outline-offset:3px!important;
+}
+
+@keyframes noirGlobalArrive{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+
+@media(max-width:960px){
+  .dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-message{max-width:86%!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-message,
+  .dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-live-dot{animation:none!important}
+  .dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-message-main,
+  .dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-compose input,
+  .dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-compose button{transition:none!important}
+  .dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-compose button:hover{transform:none!important}
+}
 
 @keyframes noirRebuildTitle{0%{background-position:0 50%}100%{background-position:240% 50%}}
 @media(max-width:900px){
@@ -39,15 +254,77 @@
   .dashboard-content:has(.noir-wolvex-page) .noir-wolvex-page > .dashboard-kicker,
   .dashboard-content:has(.noir-wolvex-page) .noir-wolvex-page > h1,
   .dashboard-content:has(.noir-wolvex-page) .noir-wolvex-page > .noir-wolvex-lead{padding-inline:18px}
-  .dashboard-content:has(.noir-wolvex-page) .noir-global-head{padding-inline:18px!important;flex-direction:column!important;align-items:flex-start!important}
-  .dashboard-content:has(.noir-wolvex-page) .noir-global-shell{height:720px!important;min-height:720px!important}
-  .dashboard-content:has(.noir-wolvex-page) .noir-global-body{padding:22px 16px!important}
+  /* Match the intro gutter exactly so every left edge still lines up. */
+  .dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat]{padding-inline:18px!important}
+  .dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-head{
+    flex-direction:column!important;align-items:flex-start!important;gap:14px!important;padding-inline:0!important;
+  }
+  .dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-presence{padding-inline:0}
+  .dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-shell{min-height:min(74vh,640px)!important;max-height:min(74vh,640px)!important}
+  .dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-body{padding:14px 0 6px!important}
 }
 @media(max-width:560px){
   .dashboard-content:has(.noir-wolvex-page) .noir-wolvex-page{padding-top:28px!important}
   .dashboard-content:has(.noir-wolvex-page) .noir-wolvex-page > h1{font-size:clamp(2.8rem,15vw,5rem)!important}
-  .dashboard-content:has(.noir-wolvex-page) .noir-global-chat{margin-top:30px!important}
-  .dashboard-content:has(.noir-wolvex-page) .noir-global-shell{height:640px!important;min-height:640px!important;border-radius:20px!important}
-  .dashboard-content:has(.noir-wolvex-page) .noir-global-compose{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:8px!important}
+  .dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat]{margin-top:30px!important}
+  .dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-presence{gap:10px}
+  .dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-shell{min-height:70vh!important;max-height:70vh!important}
+  .dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-message{max-width:94%!important}
+  .dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-message-main{min-width:0!important;padding:13px 15px!important}
+  .dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-compose{grid-template-columns:minmax(0,1fr)!important;gap:10px!important}
+  .dashboard-content:has(.noir-wolvex-page) .noir-global-chat[data-noir-global-chat] .noir-global-compose button{width:100%!important}
 }
 @media(prefers-reduced-motion:reduce){.dashboard-content:has(.noir-wolvex-page) .noir-wolvex-page > h1 em{animation:none!important}}
+
+/* ── Creative enhancement layer: aurora, feature strip, spacing harmony ── */
+/* Animated dark aurora drifting behind the intro content. */
+.noir-wolvex-aurora{
+  position:absolute;inset:-140px -8% auto;height:660px;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(42% 60% at 18% 22%,rgba(159,223,255,.14),transparent 70%),
+    radial-gradient(46% 62% at 84% 10%,rgba(217,184,108,.16),transparent 72%),
+    radial-gradient(52% 72% at 62% 96%,rgba(159,223,255,.08),transparent 74%);
+  filter:blur(34px);opacity:.85;
+  animation:noirAurora 16s ease-in-out infinite alternate;
+}
+@keyframes noirAurora{
+  0%{transform:translate3d(-2%,0,0) scale(1);opacity:.68}
+  50%{transform:translate3d(2%,12px,0) scale(1.06);opacity:1}
+  100%{transform:translate3d(-1%,-8px,0) scale(1.02);opacity:.8}
+}
+
+/* Everything in the intro shares one gutter so edges line up cleanly. */
+.dashboard-content:has(.noir-wolvex-page) .noir-wolvex-features,
+.dashboard-content:has(.noir-wolvex-page) .noir-wolvex-cards{padding-inline:clamp(22px,4vw,72px)!important}
+.dashboard-content:has(.noir-wolvex-page) .noir-wolvex-nav{margin-inline:clamp(22px,4vw,72px)!important}
+
+/* Feature chips — evenly spaced pill row with icons. */
+.dashboard-content:has(.noir-wolvex-page) .noir-wolvex-features{
+  position:relative;z-index:2;display:flex;flex-wrap:wrap;
+  gap:clamp(10px,1vw,14px);margin:22px 0 0!important;
+}
+.noir-wolvex-features .noir-feature{
+  display:inline-flex;align-items:center;gap:9px;
+  padding:9px 16px;border-radius:999px;
+  border:1px solid rgba(255,255,255,.09);
+  background:linear-gradient(135deg,rgba(255,255,255,.05),rgba(159,223,255,.02));
+  color:rgba(248,248,246,.72);
+  font:800 .62rem/1 "Manrope",Arial,sans-serif;letter-spacing:.16em;text-transform:uppercase;
+  transition:transform .25s ease,border-color .25s ease,color .25s ease,box-shadow .25s ease;
+}
+.noir-wolvex-features .noir-feature:hover{
+  transform:translateY(-2px);border-color:rgba(159,223,255,.3);color:#f8f8f6;
+  box-shadow:0 12px 30px rgba(0,0,0,.3),0 0 22px rgba(159,223,255,.1);
+}
+.noir-wolvex-features .noir-feature-icon{color:#f7e6aa;font-size:.9rem;filter:drop-shadow(0 0 8px rgba(217,184,108,.42))}
+
+@media(max-width:900px){
+  .dashboard-content:has(.noir-wolvex-page) .noir-wolvex-features,
+  .dashboard-content:has(.noir-wolvex-page) .noir-wolvex-cards{padding-inline:18px!important}
+  .dashboard-content:has(.noir-wolvex-page) .noir-wolvex-nav{margin-inline:18px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .noir-wolvex-aurora{animation:none}
+  .noir-wolvex-features .noir-feature{transition:none}
+  .noir-wolvex-features .noir-feature:hover{transform:none}
+}

@@ -16,6 +16,22 @@
       ],
       "port": 5199,
       "autoPort": false
+    },
+    {
+      "name": "web-verify",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--workspace",
+        "apps/web",
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "5209",
+        "--strictPort"
+      ],
+      "port": 5209,
+      "autoPort": false
     }
   ]
 }
