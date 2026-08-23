@@ -14,6 +14,7 @@ import'./noir-wolvex-page.css';
 import'./explore-interactions.css';
 import'./home-redesign.css';
 import'./community-shell.css';
+import'./community-art-direction.css';
 
 const nav=[['home','Home','⌂'],['explore','Explore','◈'],['noir','NOIR WOLVEX','✦'],['messages','Messages','✉'],['notifications','Notifications','◌']];
 const fields='id,author_id,content,media_url,media_type,created_at,like_count,comment_count,share_count,profiles!posts_author_id_fkey(username,display_name,avatar_url)';
