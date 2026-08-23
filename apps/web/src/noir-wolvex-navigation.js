@@ -4,6 +4,7 @@ const routes = [
   { key: 'global', index: '01', label: 'GLOBAL CHAT' },
   { key: 'map', index: '02', label: 'MAP' },
   { key: 'community', index: '03', label: 'COMMUNITY' },
+  { key: 'creativity', index: '04', label: 'CREATIVITY' },
 ];
 
 let mountedPage = null;
@@ -19,6 +20,11 @@ function setRoute(page, key) {
   const chat = getChat(page);
   const buttons = navHost?.querySelectorAll('[data-noir-route]') || [];
   buttons.forEach((button) => button.classList.toggle('active', button.dataset.noirRoute === key));
+
+  if (key === 'creativity') {
+    window.location.hash = '#/creativity';
+    return;
+  }
 
   if (key === 'global') {
     if (placeholder) placeholder.remove();
@@ -36,7 +42,6 @@ function setRoute(page, key) {
     page.appendChild(placeholder);
   }
 
-  // COMMUNITY owns the panel outright: three destinations instead of a label.
   if (key === 'community') {
     renderCommunity(placeholder, { onEnterWorld: () => setRoute(page, 'global') });
     return;
