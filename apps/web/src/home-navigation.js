@@ -3,7 +3,6 @@ const HOME_FILTERS = [
   ['images', '02', 'IMAGES', '▧', 'Visual posts'],
   ['videos', '03', 'VIDEOS', '▶', 'Short-form video'],
   ['phrases', '04', 'PHRASES', 'Aa', 'Text & ideas'],
-  ['saved', '05', 'SAVED', '☆', 'Your bookmarks'],
 ];
 
 const FILTER_STORAGE_KEY = 'wolvex:home-active-filter';
@@ -27,7 +26,7 @@ function getCardCount(page) { return page?.querySelectorAll('.feed-list article.
 function classify(card) { if (card.querySelector('video.post-media, video')) return 'videos'; if (card.querySelector('img.post-media')) return 'images'; return 'phrases'; }
 function setActiveButton(filter) { nav?.querySelectorAll('[data-home-filter]').forEach((button) => { const active = button.dataset.homeFilter === filter; button.classList.toggle('active', active); button.setAttribute('aria-selected', String(active)); }); }
 function removeAllHomeNavigations() { document.querySelectorAll('.home-page-nav').forEach((element) => element.remove()); nav = null; }
-function applyVisibleFilter(page, filter) { const feed = page?.querySelector('.feed-list'); if (!feed || applying) return; applying = true; page.dataset.homeFilter = filter; const cards = [...feed.querySelectorAll('article.post-card')]; if (filter !== 'saved') cards.forEach((card) => { const type = classify(card); card.dataset.homeCardType = type; card.hidden = filter !== 'all' && type !== filter; }); setActiveButton(filter); applying = false; }
+function applyVisibleFilter(page, filter) { const feed = page?.querySelector('.feed-list'); if (!feed || applying) return; applying = true; page.dataset.homeFilter = filter; const cards = [...feed.querySelectorAll('article.post-card')]; cards.forEach((card) => { const type = classify(card); card.dataset.homeCardType = type; card.hidden = filter !== 'all' && type !== filter; }); setActiveButton(filter); applying = false; }
 function dispatchFilter(page, filter) { window.dispatchEvent(new CustomEvent('wolvex:home-filter', { detail: { page, filter } })); }
 function applyFilter(page, filter, { persist = true } = {}) { const nextFilter = VALID_FILTERS.has(filter) ? filter : 'all'; selectedFilter = nextFilter; if (persist) storeFilter(nextFilter); applyVisibleFilter(page, nextFilter); dispatchFilter(page, nextFilter); requestAnimationFrame(() => applyVisibleFilter(page, nextFilter)); }
 function mount(page) {
@@ -46,8 +45,3 @@ window.addEventListener('wolvex:home-filter', (event) => { const page = event.de
 function restoreAndSync() { selectedFilter = readStoredFilter(); queueSync(); }
 function boot() { if (!initializedFromStorage) { selectedFilter = readStoredFilter(); initializedFromStorage = true; } queueSync(); setTimeout(queueSync, 50); setTimeout(queueSync, 250); setTimeout(queueSync, 750); setTimeout(queueSync, 1500); const root = document.getElementById('root'); if (root && !rootObserver) { rootObserver = new MutationObserver(maybeQueueFromMutations); rootObserver.observe(root, { childList: true, subtree: true }); } }
 document.addEventListener('DOMContentLoaded', boot, { once: true }); window.addEventListener('load', restoreAndSync, { once: true }); window.addEventListener('pageshow', restoreAndSync); window.addEventListener('hashchange', restoreAndSync); window.addEventListener('popstate', restoreAndSync); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') restoreAndSync(); });
-
-(function loadWolvexStories(){
-  if (document.querySelector('script[data-wolvex-stories]')) return;
-  const script = document.createElement('script'); script.type='module'; script.src='/src/home-stories.js'; script.dataset.wolvexStories='1'; document.head.appendChild(script);
-})();
