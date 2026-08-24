@@ -1,12 +1,12 @@
 import './noir-home-email-launcher.css';
 import './noir-professional-profile-home-fix.js';
 import './noir-creativity-back-button.js';
+import './noir-professional-extensions.js';
 
 let mounted = null;
 let observer = null;
 let retryTimer = null;
 
-// Canonical Home route: #/home. The root hash is redirected here so the app has one Home URL.
 const HOME_ROUTE = '#/home';
 
 function canonicalizeHome() {
