@@ -1,0 +1,30 @@
+import { supabase } from './lib/supabase';
+
+const ROUTE='#/profile/';
+let page=null;
+const esc=(v='')=>String(v).replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[c]));
+function active(){return location.hash.startsWith(ROUTE);}
+function username(){return decodeURIComponent(location.hash.slice(ROUTE.length)).replace(/^@/,'').trim();}
+function load(){let s=document.getElementById('wolvex-public-profile-style');if(s)return;s=document.createElement('link');s.id='wolvex-public-profile-style';s.rel='stylesheet';s.href='/src/profile-page.css';document.head.appendChild(s);}
+async function run(){
+  if(!active()) return;
+  const target=username(); if(!target)return;
+  const {data:{session}}=await supabase.auth.getSession(); if(!session?.user)return;
+  const {data:profile,error:profileError}=await supabase.from('profiles').select('id,username,display_name,avatar_url,bio').ilike('username',target).limit(1).maybeSingle();
+  if(profileError) return show('PROFILE ERROR',profileError.message);
+  if(!profile) return show('USER NOT FOUND','This profile does not exist or is unavailable.');
+  const id=profile.id;
+  const {data:posts,error:postsError}=await supabase.from('posts').select('id,content,media_url,media_type,created_at').eq('author_id',id).order('created_at',{ascending:false}).limit(50);
+  if(postsError) return show('PROFILE ERROR',postsError.message);
+  const count=async(col,val)=>{try{const r=await supabase.from('follows').select('id',{count:'exact',head:true}).eq(col,val);return r.count||0;}catch{return 0;}};
+  const [followers,following]=await Promise.all([count('following_id',id),count('follower_id',id)]);
+  load(); page?.remove(); document.documentElement.style.overflow='hidden'; page=document.createElement('main'); page.id='wolvex-profile-page';
+  const avatar=profile.avatar_url?`<img src="${esc(profile.avatar_url)}" alt="">`:esc((profile.display_name||profile.username||'W').slice(0,1).toUpperCase());
+  page.innerHTML=`<div class="wxp-shell"><div class="wxp-top"><div class="wxp-brand">WOLVEX / PROFILE</div><button class="wxp-back" type="button">← BACK</button></div><section class="wxp-hero"><div class="wxp-cover"></div><div class="wxp-profile-row"><div class="wxp-avatar">${avatar}</div><div class="wxp-identity"><div class="wxp-name">${esc(profile.display_name||profile.username||'WOLVEX')}</div><div class="wxp-handle">@${esc(profile.username||'member')}</div><div class="wxp-bio">${esc(profile.bio||'Building creative worlds through code, design, motion and ideas.')}</div></div><div class="wxp-actions"><button class="wxp-action" id="wxp-share" type="button">SHARE</button></div></div><div class="wxp-stats"><div class="wxp-stat"><strong>${posts?.length||0}</strong><span>POSTS</span></div><div class="wxp-stat"><strong>${followers}</strong><span>FOLLOWERS</span></div><div class="wxp-stat"><strong>${following}</strong><span>FOLLOWING</span></div></div></section><nav class="wxp-tabs"><button class="wxp-tab active" data-filter="all">ALL</button><button class="wxp-tab" data-filter="visuals">VISUALS</button><button class="wxp-tab" data-filter="motion">MOTION</button><button class="wxp-tab" data-filter="post">POST</button></nav><section class="wxp-grid"></section></div>`;
+  document.body.appendChild(page); page.querySelector('.wxp-back').onclick=()=>location.hash='#/home';
+  page.querySelector('#wxp-share').onclick=async()=>{try{await navigator.clipboard?.writeText(location.href);const b=page.querySelector('#wxp-share');b.textContent='COPIED';setTimeout(()=>{if(b)b.textContent='SHARE';},1200);}catch{}};
+  const render=filter=>{let list=posts||[];if(filter==='visuals')list=list.filter(p=>p.media_url&&p.media_type!=='video');if(filter==='motion')list=list.filter(p=>p.media_url&&p.media_type==='video');if(filter==='post')list=list.filter(p=>!p.media_url);page.querySelectorAll('.wxp-tab').forEach(b=>b.classList.toggle('active',b.dataset.filter===filter));page.querySelector('.wxp-grid').innerHTML=list.length?list.map((p,i)=>p.media_url&&p.media_type==='video'?`<article class="wxp-post wxp-post-video"><video src="${esc(p.media_url)}" muted loop playsinline preload="metadata"></video><div class="wxp-post-meta"><strong>MOTION / ${String(i+1).padStart(2,'0')}</strong><span>${esc(p.content?.slice(0,24)||'WOLVEX')}</span></div></article>`:p.media_url?`<article class="wxp-post wxp-post-image"><img src="${esc(p.media_url)}" alt="" loading="lazy"><div class="wxp-post-meta"><strong>VISUAL / ${String(i+1).padStart(2,'0')}</strong><span>${esc(p.content?.slice(0,24)||'WOLVEX')}</span></div></article>`:`<article class="wxp-post wxp-post-text"><div class="wxp-post-quote"><span class="wxp-post-quote-mark">“</span><p>${esc(p.content||'WOLVEX')}</p><span class="wxp-post-quote-mark wxp-post-quote-mark-end">”</span></div><div class="wxp-post-meta"><strong>POST / ${String(i+1).padStart(2,'0')}</strong><span>TEXT / PHRASE</span></div></article>`).join(''):`<div class="wxp-empty">No content yet.</div>`;};
+  page.querySelectorAll('.wxp-tab').forEach(b=>b.onclick=()=>render(b.dataset.filter)); render('all');
+}
+function show(title,msg){load();page?.remove();page=document.createElement('main');page.id='wolvex-profile-page';page.innerHTML=`<div class="wxp-shell"><div class="wxp-top"><div class="wxp-brand">WOLVEX / PROFILE</div><button class="wxp-back" type="button">← BACK</button></div><section class="wxp-hero"><div class="wxp-profile-row"><div class="wxp-identity"><div class="wxp-name">${esc(title)}</div><div class="wxp-bio">${esc(msg)}</div></div></div></section></div>`;document.body.appendChild(page);page.querySelector('.wxp-back').onclick=()=>location.hash='#/home';}
+window.addEventListener('hashchange',()=>void run());window.addEventListener('pageshow',()=>void run());document.addEventListener('DOMContentLoaded',()=>void run(),{once:true});void run();
