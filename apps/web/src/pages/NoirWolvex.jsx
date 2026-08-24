@@ -168,6 +168,10 @@ export default function NoirWolvex() {
         ))}
       </div>
 
+      {/* Keeps the existing live Global Chat module mount point. */}
+      <div className="noir-wolvex-grid" aria-hidden="true" />
+
+      {/* Existing feature sections intentionally stay AFTER Global Chat. */}
       <div className="noir-wolvex-feature-sections">
         {features.map((feature) => {
           const section = sectionContent[feature.target];
@@ -194,9 +198,6 @@ export default function NoirWolvex() {
           );
         })}
       </div>
-
-      {/* Keeps the existing live Global Chat module mount point. */}
-      <div className="noir-wolvex-grid" aria-hidden="true" />
     </section>
   );
 }
