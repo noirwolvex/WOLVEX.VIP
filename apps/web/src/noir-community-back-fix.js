@@ -9,7 +9,7 @@ function bind() {
   button.addEventListener('click', (event) => {
     event.preventDefault();
     event.stopImmediatePropagation();
-    window.location.hash = '#/';
+    window.location.hash = '#/home';
   }, true);
 }
 
