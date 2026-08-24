@@ -24,15 +24,16 @@ function mount() {
 
   mounted?.remove();
   const launcher = document.createElement('aside');
-  launcher.className = 'noir-home-email-launcher';
-  launcher.setAttribute('aria-label', 'WOLVEX Mail shortcut');
+  launcher.className = 'noir-home-shortcuts';
+  launcher.setAttribute('aria-label', 'WOLVEX quick shortcuts');
   launcher.innerHTML = `
-    <span class="nhel-orbit nhel-orbit-gold" aria-hidden="true"></span>
-    <span class="nhel-orbit nhel-orbit-blue" aria-hidden="true"></span>
     <span class="nhel-line nhel-line-one" aria-hidden="true"></span>
     <span class="nhel-line nhel-line-two" aria-hidden="true"></span>
-    <button class="nhel-card" type="button" aria-label="Open WOLVEX Mail">
+
+    <button class="nhel-card nhel-mail-card" type="button" aria-label="Open WOLVEX Mail">
       <span class="nhel-card-glow" aria-hidden="true"></span>
+      <span class="nhel-orbit nhel-orbit-gold" aria-hidden="true"></span>
+      <span class="nhel-orbit nhel-orbit-blue" aria-hidden="true"></span>
       <span class="nhel-mini-label">WOLVEX / PRIVATE</span>
       <span class="nhel-mail-orb" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
@@ -44,13 +45,35 @@ function mount() {
       <span class="nhel-subtitle">OPEN PRIVATE CHANNEL</span>
       <span class="nhel-arrow" aria-hidden="true">↗</span>
     </button>
+
+    <button class="nhel-card nhel-community-card" type="button" aria-label="Open WOLVEX Community Hub">
+      <span class="nhel-card-glow" aria-hidden="true"></span>
+      <span class="nhel-orbit nhel-orbit-gold" aria-hidden="true"></span>
+      <span class="nhel-orbit nhel-orbit-blue" aria-hidden="true"></span>
+      <span class="nhel-mini-label">WOLVEX / SPACES</span>
+      <span class="nhel-community-orb" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="8.5" cy="9" r="3"/>
+          <circle cx="16.5" cy="10" r="2.5"/>
+          <path d="M3.5 19a5 5 0 0 1 10 0"/>
+          <path d="M13.5 15.5c.8-.5 1.6-.7 2.5-.7 2.5 0 4.5 1.8 4.5 4.2"/>
+        </svg>
+      </span>
+      <span class="nhel-title">COMMUNITY</span>
+      <span class="nhel-subtitle">ENTER YOUR SPACE</span>
+      <span class="nhel-arrow" aria-hidden="true">↗</span>
+    </button>
   `;
 
-  launcher.querySelector('button')?.addEventListener('click', () => {
+  launcher.querySelector('.nhel-mail-card')?.addEventListener('click', () => {
     window.location.hash = '#/email';
   });
 
-  // Keep the launcher outside the Home page DOM so Home re-renders cannot remove it.
+  launcher.querySelector('.nhel-community-card')?.addEventListener('click', () => {
+    window.location.hash = '#/community-hub';
+  });
+
+  // Keep shortcuts outside the Home DOM so Home re-renders cannot remove them.
   document.body.appendChild(launcher);
   mounted = launcher;
 }
