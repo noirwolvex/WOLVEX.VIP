@@ -4,6 +4,7 @@ const ROUTE = '#/community-hub';
 let mounted = null;
 
 const codingIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8.5 7-5 5 5 5"/><path d="m15.5 7 5 5-5 5"/><path d="m13.5 4-3 16"/></svg>`;
+const creativityIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z"/><path d="m18.2 14.5.8 2.3 2.3.8-2.3.8-.8 2.3-.8-2.3-2.3-.8 2.3-.8.8-2.3Z"/></svg>`;
 
 function active(){return location.hash===ROUTE || location.hash.startsWith(`${ROUTE}/`);}
 
@@ -32,11 +33,19 @@ function render(){
         <p>Build websites with HTML, CSS and JavaScript inside WOLVEX CODE.</p>
         <span class="nch-action"><span>OPEN CODING</span><span>→</span></span>
       </button>
+      <button type="button" class="nch-card nch-card-creativity" data-destination="creativity">
+        <span class="nch-index">02</span>
+        <span class="nch-icon nch-icon-creativity">${creativityIcon}</span>
+        <h2>CREATIVITY</h2>
+        <p>Explore the creative side of WOLVEX through ideas, visual experiments and expressive digital work.</p>
+        <span class="nch-action"><span>OPEN CREATIVITY</span><span>→</span></span>
+      </button>
     </section>
     <div class="nch-back"><button type="button" data-back>← BACK TO NOIR WOLVEX</button></div>
   </div>`;
   document.body.appendChild(mounted);
   mounted.querySelector('[data-destination="coding"]')?.addEventListener('click',()=>{location.hash='#/code';});
+  mounted.querySelector('[data-destination="creativity"]')?.addEventListener('click',()=>{location.hash='#/creativity';});
   mounted.querySelector('[data-back]')?.addEventListener('click',()=>{history.back();});
 }
 
