@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "latest",
+    "fabric": "7.4.0",
     "react": "latest",
     "react-dom": "latest"
   },
