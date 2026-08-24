@@ -56,8 +56,7 @@ function isNavigationInteraction(target) {
     target.closest('.dashboard-nav button') ||
     target.closest('.dashboard-actions .icon-button') ||
     target.closest('a[href^="#/"]') ||
-    target.closest('.nhel-card') ||
-    target.closest('.noir-nav-card')
+    target.closest('.nhel-card')
   );
 }
 
