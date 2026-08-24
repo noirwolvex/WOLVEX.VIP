@@ -3,7 +3,7 @@ import './home-identity-flip-card.css';
 
 export default function HomeIdentityFlipCard(){
   return (
-    <div className="home-identity-flip-card" aria-label="WOLVEX identity card">
+    <div className="home-identity-flip-card animate__animated animate__fadeInRight" style={{ animationDelay: '120ms', animationFillMode: 'both' }} aria-label="WOLVEX identity card">
       <div className="home-identity-flip-inner">
         <article className="home-identity-face home-identity-front">
           <div className="home-identity-noise" />
