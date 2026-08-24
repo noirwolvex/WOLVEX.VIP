@@ -37,8 +37,7 @@ function loadExt() {
   } catch { return clone(DEFAULT); }
 }
 function saveExt(v) { localStorage.setItem(EXT, JSON.stringify(v)); }
-function loadCore() { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { return {}; } }
-function words(name, fallback='') { return String(name || '').split(',').map(x => x.trim()).filter(Boolean); }
+function words(name) { return String(name || '').split(',').map(x => x.trim()).filter(Boolean); }
 
 function renderPanel(data) {
   const host = document.createElement('section');
@@ -106,7 +105,10 @@ function mount() {
   const root = document.querySelector('#wolvex-professional-profile-fallback');
   if (!root) { window.setTimeout(mount, 120); return; }
   const current = root.querySelector('#wolvex-professional-extensions');
-  if (current) current.remove();
+  if (current) {
+    mountedFor = root;
+    return;
+  }
   root.appendChild(renderPanel(loadExt()));
   mountedFor = root;
 }
@@ -115,7 +117,11 @@ function sync() {
   if (!active()) { document.getElementById('wolvex-professional-extensions')?.remove(); return; }
   mount();
   if (!observer) {
-    observer = new MutationObserver(() => { if (active()) requestAnimationFrame(mount); });
+    observer = new MutationObserver(() => {
+      if (!active()) return;
+      const root = document.querySelector('#wolvex-professional-profile-fallback');
+      if (root && !root.querySelector('#wolvex-professional-extensions')) requestAnimationFrame(mount);
+    });
     observer.observe(document.body, { childList: true, subtree: true });
   }
 }
