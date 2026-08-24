@@ -1,8 +1,8 @@
 const HOME_FILTERS = [
   ['all', '01', 'ALL', '◈', 'Everything'],
-  ['images', '02', 'IMAGES', '▧', 'Visual posts'],
-  ['videos', '03', 'VIDEOS', '▶', 'Short-form video'],
-  ['phrases', '04', 'PHRASES', 'Aa', 'Text & ideas'],
+  ['images', '02', 'VISUALS', '▧', 'Visual posts'],
+  ['videos', '03', 'MOTION', '▶', 'Short-form video'],
+  ['phrases', '04', 'POST', 'Aa', 'Text & ideas'],
 ];
 const LONG_VIDEO_ITEM = ['long-video', '05', 'LONG VIDEO', '▣', 'Long-form video'];
 const FILTER_STORAGE_KEY = 'wolvex:home-active-filter';
