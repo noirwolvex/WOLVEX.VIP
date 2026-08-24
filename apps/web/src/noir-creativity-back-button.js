@@ -1,17 +1,16 @@
 import './noir-creativity-back-button.css';
 
 const ROUTE = '#/creativity';
-let mounted = null;
+const ID = 'wolvex-creativity-back-persistent';
 let observer = null;
-let retry = null;
+let retryTimer = null;
 
 function active() {
   return location.hash === ROUTE || location.hash.startsWith(`${ROUTE}/`);
 }
 
 function remove() {
-  mounted?.remove();
-  mounted = null;
+  document.getElementById(ID)?.remove();
 }
 
 function mount() {
@@ -19,9 +18,11 @@ function mount() {
     remove();
     return;
   }
-  if (mounted?.isConnected) return;
+
+  if (document.getElementById(ID)?.isConnected) return;
 
   const wrap = document.createElement('div');
+  wrap.id = ID;
   wrap.className = 'wolvex-creativity-back-wrap';
   wrap.setAttribute('aria-label', 'Creativity navigation');
   wrap.innerHTML = `
@@ -36,29 +37,39 @@ function mount() {
       <span class="wcb-arrow" aria-hidden="true">↗</span>
     </button>
   `;
-  wrap.querySelector('button')?.addEventListener('click', () => {
+
+  wrap.querySelector('button')?.addEventListener('click', (event) => {
+    event.preventDefault();
     window.location.hash = '#/home';
   });
-  document.body.appendChild(wrap);
-  mounted = wrap;
+
+  document.documentElement.appendChild(wrap);
+}
+
+function schedule() {
+  window.clearTimeout(retryTimer);
+  retryTimer = window.setTimeout(mount, 80);
 }
 
 function sync() {
-  window.clearTimeout(retry);
   if (!active()) {
     remove();
     return;
   }
-  retry = window.setTimeout(mount, 60);
+
+  mount();
+  schedule();
+
   if (!observer) {
     observer = new MutationObserver(() => {
       if (active()) requestAnimationFrame(mount);
     });
-    observer.observe(document.body, { childList: true, subtree: true });
+    observer.observe(document.documentElement, { childList: true, subtree: true });
   }
 }
 
 window.addEventListener('hashchange', sync);
 window.addEventListener('pageshow', sync);
+window.addEventListener('load', sync);
 document.addEventListener('DOMContentLoaded', sync, { once: true });
 sync();
