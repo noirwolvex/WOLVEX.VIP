@@ -71,7 +71,7 @@ function mount(force = false) {
     <span class="nhel-line nhel-line-one" aria-hidden="true"></span>
     <span class="nhel-line nhel-line-two" aria-hidden="true"></span>
 
-    <button class="nhel-card nhel-mail-card" type="button" aria-label="Open WOLVEX Mail">
+    <button class="nhel-card nhel-mail-card animate__animated animate__fadeIn" style="--nhel-delay:80ms" type="button" aria-label="Open WOLVEX Mail">
       <span class="nhel-card-glow" aria-hidden="true"></span>
       <span class="nhel-orbit nhel-orbit-gold" aria-hidden="true"></span>
       <span class="nhel-orbit nhel-orbit-blue" aria-hidden="true"></span>
@@ -87,7 +87,7 @@ function mount(force = false) {
       <span class="nhel-arrow" aria-hidden="true">↗</span>
     </button>
 
-    <button class="nhel-card nhel-professional-card" type="button" aria-label="Open WOLVEX Professional Identity">
+    <button class="nhel-card nhel-professional-card animate__animated animate__fadeIn" style="--nhel-delay:180ms" type="button" aria-label="Open WOLVEX Professional Identity">
       <span class="nhel-card-glow" aria-hidden="true"></span>
       <span class="nhel-orbit nhel-orbit-gold" aria-hidden="true"></span>
       <span class="nhel-orbit nhel-orbit-blue" aria-hidden="true"></span>
@@ -104,7 +104,7 @@ function mount(force = false) {
       <span class="nhel-arrow" aria-hidden="true">↗</span>
     </button>
 
-    <button class="nhel-card nhel-community-card" type="button" aria-label="Open WOLVEX Community Hub">
+    <button class="nhel-card nhel-community-card animate__animated animate__fadeIn" style="--nhel-delay:280ms" type="button" aria-label="Open WOLVEX Community Hub">
       <span class="nhel-card-glow" aria-hidden="true"></span>
       <span class="nhel-orbit nhel-orbit-gold" aria-hidden="true"></span>
       <span class="nhel-orbit nhel-orbit-blue" aria-hidden="true"></span>
@@ -122,7 +122,7 @@ function mount(force = false) {
       <span class="nhel-arrow" aria-hidden="true">↗</span>
     </button>
 
-    <button class="nhel-card nhel-creativity-card" type="button" aria-label="Open WOLVEX Creativity">
+    <button class="nhel-card nhel-creativity-card animate__animated animate__fadeIn" style="--nhel-delay:380ms" type="button" aria-label="Open WOLVEX Creativity">
       <span class="nhel-card-glow" aria-hidden="true"></span>
       <span class="nhel-orbit nhel-orbit-gold" aria-hidden="true"></span>
       <span class="nhel-orbit nhel-orbit-blue" aria-hidden="true"></span>
