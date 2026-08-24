@@ -1,10 +1,10 @@
 import './noir-professional-extensions.css';
 
 const ROUTE = '#/professional-profile';
-const KEY = 'wolvex-professional-identity-v2';
 const EXT = 'wolvex-professional-identity-extensions';
 let observer = null;
 let mountedFor = null;
+let mountTimer = null;
 
 const DEFAULT = {
   personality: '',
@@ -33,11 +33,28 @@ const chips = a => (Array.isArray(a) ? a : []).filter(Boolean).map(v => `<span c
 function loadExt() {
   try {
     const raw = JSON.parse(localStorage.getItem(EXT) || '{}');
-    return { ...clone(DEFAULT), ...raw, strengths: Array.isArray(raw.strengths) ? raw.strengths : clone(DEFAULT.strengths), softSkills: Array.isArray(raw.softSkills) ? raw.softSkills : clone(DEFAULT.softSkills), hobbies: Array.isArray(raw.hobbies) ? raw.hobbies : [], interests: Array.isArray(raw.interests) ? raw.interests : clone(DEFAULT.interests), values: Array.isArray(raw.values) ? raw.values : clone(DEFAULT.values), preferredRoles: Array.isArray(raw.preferredRoles) ? raw.preferredRoles : clone(DEFAULT.preferredRoles) };
-  } catch { return clone(DEFAULT); }
+    return {
+      ...clone(DEFAULT),
+      ...raw,
+      strengths: Array.isArray(raw.strengths) ? raw.strengths : clone(DEFAULT.strengths),
+      softSkills: Array.isArray(raw.softSkills) ? raw.softSkills : clone(DEFAULT.softSkills),
+      hobbies: Array.isArray(raw.hobbies) ? raw.hobbies : [],
+      interests: Array.isArray(raw.interests) ? raw.interests : clone(DEFAULT.interests),
+      values: Array.isArray(raw.values) ? raw.values : clone(DEFAULT.values),
+      preferredRoles: Array.isArray(raw.preferredRoles) ? raw.preferredRoles : clone(DEFAULT.preferredRoles),
+    };
+  } catch {
+    return clone(DEFAULT);
+  }
 }
-function saveExt(v) { localStorage.setItem(EXT, JSON.stringify(v)); }
-function words(name) { return String(name || '').split(',').map(x => x.trim()).filter(Boolean); }
+
+function saveExt(v) {
+  localStorage.setItem(EXT, JSON.stringify(v));
+}
+
+function words(value) {
+  return String(value || '').split(',').map(x => x.trim()).filter(Boolean);
+}
 
 function renderPanel(data) {
   const host = document.createElement('section');
@@ -92,21 +109,45 @@ function openEditor(data) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const next = {
-      personality: String(f.get('personality')||'').trim(), workStyle: String(f.get('workStyle')||'').trim(), environment: String(f.get('environment')||'').trim(), communicationStyle: String(f.get('communicationStyle')||'').trim(), availabilityNote: String(f.get('availabilityNote')||'').trim(),
-      strengths: words(f.get('strengths')), softSkills: words(f.get('softSkills')), values: words(f.get('values')), preferredRoles: words(f.get('preferredRoles')), hobbies: words(f.get('hobbies')), interests: words(f.get('interests')),
-      favoriteColor: String(f.get('favoriteColor')||'').trim(), favoriteGenre: String(f.get('favoriteGenre')||'').trim(), favoriteTool: String(f.get('favoriteTool')||'').trim(), favoritePlatform: String(f.get('favoritePlatform')||'').trim(), goals: String(f.get('goals')||'').trim()
+      personality: String(f.get('personality') || '').trim(),
+      workStyle: String(f.get('workStyle') || '').trim(),
+      environment: String(f.get('environment') || '').trim(),
+      communicationStyle: String(f.get('communicationStyle') || '').trim(),
+      availabilityNote: String(f.get('availabilityNote') || '').trim(),
+      strengths: words(f.get('strengths')),
+      softSkills: words(f.get('softSkills')),
+      values: words(f.get('values')),
+      preferredRoles: words(f.get('preferredRoles')),
+      hobbies: words(f.get('hobbies')),
+      interests: words(f.get('interests')),
+      favoriteColor: String(f.get('favoriteColor') || '').trim(),
+      favoriteGenre: String(f.get('favoriteGenre') || '').trim(),
+      favoriteTool: String(f.get('favoriteTool') || '').trim(),
+      favoritePlatform: String(f.get('favoritePlatform') || '').trim(),
+      goals: String(f.get('goals') || '').trim()
     };
-    saveExt(next); close(); mount();
+    saveExt(next);
+    close();
+    mount();
   };
+}
+
+function getHost() {
+  return document.querySelector('#wolvex-professional-profile-fallback')
+    || document.querySelector('#wolvex-pro-emergency');
 }
 
 function mount() {
   if (!active()) return;
-  const root = document.querySelector('#wolvex-professional-profile-fallback');
-  if (!root) { window.setTimeout(mount, 120); return; }
+  const root = getHost();
+  if (!root) {
+    window.clearTimeout(mountTimer);
+    mountTimer = window.setTimeout(mount, 160);
+    return;
+  }
   const current = root.querySelector('#wolvex-professional-extensions');
   if (current) {
-    mountedFor = root;
+    if (mountedFor !== root) mountedFor = root;
     return;
   }
   root.appendChild(renderPanel(loadExt()));
@@ -114,12 +155,16 @@ function mount() {
 }
 
 function sync() {
-  if (!active()) { document.getElementById('wolvex-professional-extensions')?.remove(); return; }
+  if (!active()) {
+    document.getElementById('wolvex-professional-extensions')?.remove();
+    mountedFor = null;
+    return;
+  }
   mount();
   if (!observer) {
     observer = new MutationObserver(() => {
       if (!active()) return;
-      const root = document.querySelector('#wolvex-professional-profile-fallback');
+      const root = getHost();
       if (root && !root.querySelector('#wolvex-professional-extensions')) requestAnimationFrame(mount);
     });
     observer.observe(document.body, { childList: true, subtree: true });
