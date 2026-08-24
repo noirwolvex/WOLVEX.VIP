@@ -10,7 +10,7 @@ const CARDS = [
   { image: 'https://i.pravatar.cc/160?img=25', name: 'NOVA', subtitle: 'Digital Artist & Explorer' },
 ];
 
-function CommunityCard({ card }) {
+function CommunityCard({ card, index }) {
   const cardRef = useRef(null);
 
   useEffect(() => {
@@ -83,7 +83,7 @@ function CommunityCard({ card }) {
     };
   }, []);
 
-  return <article ref={cardRef} className="home-community-card">
+  return <article ref={cardRef} className="home-community-card animate__animated animate__fadeInUp" style={{ animationDelay: `${220 + index * 90}ms`, animationFillMode: 'both' }}>
     <div className="home-community-card-noise" />
     <div className="home-community-gold-glow" />
     <div className="home-community-gold-blob" />
@@ -113,7 +113,7 @@ export default function HomeCommunityCards() {
     <button type="button" className="home-community-scroll-arrow home-community-scroll-arrow-left" aria-label="Scroll communities left" onClick={() => scroll(-1)}>←</button>
     <div ref={scrollerRef} className="home-community-cards-viewport">
       <div className="home-community-cards-track">
-        {CARDS.map((card) => <CommunityCard key={card.name} card={card} />)}
+        {CARDS.map((card, index) => <CommunityCard key={card.name} card={card} index={index} />)}
       </div>
     </div>
     <button type="button" className="home-community-scroll-arrow home-community-scroll-arrow-right" aria-label="Scroll communities right" onClick={() => scroll(1)}>→</button>
