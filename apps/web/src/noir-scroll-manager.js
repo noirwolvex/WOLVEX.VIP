@@ -1,45 +1,70 @@
 const ROUTE_PREFIX = '#/';
 let lastRoute = null;
 let resetTimer = null;
+let mutationTimer = null;
+let observer = null;
 
 function currentRoute() {
   const hash = window.location.hash || '#/';
   return hash.startsWith(ROUTE_PREFIX) ? hash.split('?')[0] : '#/';
 }
 
+function resetElementScroll(element) {
+  if (!(element instanceof HTMLElement)) return;
+  if (element === document.body || element === document.documentElement) return;
+  if (element.scrollTop <= 0) return;
+  const overflowY = getComputedStyle(element).overflowY;
+  const isScrollable = element.scrollHeight > element.clientHeight || overflowY === 'auto' || overflowY === 'scroll';
+  if (isScrollable) element.scrollTop = 0;
+}
+
 function resetScrollPosition() {
-  window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  window.scrollTo(0, 0);
   document.documentElement.scrollTop = 0;
   document.body.scrollTop = 0;
 
   const roots = document.querySelectorAll('main, [data-scroll-container], .route-scroll-container');
-  roots.forEach((element) => {
-    if (element instanceof HTMLElement && element.scrollTop > 0) element.scrollTop = 0;
-  });
+  roots.forEach(resetElementScroll);
 
-  const elements = document.querySelectorAll('*');
-  for (const element of elements) {
-    if (!(element instanceof HTMLElement) || element === document.body || element === document.documentElement) continue;
-    if (element.scrollHeight <= element.clientHeight || element.scrollTop <= 0) continue;
-    const overflowY = getComputedStyle(element).overflowY;
-    if (overflowY === 'auto' || overflowY === 'scroll') element.scrollTop = 0;
-  }
+  document.querySelectorAll('*').forEach(resetElementScroll);
 }
 
-function scheduleReset() {
-  const route = currentRoute();
-  if (route === lastRoute) return;
-  lastRoute = route;
+function forceResetAfterRender() {
   clearTimeout(resetTimer);
-  resetTimer = setTimeout(() => {
+  resetScrollPosition();
+  requestAnimationFrame(() => {
     resetScrollPosition();
     requestAnimationFrame(() => resetScrollPosition());
-    setTimeout(resetScrollPosition, 80);
-  }, 0);
+  });
+  setTimeout(resetScrollPosition, 50);
+  setTimeout(resetScrollPosition, 150);
+  setTimeout(resetScrollPosition, 350);
 }
 
-window.addEventListener('hashchange', scheduleReset, { passive: true });
-window.addEventListener('popstate', scheduleReset, { passive: true });
-document.addEventListener('DOMContentLoaded', scheduleReset, { once: true });
-window.addEventListener('pageshow', scheduleReset, { passive: true });
-scheduleReset();
+function scheduleReset(force = false) {
+  const route = currentRoute();
+  if (!force && route === lastRoute) return;
+  lastRoute = route;
+  clearTimeout(resetTimer);
+  resetTimer = setTimeout(forceResetAfterRender, 0);
+}
+
+window.addEventListener('hashchange', () => scheduleReset(true), { passive: true });
+window.addEventListener('popstate', () => scheduleReset(true), { passive: true });
+document.addEventListener('DOMContentLoaded', () => scheduleReset(true), { once: true });
+window.addEventListener('pageshow', () => scheduleReset(true), { passive: true });
+
+observer = new MutationObserver(() => {
+  const route = currentRoute();
+  if (route !== lastRoute) {
+    scheduleReset(true);
+    return;
+  }
+  clearTimeout(mutationTimer);
+  mutationTimer = setTimeout(() => {
+    if (location.hash === route) resetScrollPosition();
+  }, 0);
+});
+
+observer.observe(document.body, { childList: true, subtree: true });
+scheduleReset(true);
