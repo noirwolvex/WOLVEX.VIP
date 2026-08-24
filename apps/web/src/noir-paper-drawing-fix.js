@@ -4,32 +4,44 @@ function isDrawingRoute() {
   return location.hash === ROUTE || location.hash.startsWith(`${ROUTE}/`);
 }
 
-function applyPaperPointerFix() {
+function setPaperInput(enabled) {
+  const root = document.querySelector('#noir-drawing');
+  if (!root) return;
+  root.classList.toggle('paper-mode-active', enabled);
+  root.dataset.paperInput = enabled ? 'on' : 'off';
+}
+
+function syncCanvasInput() {
   if (!isDrawingRoute()) return;
 
   const root = document.querySelector('#noir-drawing');
   const canvas = root?.querySelector('.paper-canvas');
   if (!root || !canvas) return;
 
-  const activePaperTool = root.querySelector('.paper-btn.active[data-paper-tool]')?.dataset.paperTool || '';
-  const activeFabricTool = root.querySelector('.draw-tool.active[data-tool]')?.dataset.tool || 'select';
-  const paperOwnsInput = Boolean(activePaperTool) && !activeFabricTool;
-
-  // Fabric is the default canvas/input layer. Paper.js only captures the
-  // pointer after the user explicitly selects one of the Paper tools.
-  const paperInputEnabled = activePaperTool && root.querySelector('.paper-mode-active');
-  const shouldCapture = Boolean(paperInputEnabled) || Boolean(activePaperTool && activeFabricTool === 'select' && root.dataset.paperInput === 'on');
-
-  canvas.style.pointerEvents = shouldCapture ? 'auto' : 'none';
-  canvas.style.touchAction = shouldCapture ? 'none' : 'auto';
+  const enabled = root.classList.contains('paper-mode-active');
+  canvas.style.pointerEvents = enabled ? 'auto' : 'none';
+  canvas.style.touchAction = enabled ? 'none' : 'auto';
   canvas.style.zIndex = '8';
-  canvas.style.cursor = shouldCapture ? 'crosshair' : 'default';
-  root.dataset.paperInput = shouldCapture ? 'on' : 'off';
-  canvas.setAttribute('data-paper-input-ready', shouldCapture ? 'true' : 'false');
+  canvas.style.cursor = enabled ? 'crosshair' : 'default';
+  canvas.setAttribute('data-paper-input-ready', enabled ? 'true' : 'false');
 }
 
-function refreshAfterInteraction() {
-  requestAnimationFrame(applyPaperPointerFix);
+function handleToolSelection(event) {
+  const root = document.querySelector('#noir-drawing');
+  if (!root) return;
+
+  const paperButton = event.target.closest('.paper-btn[data-paper-tool]');
+  if (paperButton) {
+    setPaperInput(true);
+    requestAnimationFrame(syncCanvasInput);
+    return;
+  }
+
+  const fabricButton = event.target.closest('.draw-tool[data-tool]');
+  if (fabricButton) {
+    setPaperInput(false);
+    requestAnimationFrame(syncCanvasInput);
+  }
 }
 
 let style = document.getElementById('noir-paper-input-fix');
@@ -41,22 +53,24 @@ if (!style) {
       position: absolute;
       inset: 0;
       z-index: 8;
-      touch-action: auto;
-      pointer-events: none;
+      pointer-events: none !important;
+      touch-action: auto !important;
     }
-    #noir-drawing .paper-mode-active .paper-canvas {
-      pointer-events: auto;
-      touch-action: none;
+    #noir-drawing.paper-mode-active .paper-canvas {
+      pointer-events: auto !important;
+      touch-action: none !important;
       cursor: crosshair;
     }
   `;
   document.head.appendChild(style);
 }
 
-document.addEventListener('click', refreshAfterInteraction, true);
-document.addEventListener('pointerdown', refreshAfterInteraction, true);
-const observer = new MutationObserver(refreshAfterInteraction);
-observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'data-paper-input'] });
-window.addEventListener('hashchange', refreshAfterInteraction);
-document.addEventListener('DOMContentLoaded', refreshAfterInteraction, { once: true });
-requestAnimationFrame(applyPaperPointerFix);
+document.addEventListener('click', handleToolSelection, false);
+const observer = new MutationObserver(() => requestAnimationFrame(syncCanvasInput));
+observer.observe(document.body, { childList: true, subtree: true });
+window.addEventListener('hashchange', () => {
+  setPaperInput(false);
+  requestAnimationFrame(syncCanvasInput);
+});
+document.addEventListener('DOMContentLoaded', () => requestAnimationFrame(syncCanvasInput), { once: true });
+requestAnimationFrame(syncCanvasInput);
