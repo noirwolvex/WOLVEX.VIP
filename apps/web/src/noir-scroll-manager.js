@@ -1,7 +1,6 @@
 const ROUTE_PREFIX = '#/';
 let lastRoute = null;
 let resetTimer = null;
-let mutationTimer = null;
 let observer = null;
 
 function currentRoute() {
@@ -12,6 +11,8 @@ function currentRoute() {
 function resetElementScroll(element) {
   if (!(element instanceof HTMLElement)) return;
   if (element === document.body || element === document.documentElement) return;
+  if (element.matches('.home-videos-reels.feed-list')) return;
+  if (element.closest('.home-videos-reels.feed-list')) return;
   if (element.scrollTop <= 0) return;
   const overflowY = getComputedStyle(element).overflowY;
   const isScrollable = element.scrollHeight > element.clientHeight || overflowY === 'auto' || overflowY === 'scroll';
@@ -56,14 +57,7 @@ window.addEventListener('pageshow', () => scheduleReset(true), { passive: true }
 
 observer = new MutationObserver(() => {
   const route = currentRoute();
-  if (route !== lastRoute) {
-    scheduleReset(true);
-    return;
-  }
-  clearTimeout(mutationTimer);
-  mutationTimer = setTimeout(() => {
-    if (location.hash === route) resetScrollPosition();
-  }, 0);
+  if (route !== lastRoute) scheduleReset(true);
 });
 
 observer.observe(document.body, { childList: true, subtree: true });
