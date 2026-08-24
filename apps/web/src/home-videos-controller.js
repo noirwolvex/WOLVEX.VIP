@@ -258,6 +258,8 @@ function teardown() {
   clearTimeout(resumeTimer);
   stopAllVideos();
   activeVideo = null;
+  soundOn = false;
+  hidden = false;
   videos = [];
   page = null;
   feed = null;
@@ -280,6 +282,13 @@ function handleFilter(event) {
 
 window.addEventListener('wolvex:home-filter', handleFilter);
 
+window.addEventListener('hashchange', () => {
+  if (window.location.hash !== '#/home') teardown();
+});
+window.addEventListener('popstate', () => {
+  if (window.location.hash !== '#/home') teardown();
+});
+
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') {
     if (readFilter() === 'videos') {
@@ -289,19 +298,27 @@ document.addEventListener('visibilitychange', () => {
     }
     return;
   }
-  if (readFilter() === 'videos') restoreAfterReturn();
+  if (readFilter() === 'videos' && getHome()) restoreAfterReturn();
 });
 
 window.addEventListener('pagehide', () => {
-  if (readFilter() === 'videos') stopAllVideos();
+  if (readFilter() === 'videos') teardown();
 });
 
 document.addEventListener('DOMContentLoaded', () => {
   const root = document.getElementById('root');
   if (root) {
     rootObserver = new MutationObserver(() => {
-      if (readFilter() !== 'videos' || hidden) return;
-      const currentVideos = getVideos(getHome());
+      const currentHome = getHome();
+      const currentVideos = getVideos(currentHome);
+
+      if (!currentHome || readFilter() !== 'videos') {
+        if (page || activeVideo || feed || videos.length) teardown();
+        return;
+      }
+
+      if (hidden) return;
+
       const changed = currentVideos.length !== videos.length || (activeVideo && !currentVideos.includes(activeVideo));
       if (changed) mount(false);
     });
