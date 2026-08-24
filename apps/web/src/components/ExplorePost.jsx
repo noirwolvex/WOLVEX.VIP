@@ -6,6 +6,11 @@ const TalkIcon = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor
 const ShareIcon = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true"><path d="M14 4.5 20.5 11 14 17.5V13.2h-3A7.5 7.5 0 0 0 3.8 19a11 11 0 0 1 7.4-11H14Z"/></svg>;
 const PlayIcon = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6.5 18 12l-9.5 5.5Z"/></svg>;
 
+function ProfileLink({ username, children, className = '' }) {
+  if (!username) return children;
+  return <a href={`#/profile/${encodeURIComponent(username)}`} className={`wolvex-profile-link ${className}`} style={{ color: 'inherit', textDecoration: 'none', cursor: 'pointer' }}>{children}</a>;
+}
+
 export default function ExplorePost({p,exploreMode=false,rank=0,heat=0,variant='post',index=0,spotlight=false,user,following,liked,comments,commenting,commentText,commentBusy,commentStatus,commentsLoading,onFollow,onLike,onToggleComment,onCommentTextChange,onSubmitComment}){
   const a=p.profiles||{};
   const av=a.avatar_url||'';
@@ -16,7 +21,7 @@ export default function ExplorePost({p,exploreMode=false,rank=0,heat=0,variant='
   const list=comments[p.id]||[];
 
   const talk=isCommenting&&<div className="explore-comment-area">
-    {commentsLoading===p.id?<div className="explore-comment-loading">Loading comments…</div>:list.length?<div className="explore-comment-list">{list.map(c=>{const ca=c.profiles||{};return <div className="explore-comment-item" key={c.id}><div className="explore-comment-avatar">{ca.avatar_url?<img src={ca.avatar_url} alt=""/>:(ca.display_name?.[0]||ca.username?.[0]||'W').toUpperCase()}</div><div><div className="explore-comment-item-head"><strong>{ca.display_name||ca.username||'WOLVEX member'}</strong><span>{new Date(c.created_at).toLocaleString()}</span></div><p>{c.content}</p></div></div>})}</div>:<div className="explore-comment-empty">No comments yet.</div>}
+    {commentsLoading===p.id?<div className="explore-comment-loading">Loading comments…</div>:list.length?<div className="explore-comment-list">{list.map(c=>{const ca=c.profiles||{};return <div className="explore-comment-item" key={c.id}><ProfileLink username={ca.username}><div className="explore-comment-avatar">{ca.avatar_url?<img src={ca.avatar_url} alt=""/>:(ca.display_name?.[0]||ca.username?.[0]||'W').toUpperCase()}</div></ProfileLink><div><div className="explore-comment-item-head"><ProfileLink username={ca.username}><strong>{ca.display_name||ca.username||'WOLVEX member'}</strong></ProfileLink><span>{new Date(c.created_at).toLocaleString()}</span></div><p>{c.content}</p></div></div>})}</div>:<div className="explore-comment-empty">No comments yet.</div>}
     <form className="explore-comment-box" onSubmit={e=>{e.preventDefault();onSubmitComment(p)}}><input value={commentText} onChange={e=>onCommentTextChange(e.target.value)} placeholder="Write a comment…" maxLength={500} autoFocus/><button type="submit" disabled={commentBusy||!commentText.trim()}>{commentBusy?'POSTING…':'COMMENT'}</button></form>
     {commentStatus&&<p className="explore-comment-status">{commentStatus}</p>}
   </div>;
@@ -30,8 +35,8 @@ export default function ExplorePost({p,exploreMode=false,rank=0,heat=0,variant='
       {spotlight&&<span className="xp-flag"><i/>#1 TRENDING</span>}
       <header className="xp-card__head">
         <span className="xp-card__rank"><b>{rank}</b><i>RANK</i></span>
-        <span className="xp-card__avatar">{av?<img src={av} alt=""/>:initial}</span>
-        <span className="xp-card__who"><strong>{a.display_name||a.username||'WOLVEX member'}</strong><span>@{a.username||'member'} · {ago(p.created_at)}</span></span>
+        <ProfileLink username={a.username}><span className="xp-card__avatar">{av?<img src={av} alt=""/>:initial}</span></ProfileLink>
+        <span className="xp-card__who"><ProfileLink username={a.username}><strong>{a.display_name||a.username||'WOLVEX member'}</strong></ProfileLink><span>@{a.username||'member'} · {ago(p.created_at)}</span></span>
         {p.author_id!==user.id&&<button type="button" className={`xp-follow${is?' is-following':''}`} onClick={()=>onFollow(p.author_id)}>{is?'Following':'Follow'}</button>}
       </header>
       {p.content?.trim()&&<p className="xp-card__text">{p.content}</p>}
@@ -53,8 +58,8 @@ export default function ExplorePost({p,exploreMode=false,rank=0,heat=0,variant='
 
   return <article className="post-card">
     <div className="post-header">
-      <div className="feed-avatar post-avatar">{av?<img src={av} alt=""/>:initial}</div>
-      <div className="post-author"><strong>{a.display_name||a.username||'WOLVEX member'}</strong><span>@{a.username||'member'} · {new Date(p.created_at).toLocaleString()}</span></div>
+      <ProfileLink username={a.username}><div className="feed-avatar post-avatar">{av?<img src={av} alt=""/>:initial}</div></ProfileLink>
+      <div className="post-author"><ProfileLink username={a.username}><strong>{a.display_name||a.username||'WOLVEX member'}</strong></ProfileLink><span>@{a.username||'member'} · {new Date(p.created_at).toLocaleString()}</span></div>
       {p.author_id!==user.id&&<button className={`follow-button ${is?'following':''}`} onClick={()=>onFollow(p.author_id)}>{is?'Following':'Follow'}</button>}
     </div>
     {p.content&&<p className="post-content">{p.content}</p>}
