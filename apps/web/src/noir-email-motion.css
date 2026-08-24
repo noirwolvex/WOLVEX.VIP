@@ -1,0 +1,76 @@
+#wolvex-email-page{position:fixed;inset:0;z-index:99990;overflow:hidden;isolation:isolate;background:#05070a;--wem-gold:#f4d35e;--wem-blue:#a8ddff;--wem-blue2:#73bfff;--wem-ink:#05070a;--wem-white:#f7fbff}
+#wolvex-email-page::before,#wolvex-email-page::after{content:"";position:absolute;pointer-events:none;z-index:-1;border-radius:999px;filter:blur(1px);opacity:.55}
+#wolvex-email-page::before{width:58vw;height:58vw;left:-22vw;top:-28vw;background:radial-gradient(circle,rgba(244,211,94,.1) 0 7%,rgba(244,211,94,.045) 19%,transparent 61%);animation:wem-orb-drift 13s ease-in-out infinite alternate}
+#wolvex-email-page::after{width:52vw;height:52vw;right:-20vw;bottom:-28vw;background:radial-gradient(circle,rgba(168,221,255,.11) 0 6%,rgba(115,191,255,.05) 20%,transparent 62%);animation:wem-orb-drift 16s ease-in-out -4s infinite alternate-reverse}
+#wolvex-email-page .wem-shell{position:relative;min-height:100%;overflow:hidden;background:linear-gradient(115deg,rgba(5,7,10,.98),rgba(7,10,15,.96) 44%,rgba(7,10,14,.985));box-shadow:inset 0 0 0 1px rgba(255,255,255,.035)}
+#wolvex-email-page .wem-shell::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.52;background:linear-gradient(115deg,transparent 0%,rgba(168,221,255,.02) 38%,transparent 45%,rgba(244,211,94,.028) 71%,transparent 78%);background-size:220% 100%;animation:wem-scan 14s linear infinite}
+#wolvex-email-page .wem-sidebar,#wolvex-email-page .wem-list-pane,#wolvex-email-page .wem-reader{position:relative;background:rgba(9,12,17,.66);backdrop-filter:blur(30px) saturate(145%);box-shadow:inset 0 1px 0 rgba(255,255,255,.028)}
+#wolvex-email-page .wem-sidebar{overflow:hidden}
+#wolvex-email-page .wem-sidebar::after{content:"";position:absolute;right:-1px;top:9%;bottom:9%;width:1px;background:linear-gradient(180deg,transparent,rgba(244,211,94,.5),rgba(168,221,255,.35),transparent);box-shadow:0 0 18px rgba(244,211,94,.18);animation:wem-line-pulse 5.5s ease-in-out infinite}
+#wolvex-email-page .wem-sidebar::before{content:"";position:absolute;width:240px;height:240px;left:-160px;bottom:-100px;border:1px solid rgba(168,221,255,.09);border-radius:50%;box-shadow:0 0 0 22px rgba(168,221,255,.012),0 0 0 44px rgba(168,221,255,.008);animation:wem-breathe 8s ease-in-out infinite}
+#wolvex-email-page .wem-brand{position:relative}
+#wolvex-email-page .wem-mark{position:relative;overflow:visible;border-color:rgba(244,211,94,.42);box-shadow:0 0 0 1px rgba(244,211,94,.06),0 0 28px rgba(244,211,94,.12);animation:wem-mark-glow 3.6s ease-in-out infinite}
+#wolvex-email-page .wem-mark::before,#wolvex-email-page .wem-mark::after{content:"";position:absolute;inset:-7px;border:1px solid rgba(244,211,94,.22);border-radius:14px;animation:wem-ring 3.6s ease-out infinite}
+#wolvex-email-page .wem-mark::after{inset:-13px;border-color:rgba(168,221,255,.12);animation-delay:1.2s}
+#wolvex-email-page .wem-compose{position:relative;overflow:hidden;transition:transform .25s ease,box-shadow .25s ease,border-color .25s ease;background:linear-gradient(120deg,rgba(244,211,94,.11),rgba(168,221,255,.065));box-shadow:0 0 0 1px rgba(244,211,94,.02),0 0 34px rgba(244,211,94,.045)}
+#wolvex-email-page .wem-compose::before{content:"";position:absolute;inset:0;transform:translateX(-120%);background:linear-gradient(100deg,transparent,rgba(255,255,255,.24),transparent);transition:transform .7s ease}
+#wolvex-email-page .wem-compose:hover{transform:translateY(-2px);border-color:rgba(168,221,255,.35);box-shadow:0 12px 35px rgba(0,0,0,.32),0 0 32px rgba(168,221,255,.08)}
+#wolvex-email-page .wem-compose:hover::before{transform:translateX(120%)}
+#wolvex-email-page .wem-folder{position:relative;transition:transform .2s ease,color .2s ease,background .25s ease,border-color .25s ease}
+#wolvex-email-page .wem-folder::after{content:"";position:absolute;left:0;top:10px;bottom:10px;width:2px;border-radius:4px;background:linear-gradient(180deg,var(--wem-gold),var(--wem-blue));opacity:0;transform:scaleY(.35);transition:opacity .2s ease,transform .2s ease}
+#wolvex-email-page .wem-folder:hover{transform:translateX(3px)}
+#wolvex-email-page .wem-folder.active{box-shadow:inset 0 0 24px rgba(244,211,94,.018),0 0 26px rgba(168,221,255,.025)}
+#wolvex-email-page .wem-folder.active::after{opacity:1;transform:scaleY(1);animation:wem-line-pulse 3s ease-in-out infinite}
+#wolvex-email-page .wem-folder b{box-shadow:0 0 18px rgba(244,211,94,.17)}
+#wolvex-email-page .wem-topbar{position:relative;overflow:hidden}
+#wolvex-email-page .wem-topbar::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:linear-gradient(90deg,transparent,rgba(244,211,94,.48),rgba(168,221,255,.46),transparent);background-size:180% 100%;animation:wem-sheen 6s linear infinite}
+#wolvex-email-page .wem-topbar h1{font-weight:900;letter-spacing:-.055em;text-shadow:0 0 28px rgba(168,221,255,.035)}
+#wolvex-email-page .wem-search{position:relative;transition:transform .25s ease,border-color .25s ease,box-shadow .25s ease}
+#wolvex-email-page .wem-search:focus-within{transform:translateY(-1px);border-color:rgba(168,221,255,.28);box-shadow:0 0 28px rgba(168,221,255,.06),inset 0 0 22px rgba(168,221,255,.02)}
+#wolvex-email-page .wem-search::after{content:"";position:absolute;left:8px;right:8px;bottom:0;height:1px;opacity:0;background:linear-gradient(90deg,transparent,var(--wem-blue),transparent);transition:opacity .2s ease}
+#wolvex-email-page .wem-search:focus-within::after{opacity:.7}
+#wolvex-email-page .wem-mail{position:relative;overflow:hidden;transition:transform .23s ease,background .25s ease,border-color .25s ease,box-shadow .25s ease}
+#wolvex-email-page .wem-mail::before{content:"";position:absolute;inset:0;transform:translateX(-105%);background:linear-gradient(105deg,transparent 25%,rgba(168,221,255,.04) 47%,rgba(244,211,94,.045) 55%,transparent 74%);transition:transform .65s ease}
+#wolvex-email-page .wem-mail:hover{transform:translateX(3px);border-color:rgba(168,221,255,.09);box-shadow:0 8px 26px rgba(0,0,0,.18)}
+#wolvex-email-page .wem-mail:hover::before{transform:translateX(105%)}
+#wolvex-email-page .wem-mail.selected{box-shadow:inset 2px 0 0 var(--wem-gold),inset 0 0 28px rgba(244,211,94,.018),0 8px 30px rgba(0,0,0,.2)}
+#wolvex-email-page .wem-mail-avatar{position:relative;box-shadow:0 0 0 1px rgba(255,255,255,.025),0 0 20px rgba(168,221,255,.035)}
+#wolvex-email-page .wem-mail.unread .wem-mail-avatar{border-color:rgba(168,221,255,.18);box-shadow:0 0 0 1px rgba(168,221,255,.04),0 0 24px rgba(168,221,255,.08)}
+#wolvex-email-page .wem-tag{transition:.2s ease}
+#wolvex-email-page .wem-mail:hover .wem-tag{border-color:rgba(244,211,94,.18);color:rgba(244,211,94,.75)}
+#wolvex-email-page .wem-reader{overflow:hidden}
+#wolvex-email-page .wem-reader::before{content:"";position:absolute;width:520px;height:520px;right:-220px;top:-240px;border:1px solid rgba(168,221,255,.07);border-radius:50%;box-shadow:0 0 0 36px rgba(168,221,255,.012),0 0 0 72px rgba(244,211,94,.009);animation:wem-breathe 10s ease-in-out infinite}
+#wolvex-email-page .wem-reader::after{content:"";position:absolute;left:10%;right:10%;top:88px;height:1px;background:linear-gradient(90deg,transparent,rgba(168,221,255,.12),rgba(244,211,94,.16),transparent);animation:wem-sheen 8s linear infinite}
+#wolvex-email-page .wem-reader-head h2{position:relative;text-shadow:0 0 30px rgba(168,221,255,.045)}
+#wolvex-email-page .wem-reader-actions button{transition:transform .2s ease,border-color .2s ease,color .2s ease,box-shadow .2s ease}
+#wolvex-email-page .wem-reader-actions button:hover{transform:translateY(-2px);border-color:rgba(168,221,255,.24);box-shadow:0 8px 24px rgba(0,0,0,.25),0 0 18px rgba(168,221,255,.05)}
+#wolvex-email-page .wem-sender{position:relative}
+#wolvex-email-page .wem-large-avatar{position:relative;box-shadow:0 0 0 1px rgba(168,221,255,.08),0 0 30px rgba(168,221,255,.07)}
+#wolvex-email-page .wem-large-avatar::before,#wolvex-email-page .wem-large-avatar::after{content:"";position:absolute;inset:-6px;border:1px solid rgba(168,221,255,.14);border-radius:50%;animation:wem-ring-blue 4s ease-out infinite}
+#wolvex-email-page .wem-large-avatar::after{inset:-12px;border-color:rgba(244,211,94,.08);animation-delay:1.3s}
+#wolvex-email-page .wem-secure{position:relative;overflow:hidden}
+#wolvex-email-page .wem-secure::before{content:"";position:absolute;left:0;top:-1px;width:100%;height:1px;background:linear-gradient(90deg,transparent,var(--wem-blue),var(--wem-gold),transparent);background-size:200% 100%;animation:wem-sheen 7s linear infinite}
+#wolvex-email-page .wem-secure-dot{animation:wem-dot-pulse 2.2s ease-in-out infinite}
+#wolvex-email-page .wem-compose-modal{backdrop-filter:blur(18px);background:radial-gradient(circle at 50% 42%,rgba(168,221,255,.055),rgba(0,0,0,.72) 48%);animation:wem-modal-in .28s ease both}
+#wolvex-email-page .wem-modal-card{position:relative;overflow:hidden;box-shadow:0 30px 120px rgba(0,0,0,.62),0 0 0 1px rgba(244,211,94,.04),0 0 55px rgba(168,221,255,.05);animation:wem-card-in .38s cubic-bezier(.16,1,.3,1) both}
+#wolvex-email-page .wem-modal-card::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 0%,rgba(168,221,255,.035) 48%,rgba(244,211,94,.035) 52%,transparent 100%);transform:translateX(-100%);animation:wem-modal-sheen 6s linear infinite}
+#wolvex-email-page .wem-modal-head{position:relative}
+#wolvex-email-page .wem-modal-head::after{content:"";position:absolute;left:0;bottom:-8px;width:100%;height:1px;background:linear-gradient(90deg,var(--wem-gold),var(--wem-blue),transparent);opacity:.42}
+#wolvex-email-page .wem-modal-actions .primary{position:relative;overflow:hidden;box-shadow:0 0 22px rgba(244,211,94,.11)}
+#wolvex-email-page .wem-modal-actions .primary::before{content:"";position:absolute;inset:0;transform:translateX(-110%);background:linear-gradient(100deg,transparent,rgba(255,255,255,.38),transparent);animation:wem-button-sheen 3.2s ease-in-out infinite}
+#wolvex-email-page .wem-toast{animation:wem-toast-in .35s cubic-bezier(.16,1,.3,1) both;box-shadow:0 14px 46px rgba(0,0,0,.5),0 0 22px rgba(168,221,255,.06)}
+@keyframes wem-orb-drift{0%{transform:translate3d(-2%,0,0) scale(.96)}50%{transform:translate3d(4%,5%,0) scale(1.02)}100%{transform:translate3d(-1%,-4%,0) scale(.98)}}
+@keyframes wem-scan{0%{background-position:180% 0}100%{background-position:-40% 0}}
+@keyframes wem-sheen{0%{background-position:180% 0}100%{background-position:-20% 0}}
+@keyframes wem-line-pulse{0%,100%{opacity:.28;filter:blur(0)}50%{opacity:.95;filter:blur(.4px)}}
+@keyframes wem-breathe{0%,100%{transform:scale(.92);opacity:.38}50%{transform:scale(1.07);opacity:.7}}
+@keyframes wem-mark-glow{0%,100%{box-shadow:0 0 0 1px rgba(244,211,94,.06),0 0 24px rgba(244,211,94,.08)}50%{box-shadow:0 0 0 1px rgba(168,221,255,.08),0 0 34px rgba(168,221,255,.13)}}
+@keyframes wem-ring{0%{transform:scale(.82);opacity:0}22%{opacity:.45}100%{transform:scale(1.3);opacity:0}}
+@keyframes wem-ring-blue{0%{transform:scale(.8);opacity:0}25%{opacity:.32}100%{transform:scale(1.45);opacity:0}}
+@keyframes wem-dot-pulse{0%,100%{transform:scale(.9);opacity:.72;box-shadow:0 0 8px rgba(124,230,162,.38)}50%{transform:scale(1.25);opacity:1;box-shadow:0 0 16px rgba(124,230,162,.7)}}
+@keyframes wem-modal-in{from{opacity:0}to{opacity:1}}
+@keyframes wem-card-in{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes wem-modal-sheen{0%{transform:translateX(-110%)}55%,100%{transform:translateX(110%)}}
+@keyframes wem-button-sheen{0%,65%{transform:translateX(-110%)}100%{transform:translateX(110%)}}
+@keyframes wem-toast-in{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#wolvex-email-page *,#wolvex-email-page::before,#wolvex-email-page::after{animation:none!important;transition:none!important}}
