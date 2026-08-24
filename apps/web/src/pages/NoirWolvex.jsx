@@ -41,62 +41,7 @@ const cards = [
   },
 ];
 
-const sectionContent = {
-  creative: {
-    icon: '✦',
-    eyebrow: '01 / CREATIVE',
-    title: 'Create without limits.',
-    description: 'A dedicated space for the creative side of WOLVEX — ideas, visual work, motion, experiments and the tools behind them.',
-    actions: [
-      { label: 'OPEN CREATIVE STUDIO', href: '#/drawing' },
-      { label: 'EXPLORE CREATIVE WORK', href: '#/explore' },
-    ],
-  },
-  social: {
-    icon: '◈',
-    eyebrow: '02 / SOCIAL',
-    title: 'Stay connected.',
-    description: 'Your social side of WOLVEX — discover people, posts, conversations and the content moving through the network.',
-    actions: [
-      { label: 'OPEN HOME', href: '#/home' },
-      { label: 'EXPLORE', href: '#/explore' },
-    ],
-  },
-  professional: {
-    icon: '◆',
-    eyebrow: '03 / PROFESSIONAL',
-    title: 'Build your professional signal.',
-    description: 'Your professional identity, experience, skills, projects and direction — presented as one focused profile.',
-    actions: [
-      { label: 'OPEN PROFESSIONAL PROFILE', href: '#/professional-profile' },
-      { label: 'VIEW PROJECTS', href: '#/professional-profile' },
-    ],
-  },
-  community: {
-    icon: '✧',
-    eyebrow: '04 / COMMUNITY',
-    title: 'Build together.',
-    description: 'The community side of WOLVEX — shared spaces, conversations and people building the universe together.',
-    actions: [
-      { label: 'OPEN COMMUNITY HUB', href: '#/community' },
-      { label: 'JUMP TO GLOBAL CHAT', href: '#noir-global-chat' },
-    ],
-  },
-};
-
 export default function NoirWolvex() {
-  const handleFeatureClick = (target) => {
-    const section = document.getElementById(`noir-feature-section-${target}`);
-    section?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
-
-  const handleFeatureKeyDown = (event, target) => {
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      handleFeatureClick(target);
-    }
-  };
-
   return (
     <section className="noir-wolvex-page">
       <div className="noir-wolvex-orb" />
@@ -112,9 +57,7 @@ export default function NoirWolvex() {
             className="noir-feature"
             role="listitem"
             key={f.label}
-            onClick={() => handleFeatureClick(f.target)}
             tabIndex={0}
-            onKeyDown={(event) => handleFeatureKeyDown(event, f.target)}
             aria-label={`Open ${f.label} section`}
           >
             <i className="noir-feature-icon" aria-hidden="true">{f.icon}</i>
@@ -170,34 +113,6 @@ export default function NoirWolvex() {
 
       {/* Keeps the existing live Global Chat module mount point. */}
       <div className="noir-wolvex-grid" aria-hidden="true" />
-
-      {/* Existing feature sections intentionally stay AFTER Global Chat. */}
-      <div className="noir-wolvex-feature-sections">
-        {features.map((feature) => {
-          const section = sectionContent[feature.target];
-          return (
-            <section
-              className="noir-feature-section"
-              id={`noir-feature-section-${feature.target}`}
-              key={feature.target}
-            >
-              <div className="noir-feature-section-icon" aria-hidden="true">{section.icon}</div>
-              <div className="noir-feature-section-copy">
-                <span className="noir-feature-section-eyebrow">{section.eyebrow}</span>
-                <h2>{section.title}</h2>
-                <p>{section.description}</p>
-                <div className="noir-feature-section-actions">
-                  {section.actions.map((action) => (
-                    <a className="noir-feature-section-action" href={action.href} key={action.label}>
-                      {action.label} ↗
-                    </a>
-                  ))}
-                </div>
-              </div>
-            </section>
-          );
-        })}
-      </div>
     </section>
   );
 }
