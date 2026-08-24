@@ -10,8 +10,12 @@ import 'animate.css';
 export default function Home({user,posts,postProps,greeting,image,initial,composer,setComposer,media,setMedia,publish,error}){
   return <>
     <div className="home-heading-identity">
-      <div className="dashboard-heading">
-        <div><p className="dashboard-kicker">HOME / PERSONAL FEED</p><h1>Good to see you, <em>{greeting}</em>.</h1><p>All public posts from WOLVEX.</p></div>
+      <div className="dashboard-heading home-heading-animate">
+        <div>
+          <p className="dashboard-kicker home-heading-kicker animate__animated animate__fadeIn">HOME / PERSONAL FEED</p>
+          <h1 className="home-heading-title animate__animated animate__fadeIn">Good to see you, <em>{greeting}</em>.</h1>
+          <p className="home-heading-description animate__animated animate__fadeIn">All public posts from WOLVEX.</p>
+        </div>
       </div>
       <HomeIdentityFlipCard />
     </div>
