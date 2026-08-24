@@ -46,6 +46,23 @@ function mount() {
       <span class="nhel-arrow" aria-hidden="true">↗</span>
     </button>
 
+    <button class="nhel-card nhel-professional-card" type="button" aria-label="Open WOLVEX Professional Identity">
+      <span class="nhel-card-glow" aria-hidden="true"></span>
+      <span class="nhel-orbit nhel-orbit-gold" aria-hidden="true"></span>
+      <span class="nhel-orbit nhel-orbit-blue" aria-hidden="true"></span>
+      <span class="nhel-mini-label">WOLVEX / IDENTITY</span>
+      <span class="nhel-professional-orb" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="8" r="3.1"/>
+          <path d="M5.2 20a6.8 6.8 0 0 1 13.6 0"/>
+          <path d="M17.2 5.8 19 4l1 1"/>
+        </svg>
+      </span>
+      <span class="nhel-title">IDENTITY</span>
+      <span class="nhel-subtitle">BUILD YOUR PROFESSIONAL SIGNAL</span>
+      <span class="nhel-arrow" aria-hidden="true">↗</span>
+    </button>
+
     <button class="nhel-card nhel-community-card" type="button" aria-label="Open WOLVEX Community Hub">
       <span class="nhel-card-glow" aria-hidden="true"></span>
       <span class="nhel-orbit nhel-orbit-gold" aria-hidden="true"></span>
@@ -67,6 +84,10 @@ function mount() {
 
   launcher.querySelector('.nhel-mail-card')?.addEventListener('click', () => {
     window.location.hash = '#/email';
+  });
+
+  launcher.querySelector('.nhel-professional-card')?.addEventListener('click', () => {
+    window.location.hash = '#/professional-profile';
   });
 
   launcher.querySelector('.nhel-community-card')?.addEventListener('click', () => {
