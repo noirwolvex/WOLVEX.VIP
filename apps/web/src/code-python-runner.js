@@ -6,13 +6,14 @@ let worker = null;
 let running = false;
 
 const active = () => location.hash === ROUTE || location.hash.startsWith(`${ROUTE}/`);
+const isPythonFile = (file) => !!file && (file.language === 'python' || /\.py$/i.test(file.name || ''));
 function esc(text = '') { return String(text).replace(/[&<>\"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[c])); }
 function loadTree() { try { return JSON.parse(localStorage.getItem(LOCAL_KEY) || 'null'); } catch { return null; } }
 function currentFile() {
   const tree = loadTree();
   const project = tree?.projects?.find(p => p.id === tree.activeProjectId) || tree?.projects?.[0];
   if (!project) return null;
-  return project.files?.find(f => f.id === tree.activeFileId && f.kind === 'file') || project.files?.find(f => f.kind === 'file');
+  return project.files?.find(f => f.id === tree.activeFileId && f.kind === 'file') || project.files?.find(f => f.kind === 'file') || null;
 }
 function outNode() { return document.querySelector('#out'); }
 function showTerminal(message, mode = 'info') { const out = outNode(); if (!out) return; const cls = mode === 'error' ? 'wxc-run-error' : mode === 'ok' ? 'wxc-run-ok' : 'wxc-run-info'; out.innerHTML = `<div class="wxc-run-terminal ${cls}">${message}</div>`; }
@@ -20,10 +21,26 @@ function ensureRunButton() {
   if (!active()) return false;
   const actions = document.querySelector('.wxc-header-actions'); if (!actions) return false;
   let btn = document.querySelector('#wxc-run-python');
-  if (!btn) { btn = document.createElement('button'); btn.type='button'; btn.id='wxc-run-python'; btn.className='wxc-tool wxc-run-button'; btn.textContent='▶ RUN'; actions.insertBefore(btn, actions.querySelector('#preview') || actions.firstChild); btn.addEventListener('click', runPython); }
+  const file = currentFile();
+  const python = isPythonFile(file);
+
+  if (!btn && python) {
+    btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'wxc-run-python';
+    btn.className = 'wxc-tool wxc-run-button';
+    btn.textContent = '▶ RUN PYTHON';
+    actions.insertBefore(btn, actions.querySelector('#preview') || actions.firstChild);
+    btn.addEventListener('click', runPython);
+  }
+
+  if (btn) {
+    btn.style.display = python ? '' : 'none';
+    if (!running) btn.textContent = '▶ RUN PYTHON';
+  }
   return true;
 }
-function setRunning(value) { running=value; const btn=document.querySelector('#wxc-run-python'); if(btn){btn.disabled=value;btn.textContent=value?'■ RUNNING':'▶ RUN';btn.classList.toggle('is-running',value);} }
+function setRunning(value) { running=value; const btn=document.querySelector('#wxc-run-python'); if(btn){btn.disabled=value;btn.textContent=value?'■ RUNNING':'▶ RUN PYTHON';btn.classList.toggle('is-running',value);} }
 function stopWorker(){if(worker)worker.terminate();worker=null;setRunning(false);}
 function makeWorker(){
   const source=`
@@ -49,8 +66,7 @@ function makeWorker(){
 async function runPython(){
   if(running||!active())return;
   const file=currentFile();
-  if(!file)return showTerminal('<b>WOLVEX RUNNER</b><br>No active file.','error');
-  if(file.language!=='python'&&!/\.py$/i.test(file.name||''))return showTerminal('<b>PYTHON RUNNER</b><br>Select a <code>.py</code> file to run.','error');
+  if(!isPythonFile(file)){ensureRunButton();return;}
   stopWorker();setRunning(true);showTerminal(`<b>WOLVEX PYTHON RUNNER</b><br>▶ ${esc(file.name)}<br><span>Starting isolated Python worker…</span>`);worker=makeWorker();
   const timeout=setTimeout(()=>{stopWorker();showTerminal('<b>RUN TIMEOUT</b><br>Process exceeded the 5 second execution limit and was terminated.','error');},5000);
   worker.onmessage=event=>{const data=event.data||{};if(data.type==='status'){showTerminal(`<b>WOLVEX PYTHON RUNNER</b><br>▶ ${esc(file.name)}<br><span>${esc(data.message)}</span>`);return;}if(data.type==='stdout'||data.type==='stderr'){const out=outNode();if(!out)return;out.insertAdjacentHTML('beforeend',`<div class="wxc-run-line ${data.type==='stderr'?'wxc-run-stderr':'wxc-run-stdout'}">${esc(data.message)}</div>`);return;}if(data.type==='error'){clearTimeout(timeout);setRunning(false);showTerminal(`<b>PYTHON ERROR</b><br><pre>${esc(data.message)}</pre>`,'error');stopWorker();return;}if(data.type==='done'){clearTimeout(timeout);setRunning(false);const out=outNode();if(out)out.insertAdjacentHTML('beforeend','<div class="wxc-run-ok">Process exited with code 0.</div>');stopWorker();}};
