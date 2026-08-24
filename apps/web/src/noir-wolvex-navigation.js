@@ -2,10 +2,10 @@ import { renderCommunity, clearCommunity } from './noir-community.js';
 import './noir-nav-professional.css';
 
 const routes = [
-    { key: 'global', icon: '<circle cx="12" cy="12" r="8.5"/><path d="M3.8 12h16.4M12 3.5c2.2 2.3 3.3 5.2 3.3 8.5s-1.1 6.2-3.3 8.5c2.2-2.3 3.3-5.2 3.3-8.5s1.1 6.2 3.3 8.5Z"/>' },
-    { key: 'map', icon: '<path d="m9 18-6 2.5V6l6-2.5L15 6l6-2.5V18L15 20.5 9 18Z"/><path d="M9 3.5V18M15 6v14.5"/><circle cx="12" cy="10" r="2"/>' },
+    { key: 'creative', icon: '<path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/><path d="m18.5 15 .7 2.1 2.1.7-2.1.7-.7 2.1-.7-2.1-2.1-.7 2.1-.7.7-2.1Z"/>' },
+    { key: 'social', icon: '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="10" r="2.5"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0M14.5 14.5c.7-.3 1.5-.5 2.2-.5 2.6 0 4.8 2.1 4.8 4.8"/>' },
+    { key: 'professional', icon: '<path d="M5 19.5V6.5h14v13H5Z"/><path d="M8 9h8M8 12h8M8 15h5"/><path d="M9 6.5V4h6v2.5"/>' },
     { key: 'community', icon: '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="10" r="2.5"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0M14.5 14.5c.7-.3 1.5-.5 2.2-.5 2.6 0 4.8 2.1 4.8 4.8"/>' },
-    { key: 'creativity', icon: '<path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/><path d="m18.5 15 .7 2.1 2.1.7-2.1.7-.7 2.1-.7-2.1-2.1-.7 2.1-.7.7-2.1Z"/>' },
 ];
 
 let mountedPage = null;
@@ -13,8 +13,8 @@ let navHost = null;
 let placeholder = null;
 let observer = null;
 
-function getChat(page) {
-    return page.querySelector('.noir-global-chat');
+function getFeatureSection(page, key) {
+    return page.querySelector(`#noir-feature-section-${key}`);
 }
 
 function scrollToSection(element) {
@@ -23,13 +23,11 @@ function scrollToSection(element) {
 }
 
 function setRoute(page, key, { scroll = true } = {}) {
-    const chat = getChat(page);
     const buttons = navHost ? navHost.querySelectorAll('[data-noir-route]') : [];
     buttons.forEach((button) => button.classList.toggle('active', button.dataset.noirRoute === key));
 
-    // The four NOIR WOLVEX cards act as anchors to the existing large card below.
-    // Keep the page content and all existing functionality unchanged.
-    if (scroll) scrollToSection(chat);
+    const section = getFeatureSection(page, key);
+    if (scroll) scrollToSection(section);
 }
 
 function mount(page) {
@@ -56,12 +54,12 @@ function mount(page) {
     });
 
     const lead = page.querySelector('.noir-wolvex-lead');
-    const chat = getChat(page);
+    const chat = page.querySelector('.noir-global-chat');
     if (lead) lead.insertAdjacentElement('afterend', navHost);
     else if (chat) chat.insertAdjacentElement('beforebegin', navHost);
     else page.appendChild(navHost);
 
-    setRoute(page, 'global', { scroll: false });
+    setRoute(page, 'creative', { scroll: false });
 }
 
 function sync() {
