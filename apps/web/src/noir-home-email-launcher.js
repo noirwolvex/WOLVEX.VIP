@@ -4,7 +4,7 @@ let mounted = null;
 let observer = null;
 let retryTimer = null;
 
-const HOME_ROUTES = new Set(['#/', '#', '']);
+const HOME_ROUTES = new Set(['#/', '#/home', '#', '']);
 
 function activeRoute() {
   return HOME_ROUTES.has(location.hash);
