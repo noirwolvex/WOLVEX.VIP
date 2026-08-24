@@ -1,4 +1,5 @@
 import './noir-email-route.css';
+import './noir-email-viewport-fix.css';
 
 const ROUTE = '#/email';
 let mounted = null;
