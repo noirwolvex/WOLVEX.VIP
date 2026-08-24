@@ -19,7 +19,16 @@ function mount() {
     return;
   }
 
-  if (document.getElementById(ID)?.isConnected) return;
+  const page = document.querySelector('.cx-page');
+  if (!page) {
+    schedule();
+    return;
+  }
+
+  const existing = page.querySelector(`#${ID}`);
+  if (existing?.isConnected) return;
+
+  document.getElementById(ID)?.remove();
 
   const wrap = document.createElement('div');
   wrap.id = ID;
@@ -43,7 +52,7 @@ function mount() {
     window.location.hash = '#/home';
   });
 
-  document.documentElement.appendChild(wrap);
+  page.appendChild(wrap);
 }
 
 function schedule() {
