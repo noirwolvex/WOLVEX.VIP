@@ -49,7 +49,7 @@ function icon(name) {
     archive: '<path d="M4 6h16v3H4z"/><path d="M5.5 9h13v9h-13z"/><path d="M9 13h6"/>',
     trash: '<path d="M5 7h14"/><path d="M9 7V4h6v3"/><path d="m7 7 1 13h8l1-13"/>',
     search: '<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/>',
-    settings: '<circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3 1a7 7 0 0 0-2.1-1.2L14 3h-4l-.5 2.7a7 7 0 0 0-2.1 1.2l-2.3-1-2 3.4 2 1.5A7 7 0 0 0 5 12a7 7 0 0 0 .1 1.2l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 2.1 1.2L10 21h4l.5-2.7a7 7 0 0 0 2.1-1.2l2.3 1 2-3.4-2-1.5A7 7 0 0 0 19 12Z"/>'
+    settings: '<circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3 1a7 7 0 0 0-2.1-1.2L14 3h-4l-.5 2.7a7 7 0 0 0-2.1 1.2l-2.3-1-2 3.4 2 1.5 2.3-1a7 7 0 0 0 2.1 1.2L10 21h4l.5-2.7a7 7 0 0 0 2.1-1.2l2.3 1 2.3-3.4-2-1.5A7 7 0 0 0 19 12Z"/>'
   };
   return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name] || ''}</svg>`;
 }
@@ -103,7 +103,7 @@ async function getSessionUser() {
 async function loadMails() {
   const { data, error } = await supabase
     .from('wolvex_mail_messages')
-    .select('id,thread_id,sender_id,recipient_id,sender_email,recipient_email,subject,body,tag,sender_read,recipient_read,sender_deleted,recipient_deleted,sender_archived,recipient_archived,created_at,updated_at')
+    .select('id,thread_id,sender_id,recipient_id,sender_email,recipient_email,subject,body,tag,sender_read,recipient_read,sender_deleted,recipient_deleted,sender_archived,recipient_archived,created_at')
     .order('created_at', { ascending: false });
   if (error) throw error;
   mails = data || [];
@@ -114,7 +114,7 @@ async function markRead(mail) {
   mail.recipient_read = true;
   const { error } = await supabase
     .from('wolvex_mail_messages')
-    .update({ recipient_read: true, updated_at: new Date().toISOString() })
+    .update({ recipient_read: true })
     .eq('id', mail.id)
     .eq('recipient_id', user.id);
   if (error) throw error;
@@ -142,7 +142,7 @@ async function moveCurrent(action) {
   const column = mine ? 'sender_id' : 'recipient_id';
   const { error } = await supabase
     .from('wolvex_mail_messages')
-    .update({ ...values, updated_at: new Date().toISOString() })
+    .update(values)
     .eq('id', mail.id)
     .eq(column, user.id);
   if (error) throw error;
