@@ -108,6 +108,22 @@ function mount(force = false) {
       <span class="nhel-subtitle">ENTER YOUR SPACE</span>
       <span class="nhel-arrow" aria-hidden="true">↗</span>
     </button>
+
+    <button class="nhel-card nhel-creativity-card" type="button" aria-label="Open WOLVEX Creativity">
+      <span class="nhel-card-glow" aria-hidden="true"></span>
+      <span class="nhel-orbit nhel-orbit-gold" aria-hidden="true"></span>
+      <span class="nhel-orbit nhel-orbit-blue" aria-hidden="true"></span>
+      <span class="nhel-mini-label">WOLVEX / CREATIVE</span>
+      <span class="nhel-creativity-orb" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z"/>
+          <path d="m18.2 14.5.8 2.3 2.3.8-2.3.8-.8 2.3-.8-2.3-2.3-.8 2.3-.8.8-2.3Z"/>
+        </svg>
+      </span>
+      <span class="nhel-title">CREATIVITY</span>
+      <span class="nhel-subtitle">ENTER THE CREATIVE SPACE</span>
+      <span class="nhel-arrow" aria-hidden="true">↗</span>
+    </button>
   `;
 
   launcher.querySelector('.nhel-mail-card')?.addEventListener('click', () => {
@@ -120,6 +136,10 @@ function mount(force = false) {
 
   launcher.querySelector('.nhel-community-card')?.addEventListener('click', () => {
     window.location.hash = '#/community-hub';
+  });
+
+  launcher.querySelector('.nhel-creativity-card')?.addEventListener('click', () => {
+    window.location.hash = '#/creativity';
   });
 
   document.body.appendChild(launcher);
