@@ -2,10 +2,10 @@ import React from 'react';
 import '../noir-wolvex-cards.css';
 
 const features = [
-  { icon: '✦', label: 'Creative' },
-  { icon: '◈', label: 'Social' },
-  { icon: '◆', label: 'Professional' },
-  { icon: '✧', label: 'Community' },
+  { icon: '✦', label: 'Creative', target: 'creator' },
+  { icon: '◈', label: 'Social', target: 'member' },
+  { icon: '◆', label: 'Professional', target: 'professional' },
+  { icon: '✧', label: 'Community', target: 'community' },
 ];
 
 const cards = [
@@ -42,6 +42,18 @@ const cards = [
 ];
 
 export default function NoirWolvex() {
+  const handleFeatureClick = (target) => {
+    const page = document.querySelector('.noir-wolvex-page');
+    if (!page) return;
+
+    const card = page.querySelector(`[data-noir-section="${target}"]`);
+    const section = target === 'community'
+      ? page.closest('.dashboard-center')?.querySelector('.noir-global-chat')
+      : card;
+
+    section?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   return (
     <section className="noir-wolvex-page">
       <div className="noir-wolvex-orb" />
@@ -53,7 +65,19 @@ export default function NoirWolvex() {
 
       <div className="noir-wolvex-features" role="list">
         {features.map((f) => (
-          <span className="noir-feature" role="listitem" key={f.label}>
+          <span
+            className="noir-feature"
+            role="listitem"
+            key={f.label}
+            onClick={() => handleFeatureClick(f.target)}
+            tabIndex={0}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                handleFeatureClick(f.target);
+              }
+            }}
+          >
             <i className="noir-feature-icon" aria-hidden="true">{f.icon}</i>
             <span>{f.label}</span>
           </span>
@@ -62,7 +86,11 @@ export default function NoirWolvex() {
 
       <div className="noir-wolvex-cards">
         {cards.map((card, index) => (
-          <article className="noir-wolvex-card" key={card.label}>
+          <article
+            className="noir-wolvex-card"
+            key={card.label}
+            data-noir-section={card.label.toLowerCase() === 'creator' ? 'creator' : card.label.toLowerCase() === 'professional' ? 'professional' : 'member'}
+          >
             <div className="noir-card-glow" aria-hidden="true" />
 
             <div className="noir-card-top">
