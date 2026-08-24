@@ -19,6 +19,24 @@ function mailFolder(id) { return MAILS.filter((mail) => mail.folder === id); }
 function currentMail() { return MAILS.find((mail) => mail.id === selectedId) || mailFolder(activeFolder)[0] || MAILS[0]; }
 function esc(value = '') { return String(value).replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c])); }
 
+function setAppIsolation(enabled) {
+  const root = document.getElementById('root');
+  if (!root) return;
+  if (enabled) {
+    root.dataset.wolvexEmailRootHidden = 'true';
+    root.style.setProperty('display', 'none', 'important');
+    document.documentElement.style.overflow = 'hidden';
+    document.body.dataset.wolvexEmailActive = 'true';
+  } else {
+    if (root.dataset.wolvexEmailRootHidden === 'true') {
+      root.style.removeProperty('display');
+      delete root.dataset.wolvexEmailRootHidden;
+    }
+    document.documentElement.style.overflow = '';
+    delete document.body.dataset.wolvexEmailActive;
+  }
+}
+
 function icon(name) {
   const map = {
     inbox: '<path d="M4 5.5h16v13H4z"/><path d="M4 13h4l1.5 3h5L16 13h4"/>',
@@ -34,7 +52,14 @@ function icon(name) {
 }
 
 function render() {
-  if (!active()) { mounted?.remove(); mounted = null; return; }
+  if (!active()) {
+    mounted?.remove();
+    mounted = null;
+    setAppIsolation(false);
+    return;
+  }
+
+  setAppIsolation(true);
   mounted?.remove();
   const current = currentMail();
   const folders = [
@@ -57,13 +82,11 @@ function render() {
         <nav class="wem-folders">${folders.map(([id, label, count]) => `<button class="wem-folder ${id === activeFolder ? 'active' : ''}" data-folder="${id}">${icon(id === 'inbox' ? 'inbox' : id === 'sent' ? 'send' : id === 'drafts' ? 'drafts' : id === 'archive' ? 'archive' : 'star')}<span>${label}</span>${count ? `<b>${count}</b>` : ''}</button>`).join('')}</nav>
         <div class="wem-sidebar-foot"><button class="wem-mini"><span class="wem-avatar">NW</span><span><strong>NOIR WOLVEX</strong><small>PRIVATE ACCOUNT</small></span></button><button class="wem-icon-btn" title="Settings">${icon('settings')}</button></div>
       </aside>
-
       <section class="wem-list-pane">
         <header class="wem-topbar"><div><span class="wem-kicker">WOLVEX / COMMUNICATION</span><h1>MAIL</h1></div><div class="wem-top-actions"><label class="wem-search">${icon('search')}<input data-search placeholder="Search mail" /></label><button class="wem-icon-btn" title="Settings">${icon('settings')}</button></div></header>
         <div class="wem-list-head"><span>${activeFolder.toUpperCase()}</span><small>${list.length || 0} MESSAGE${list.length === 1 ? '' : 'S'}</small></div>
         <div class="wem-messages">${list.length ? list.map((mail) => `<button class="wem-mail ${mail.id === current.id ? 'selected' : ''} ${mail.unread ? 'unread' : ''}" data-mail="${mail.id}"><span class="wem-mail-avatar">${esc(mail.sender.split(' ').map((x) => x[0]).join('').slice(0,2))}</span><span class="wem-mail-main"><span class="wem-mail-row"><strong>${esc(mail.sender)}</strong><time>${esc(mail.time)}</time></span><span class="wem-mail-subject">${esc(mail.subject)}</span><span class="wem-mail-preview">${esc(mail.preview)}</span></span><span class="wem-tag">${esc(mail.tag)}</span></button>`).join('') : '<div class="wem-empty">NO MESSAGES IN THIS FOLDER</div>'}</div>
       </section>
-
       <section class="wem-reader">
         <header class="wem-reader-head"><div><span>${esc(current.tag)}</span><h2>${esc(current.subject)}</h2></div><div class="wem-reader-actions"><button data-reply>REPLY</button><button data-archive-mail>ARCHIVE</button><button data-delete-mail>DELETE</button></div></header>
         <div class="wem-sender"><span class="wem-large-avatar">${esc(current.sender.split(' ').map((x) => x[0]).join('').slice(0,2))}</span><div><strong>${esc(current.sender)}</strong><span>${esc(current.email)}</span></div><time>${esc(current.time)}</time></div>
