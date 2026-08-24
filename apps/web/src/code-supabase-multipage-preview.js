@@ -31,11 +31,16 @@ async function loadProjectFiles(projectId) {
 }
 
 function normalizePath(path) {
-  const raw = String(path || '').split('#')[0].split('?')[0].replace(/^\.\//, '').replace(/^\//, '');
+  const raw = String(path || '')
+    .split('#')[0]
+    .split('?')[0]
+    .replace(/^\.\//, '')
+    .replace(/^\//, '');
   const stack = [];
   for (const part of raw.split('/')) {
     if (!part || part === '.') continue;
-    if (part === '..') stack.pop(); else stack.push(part);
+    if (part === '..') stack.pop();
+    else stack.push(part);
   }
   return stack.join('/') || 'index.html';
 }
@@ -71,92 +76,181 @@ function resolvePath(fromPath, target) {
   return normalizePath(href.startsWith('/') ? href : [...base, href].join('/'));
 }
 
-function composePage(target, files) {
-  const html = target?.content || '<!doctype html><html><head></head><body></body></html>';
-  const htmlPath = pathFor(target, files);
-  const css = files.filter(isCss).map(f => `/* ${pathFor(f, files)} */\n${f.content || ''}`).join('\n\n');
-  const js = files.filter(isJs).map(f => `// ${pathFor(f, files)}\n${f.content || ''}`).join('\n;\n');
-
-  let page = html
-    .replace(/<link\b[^>]*href=["'][^"']+\.css["'][^>]*>/gi, '')
-    .replace(/<script\b[^>]*src=["'][^"']+\.(?:js|mjs)["'][^>]*><\/script>/gi, '');
-
-  if (css) {
-    const tag = `<style data-wolvex-preview>\n${css}\n</style>`;
-    page = /<\/head>/i.test(page) ? page.replace(/<\/head>/i, `${tag}</head>`) : `${tag}${page}`;
-  }
-  if (js) {
-    const tag = `<script data-wolvex-preview>\n${js}\n<\/script>`;
-    page = /<\/body>/i.test(page) ? page.replace(/<\/body>/i, `${tag}</body>`) : `${page}${tag}`;
-  }
-  return { page, htmlPath };
+function stripManagedLinks(doc) {
+  doc.querySelectorAll('link[rel="stylesheet"], script[src]').forEach(node => node.remove());
 }
 
-function buildRuntime(files) {
+function buildHeadHTML(doc, title) {
+  const head = doc.head.cloneNode(true);
+  stripManagedLinks(head);
+  head.querySelectorAll('script').forEach(node => node.remove());
+  if (title && !head.querySelector('title')) {
+    const titleNode = head.ownerDocument.createElement('title');
+    titleNode.textContent = title;
+    head.appendChild(titleNode);
+  }
+  return head.innerHTML;
+}
+
+function createExecutableScript(doc, code, attributes = {}) {
+  const script = doc.createElement('script');
+  Object.entries(attributes).forEach(([key, value]) => script.setAttribute(key, value));
+  script.textContent = String(code || '');
+  return script;
+}
+
+function preparePage(entry, files) {
+  const source = entry?.content || '<!doctype html><html><head></head><body></body></html>';
+  const parsed = new DOMParser().parseFromString(source, 'text/html');
+  const htmlPath = pathFor(entry, files);
+
+  const css = files
+    .filter(isCss)
+    .map(f => `/* ${pathFor(f, files)} */\n${f.content || ''}`)
+    .join('\n\n');
+
+  const projectJs = files
+    .filter(isJs)
+    .map(f => `// ${pathFor(f, files)}\n${f.content || ''}`)
+    .join('\n;\n');
+
+  const headHTML = buildHeadHTML(parsed, parsed.title || entry.name);
+  const bodyHTML = parsed.body?.innerHTML || '';
+  return { htmlPath, headHTML, bodyHTML, css, projectJs };
+}
+
+function buildRuntimeScript(files, initialPath) {
   const serializable = files
     .filter(f => f.kind === 'file')
-    .map(f => ({ path: pathFor(f, files), name: f.name, content: f.content || '', language: f.language || '' }));
+    .map(f => ({
+      path: pathFor(f, files),
+      name: f.name,
+      content: f.content || '',
+      language: f.language || ''
+    }));
   const payload = JSON.stringify(serializable).replace(/<\//g, '<\\/');
 
-  return `<script data-wolvex-runtime>(function(){
-const FILES=${payload};
-const MAP=new Map(FILES.map(f=>[f.path,f]));
-let CURRENT='index.html';
+  return `
+<script id="wolvex-runtime" data-wolvex-runtime>
+(() => {
+  const FILES = ${payload};
+  const MAP = new Map(FILES.map(file => [file.path, file]));
+  let CURRENT = ${JSON.stringify(normalizePath(initialPath))};
 
-const normalize=p=>{const raw=String(p||'').split('#')[0].split('?')[0].replace(/^\\.\\//,'').replace(/^\\//,'');const out=[];for(const part of raw.split('/')){if(!part||part==='.')continue;if(part==='..')out.pop();else out.push(part)}return out.join('/')||'index.html'};
-const resolve=(from,target)=>{const href=String(target||'').trim();if(!href||/^(?:[a-z][a-z0-9+.-]*:|\\/\\/|data:|blob:|#)/i.test(href))return null;const base=from.split('/').slice(0,-1);return normalize(href.startsWith('/')?href:[...base,href].join('/'))};
+  const normalize = (path) => {
+    const raw = String(path || '').split('#')[0].split('?')[0].replace(/^\\.\\//, '').replace(/^\\//, '');
+    const parts = [];
+    for (const part of raw.split('/')) {
+      if (!part || part === '.') continue;
+      if (part === '..') parts.pop();
+      else parts.push(part);
+    }
+    return parts.join('/') || 'index.html';
+  };
 
-const decorate=()=>{
-  document.querySelectorAll('a[href]').forEach(a=>{
-    if(a.dataset.wolvexBound==='1')return;
-    a.dataset.wolvexBound='1';
-    a.addEventListener('click',e=>{
-      const href=a.getAttribute('href')||'';
-      const target=resolve(CURRENT,href);
-      if(!target||!MAP.has(target))return;
-      e.preventDefault();
-      e.stopPropagation();
-      navigate(target);
+  const resolve = (fromPath, target) => {
+    const href = String(target || '').trim();
+    if (!href || /^(?:[a-z][a-z0-9+.-]*:|\\/\\/|data:|blob:|#)/i.test(href)) return null;
+    const base = fromPath.split('/').slice(0, -1);
+    return normalize(href.startsWith('/') ? href : [...base, href].join('/'));
+  };
+
+  const filesOfLanguage = (language, extension) =>
+    FILES.filter(file => file.language === language || (extension && new RegExp(extension, 'i').test(file.name)))
+      .map(file => file.content || '')
+      .join('\\n;\\n');
+
+  const runProjectJavaScript = () => {
+    const source = filesOfLanguage('javascript', '\\\\.(?:js|mjs)$');
+    if (!source.trim()) return;
+    const script = document.createElement('script');
+    script.setAttribute('data-wolvex-user-js', '1');
+    script.textContent = source;
+    document.body.appendChild(script);
+  };
+
+  const dispatchReadyEvents = () => {
+    try { document.dispatchEvent(new Event('DOMContentLoaded', { bubbles: true })); } catch {}
+    try { window.dispatchEvent(new Event('load')); } catch {}
+  };
+
+  const wireLinks = () => {
+    document.querySelectorAll('a[href]').forEach(anchor => {
+      if (anchor.dataset.wolvexBound === '1') return;
+      anchor.dataset.wolvexBound = '1';
+      anchor.addEventListener('click', event => {
+        const href = anchor.getAttribute('href') || '';
+        const target = resolve(CURRENT, href);
+        if (!target || !MAP.has(target)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        navigate(target, true);
+      });
     });
+  };
+
+  const render = (targetPath) => {
+    const normalized = normalize(targetPath);
+    const entry = MAP.get(normalized) || MAP.get('index.html');
+    if (!entry) return false;
+
+    CURRENT = normalize(entry.path);
+    const page = ${JSON.stringify(files)};
+    const htmlSource = entry.content || '<!doctype html><html><head></head><body></body></html>';
+    const parsed = new DOMParser().parseFromString(htmlSource, 'text/html');
+
+    document.querySelectorAll('script[data-wolvex-user-js]').forEach(node => node.remove());
+    document.title = parsed.title || entry.name || 'WOLVEX';
+    document.head.innerHTML = ${JSON.stringify('<meta name="viewport" content="width=device-width, initial-scale=1">')};
+
+    const css = filesOfLanguage('css', '\\\\.css$');
+    if (css.trim()) {
+      const style = document.createElement('style');
+      style.setAttribute('data-wolvex-user-css', '1');
+      style.textContent = css;
+      document.head.appendChild(style);
+    }
+
+    document.body.innerHTML = parsed.body?.innerHTML || '';
+    runProjectJavaScript();
+    wireLinks();
+    dispatchReadyEvents();
+    return true;
+  };
+
+  const navigate = (targetPath, push) => {
+    if (!render(targetPath)) return;
+    if (push) history.pushState({ wolvexPath: CURRENT }, '', '#' + CURRENT);
+    window.__WOLVEX_CURRENT__ = CURRENT;
+  };
+
+  window.addEventListener('popstate', () => {
+    const path = history.state?.wolvexPath || 'index.html';
+    render(path);
   });
-};
 
-const renderDocument=(targetPath)=>{
-  const normalized=normalize(targetPath);
-  const entry=MAP.get(normalized)||MAP.get('index.html');
-  if(!entry)return false;
-  CURRENT=normalize(entry.path);
-  const css=FILES.filter(f=>f.language==='css'||/\\.css$/i.test(f.name)).map(f=>f.content||'').join('\\n\\n');
-  const js=FILES.filter(f=>f.language==='javascript'||/\\.(?:js|mjs)$/i.test(f.name)).map(f=>f.content||'').join('\\n;\\n');
-  let html=entry.content||'<html><head></head><body></body></html>';
-  html=html.replace(/<link\\b[^>]*href=["'][^"']+\\.css["'][^>]*>/gi,'').replace(/<script\\b[^>]*src=["'][^"']+\\.(?:js|mjs)["'][^>]*><\\/script>/gi,'');
-  if(css){const tag='<style data-wolvex-preview>\\n'+css+'\\n</style>';html=/<\\/head>/i.test(html)?html.replace(/<\\/head>/i,tag+'</head>'):tag+html;}
-  if(js){const tag='<script data-wolvex-preview>\\n'+js+'\\n<\\/script>';html=/<\\/body>/i.test(html)?html.replace(/<\\/body>/i,tag+'</body>'):html+tag;}
-
-  const parsed=new DOMParser().parseFromString(html,'text/html');
-  document.head.innerHTML=parsed.head.innerHTML;
-  document.body.innerHTML=parsed.body.innerHTML;
-  decorate();
-  return true;
-};
-
-const navigate=target=>{if(!renderDocument(target))return;history.pushState({wolvexPath:CURRENT},'',location.href);};
-
-window.addEventListener('popstate',()=>{const target=normalize((history.state&&history.state.wolvexPath)||'index.html');renderDocument(target);});
-window.__WOLVEX_CURRENT__=()=>CURRENT;
-window.__WOLVEX_NAVIGATE__=navigate;
-window.__WOLVEX_PREVIEW_BOOT__=()=>decorate();
-})();</script>`;
+  window.__WOLVEX_CURRENT__ = CURRENT;
+  window.__WOLVEX_NAVIGATE__ = (path) => navigate(path, true);
+  window.__WOLVEX_PREVIEW_READY__ = () => wireLinks();
+  wireLinks();
+})();
+</script>`;
 }
 
 function compose(files, requestedPath = 'index.html') {
   const map = fileMap(files);
   const requested = normalizePath(requestedPath);
   const target = map.get(requested) || [...map.values()].find(isHtml);
-  if (!target) return '<!doctype html><html><body><h2>WOLVEX CODE</h2><p>Create an HTML page in the project.</p></body></html>';
-  const { page, htmlPath } = composePage(target, files);
-  const runtime = buildRuntime(files).replace("let CURRENT='index.html';", `let CURRENT=${JSON.stringify(htmlPath)};`);
-  return /<\/body>/i.test(page) ? page.replace(/<\/body>/i, `${runtime}</body>`) : `${page}${runtime}`;
+  if (!target) {
+    return '<!doctype html><html><body><h2>WOLVEX CODE</h2><p>Create an HTML page in the project.</p></body></html>';
+  }
+
+  const prepared = preparePage(target, files);
+  const runtime = buildRuntimeScript(files, prepared.htmlPath);
+  const cssTag = prepared.css ? `<style data-wolvex-user-css>${prepared.css}</style>` : '';
+  const jsTag = prepared.projectJs ? `<script data-wolvex-user-js>${prepared.projectJs}</script>` : '';
+
+  return `<!doctype html><html><head>${prepared.headHTML}${cssTag}${runtime}</head><body>${prepared.bodyHTML}${jsTag}</body></html>`;
 }
 
 async function renderVirtualPreview() {
@@ -175,6 +269,7 @@ async function renderVirtualPreview() {
 
   previewing = true;
   out.innerHTML = '';
+
   const iframe = document.createElement('iframe');
   iframe.className = 'wxc-preview-frame wxc-live-preview wxc-db-preview';
   iframe.title = 'WOLVEX Database Website Preview';
