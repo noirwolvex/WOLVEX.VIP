@@ -2,27 +2,44 @@ import './noir-home-email-launcher.css';
 
 let mounted = null;
 let observer = null;
+let retryTimer = null;
+
+const HOME_ROUTES = new Set(['#/', '#', '']);
 
 function activeRoute() {
-  return location.hash === '#/' || location.hash === '';
+  return HOME_ROUTES.has(location.hash);
 }
 
-function isHome() {
-  return activeRoute() && !!document.querySelector('.dashboard-kicker');
+function homeReady() {
+  return !!document.querySelector('.dashboard-kicker') || !!document.querySelector('#root');
 }
 
-function mount() {
-  const shouldShow = isHome();
+function unmount() {
+  mounted?.remove();
+  mounted = null;
+}
 
-  if (!shouldShow) {
-    mounted?.remove();
-    mounted = null;
+function scheduleMount() {
+  window.clearTimeout(retryTimer);
+  if (!activeRoute()) return;
+  retryTimer = window.setTimeout(() => mount(true), 120);
+}
+
+function mount(force = false) {
+  if (!activeRoute()) {
+    unmount();
     return;
   }
 
-  if (mounted?.isConnected) return;
+  if (!homeReady()) {
+    scheduleMount();
+    return;
+  }
 
-  mounted?.remove();
+  if (mounted?.isConnected && !force) return;
+
+  unmount();
+
   const launcher = document.createElement('aside');
   launcher.className = 'noir-home-shortcuts';
   launcher.setAttribute('aria-label', 'WOLVEX quick shortcuts');
@@ -101,12 +118,21 @@ function mount() {
 function sync() {
   mount();
   if (!observer) {
-    observer = new MutationObserver(() => requestAnimationFrame(mount));
+    observer = new MutationObserver(() => {
+      if (activeRoute()) requestAnimationFrame(() => mount());
+    });
     observer.observe(document.body, { childList: true, subtree: true });
   }
 }
 
 document.addEventListener('DOMContentLoaded', sync, { once: true });
-window.addEventListener('hashchange', () => requestAnimationFrame(mount));
-window.addEventListener('pageshow', () => requestAnimationFrame(mount));
+window.addEventListener('hashchange', () => {
+  if (activeRoute()) {
+    requestAnimationFrame(() => mount());
+    scheduleMount();
+  } else {
+    unmount();
+  }
+});
+window.addEventListener('pageshow', () => requestAnimationFrame(() => mount()));
 sync();
