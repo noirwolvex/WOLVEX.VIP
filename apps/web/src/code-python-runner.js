@@ -20,10 +20,7 @@ function ensureRunUI() {
   if (!btn && python) { btn = document.createElement('button'); btn.type='button'; btn.id='wxc-run-python'; btn.className='wxc-tool wxc-run-button'; btn.textContent='▶ RUN PYTHON'; actions.insertBefore(btn, actions.querySelector('#preview') || actions.firstChild); btn.addEventListener('click', runPython); }
   if (btn) { btn.style.display = python ? '' : 'none'; if (!running) btn.textContent='▶ RUN PYTHON'; }
   let stdin = document.querySelector('#wxc-python-stdin');
-  if (!stdin && python) {
-    stdin = document.createElement('textarea'); stdin.id='wxc-python-stdin'; stdin.rows=2; stdin.placeholder='STDIN · optional input, one value per line';
-    const console = document.querySelector('.wxc-console'); if (console) console.insertBefore(stdin, console.querySelector('.wxc-console-body'));
-  }
+  if (!stdin && python) { stdin = document.createElement('textarea'); stdin.id='wxc-python-stdin'; stdin.rows=3; stdin.placeholder='PYTHON STDIN · one value per line\nExample: 10\n+\n5'; const console=document.querySelector('.wxc-console'); if(console) console.insertBefore(stdin, console.querySelector('.wxc-console-body')); }
   if (stdin) stdin.style.display = python ? '' : 'none';
   return true;
 }
@@ -57,7 +54,7 @@ async function runPython(){
   const file=currentFile(); if(!isPythonFile(file)){ensureRunUI();return;}
   stopWorker(); setRunning(true);
   const stdinValue=document.querySelector('#wxc-python-stdin')?.value||'';
-  const stdinLines=stdinValue.split(/\r?\n/);
+  const stdinLines=stdinValue===''?[]:stdinValue.split(/\r?\n/);
   showTerminal(`<b>WOLVEX PYTHON RUNNER</b><br>▶ ${esc(file.name)}<br><span>Starting isolated Python worker…</span>`);
   worker=makeWorker();
   const timeout=setTimeout(()=>{stopWorker();showTerminal('<b>RUN TIMEOUT</b><br>Process exceeded the 5 second execution limit and was terminated.','error');},5000);
@@ -67,6 +64,6 @@ async function runPython(){
 }
 function bind(){
   if(!active())return; ensureRunUI();
-  if(!document.querySelector('#wxc-python-runner-styles')){const style=document.createElement('style');style.id='wxc-python-runner-styles';style.textContent=`#wxc-run-python{border-color:rgba(159,223,255,.28);color:#9fdfff;background:rgba(159,223,255,.06)}#wxc-run-python:hover{box-shadow:0 0 28px rgba(159,223,255,.13)}#wxc-run-python:disabled{opacity:.7;cursor:wait}#wxc-run-python.is-running{border-color:rgba(244,211,94,.32);color:#f4d35e;background:rgba(244,211,94,.05)}#wxc-python-stdin{width:100%;margin:10px 12px 0;min-height:56px;resize:vertical;border:1px solid rgba(159,223,255,.14);border-radius:12px;background:rgba(0,0,0,.22);color:#dcebf3;padding:10px 12px;font:11px/1.6 "Cascadia Code","SFMono-Regular",Consolas,monospace;outline:none;box-sizing:border-box}#wxc-python-stdin::placeholder{color:rgba(255,255,255,.3)}#wxc-python-stdin:focus{border-color:rgba(159,223,255,.35);box-shadow:0 0 24px rgba(159,223,255,.06)}.wxc-run-terminal{font:11px/1.75 "Cascadia Code","SFMono-Regular",Consolas,monospace;color:rgba(255,255,255,.62);white-space:pre-wrap}.wxc-run-terminal b{color:#9fdfff}.wxc-run-terminal pre{white-space:pre-wrap;margin:8px 0 0;color:#ffaaa8}.wxc-run-line{font:11px/1.7 "Cascadia Code","SFMono-Regular",Consolas,monospace;white-space:pre-wrap;margin-top:8px;padding:8px 10px;border-left:2px solid rgba(159,223,255,.2);background:rgba(159,223,255,.025)}.wxc-run-stdout{color:rgba(255,255,255,.78)}.wxc-run-stderr{color:#ffaaa8;border-left-color:rgba(255,120,120,.35)}.wxc-run-ok{margin-top:10px;color:#9fdfff;font:10px/1.7 "Cascadia Code","SFMono-Regular",Consolas,monospace}.wxc-run-error{border-color:rgba(255,120,120,.2);color:#ffaaa8}`;document.head.appendChild(style);}
+  if(!document.querySelector('#wxc-python-runner-styles')){const style=document.createElement('style');style.id='wxc-python-runner-styles';style.textContent=`#wxc-run-python{border-color:rgba(159,223,255,.28);color:#9fdfff;background:rgba(159,223,255,.06)}#wxc-run-python:hover{box-shadow:0 0 28px rgba(159,223,255,.13)}#wxc-run-python:disabled{opacity:.7;cursor:wait}#wxc-run-python.is-running{border-color:rgba(244,211,94,.32);color:#f4d35e;background:rgba(244,211,94,.05)}#wxc-python-stdin{width:calc(100% - 24px);margin:10px 12px 0;min-height:70px;resize:vertical;border:1px solid rgba(159,223,255,.14);border-radius:12px;background:rgba(0,0,0,.22);color:#dcebf3;padding:10px 12px;font:11px/1.6 "Cascadia Code","SFMono-Regular",Consolas,monospace;outline:none;box-sizing:border-box}#wxc-python-stdin::placeholder{color:rgba(255,255,255,.3)}#wxc-python-stdin:focus{border-color:rgba(159,223,255,.35);box-shadow:0 0 24px rgba(159,223,255,.06)}.wxc-run-terminal{font:11px/1.75 "Cascadia Code","SFMono-Regular",Consolas,monospace;color:rgba(255,255,255,.62);white-space:pre-wrap}.wxc-run-terminal b{color:#9fdfff}.wxc-run-terminal pre{white-space:pre-wrap;margin:8px 0 0;color:#ffaaa8}.wxc-run-line{font:11px/1.7 "Cascadia Code","SFMono-Regular",Consolas,monospace;white-space:pre-wrap;margin-top:8px;padding:8px 10px;border-left:2px solid rgba(159,223,255,.2);background:rgba(159,223,255,.025)}.wxc-run-stdout{color:rgba(255,255,255,.78)}.wxc-run-stderr{color:#ffaaa8;border-left-color:rgba(255,120,120,.35)}.wxc-run-ok{margin-top:10px;color:#9fdfff;font:10px/1.7 "Cascadia Code","SFMono-Regular",Consolas,monospace}.wxc-run-error{border-color:rgba(255,120,120,.2);color:#ffaaa8}`;document.head.appendChild(style);}
 }
 window.addEventListener('hashchange',()=>{stopWorker();setTimeout(bind,120)});window.addEventListener('pageshow',()=>setTimeout(bind,120));document.addEventListener('DOMContentLoaded',bind,{once:true});setTimeout(bind,250);setInterval(()=>{if(active())bind()},500);
