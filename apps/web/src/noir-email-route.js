@@ -24,7 +24,7 @@ function icon(name) {
     archive:'<path d="M4 6h16v3H4z"/><path d="M5.5 9h13v9h-13z"/><path d="M9 13h6"/>',
     trash:'<path d="M5 7h14"/><path d="M9 7V4h6v3"/><path d="m7 7 1 13h8l1-13"/>',
     search:'<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/>',
-    settings:'<circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3 1a7 7 0 0 0-2.1-1.2L14 3h-4l-.5 2.7a7 7 0 0 0-2.1 1.2l-2.3-1-2 3.4 2 1.5A7 7 0 0 0 5 12a7 7 0 0 0 .1 1.2l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 2.1 1.2L10 21h4l.5-2.7a7 7 0 0 0 2.1-1.2l2.3 1 2-3.4-2-1.5A7 7 0 0 0 19 12Z"/>'
+    settings:'<circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3 1a7 7 0 0 0-2.1-1.2L14 3h-4l-.5 2.7a7 7 0 0 0-2.1 1.2l-2.3-1-2 3.4 2 1.5A7 7 0 0 0 5 12a7 7 0 0 0 .1 1.2l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 2.1 1.2L10 21h4l.5-2.7a7 7 0 0 0 2.1-1.2l2.3 1 2 3.4-2 1.5A7 7 0 0 0 19 12Z"/>'
   };
   return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${map[name] || ''}</svg>`;
 }
@@ -74,7 +74,7 @@ function markRead(id) {
   const mail = mails.find((item) => item.id === id);
   if (!mail || mail.is_read || mail.recipient_id !== user.id) return;
   mail.is_read = true;
-  supabase.from('wolvex_mail_messages').update({ is_read: true, updated_at: new Date().toISOString() }).eq('id', id).eq('recipient_id', user.id).then(() => {});
+  void supabase.from('wolvex_mail_messages').update({ is_read: true, updated_at: new Date().toISOString() }).eq('id', id).eq('recipient_id', user.id);
 }
 async function sendMail(recipientEmail, subject, body) {
   const { error } = await supabase.rpc('send_wolvex_mail', { p_recipient_email: recipientEmail.trim(), p_subject: subject.trim(), p_body: body.trim() });
@@ -125,19 +125,18 @@ function renderShell() {
       </section>
     </div>
     <div class="wem-compose-modal" data-modal hidden><div class="wem-modal-card"><div class="wem-modal-head"><strong>NEW MESSAGE</strong><button data-close>×</button></div><label>TO<input data-to placeholder="recipient@wolvex.vip"></label><label>SUBJECT<input data-subject placeholder="Subject"></label><label>MESSAGE<textarea data-body rows="8" placeholder="Write your message..."></textarea></label><div class="wem-modal-actions"><button data-close>DISCARD</button><button class="primary" data-send>SEND</button></div></div></div>`;
-  const search = mounted.querySelector('[data-search]');
-  search?.addEventListener('input', (event) => { const q = event.target.value.toLowerCase().trim(); mounted.querySelectorAll('[data-mail]').forEach((button) => { button.hidden = q && !button.textContent.toLowerCase().includes(q); }); });
+  mounted.querySelector('[data-search]')?.addEventListener('input', (event) => { const q = event.target.value.toLowerCase().trim(); mounted.querySelectorAll('[data-mail]').forEach((button) => { button.hidden = q && !button.textContent.toLowerCase().includes(q); }); });
   mounted.querySelectorAll('[data-folder]').forEach((button) => button.addEventListener('click', () => { activeFolder = button.dataset.folder; selectedId = visibleMails()[0]?.id || null; renderShell(); }));
-  mounted.querySelectorAll('[data-mail]').forEach((button) => button.addEventListener('click', async () => { selectedId = button.dataset.mail; markRead(selectedId); renderShell(); }));
-  mounted.querySelector('[data-compose]')?.addEventListener('click', () => { mounted.querySelector('[data-modal]').hidden = false; mounted.querySelector('[data-to']')?.focus(); });
+  mounted.querySelectorAll('[data-mail]').forEach((button) => button.addEventListener('click', () => { selectedId = button.dataset.mail; markRead(selectedId); renderShell(); }));
+  mounted.querySelector('[data-compose]')?.addEventListener('click', () => { const modal = mounted.querySelector('[data-modal]'); modal.hidden = false; modal.querySelector('[data-to]')?.focus(); });
   mounted.querySelectorAll('[data-close]').forEach((button) => button.addEventListener('click', () => { mounted.querySelector('[data-modal]').hidden = true; }));
   mounted.querySelector('[data-send]')?.addEventListener('click', async () => {
-    const modal = mounted.querySelector('[data-modal]'); const to = mounted.querySelector('[data-to]').value; const subject = mounted.querySelector('[data-subject]').value; const body = mounted.querySelector('[data-body]').value; const button = mounted.querySelector('[data-send]');
+    const modal = mounted.querySelector('[data-modal]'); const to = modal.querySelector('[data-to]').value; const subject = modal.querySelector('[data-subject]').value; const body = modal.querySelector('[data-body]').value; const button = modal.querySelector('[data-send]');
     if (!to || !body) return;
     button.disabled = true; button.textContent = 'SENDING…';
     try { await sendMail(to, subject, body); modal.hidden = true; toast('MESSAGE SENT'); } catch (error) { toast(error?.message || 'MESSAGE FAILED'); } finally { button.disabled = false; button.textContent = 'SEND'; }
   });
-  mounted.querySelector('[data-reply]')?.addEventListener('click', () => { const modal = mounted.querySelector('[data-modal]'); modal.hidden = false; const currentMail = selectedMail(); if (currentMail) { modal.querySelector('[data-to]').value = currentMail.sender_id === user.id ? currentMail.recipient_email : currentMail.sender_email; modal.querySelector('[data-subject]').value = currentMail.subject.startsWith('Re:') ? currentMail.subject : `Re: ${currentMail.subject}`; } });
+  mounted.querySelector('[data-reply]')?.addEventListener('click', () => { const modal = mounted.querySelector('[data-modal]'); const currentMail = selectedMail(); modal.hidden = false; if (currentMail) { modal.querySelector('[data-to]').value = currentMail.sender_id === user.id ? currentMail.recipient_email : currentMail.sender_email; modal.querySelector('[data-subject]').value = currentMail.subject?.startsWith('Re:') ? currentMail.subject : `Re: ${currentMail.subject || ''}`; } });
   mounted.querySelector('[data-archive-mail]')?.addEventListener('click', async () => { try { await moveSelected('archive'); toast('MESSAGE ARCHIVED'); } catch (error) { toast(error?.message || 'ARCHIVE FAILED'); } });
   mounted.querySelector('[data-delete-mail]')?.addEventListener('click', async () => { try { await moveSelected('trash'); toast('MESSAGE MOVED TO TRASH'); } catch (error) { toast(error?.message || 'DELETE FAILED'); } });
 }
@@ -145,8 +144,16 @@ function toast(message) { const node = document.createElement('div'); node.class
 async function render() {
   if (!active()) { mounted?.remove(); mounted = null; setAppIsolation(false); return; }
   setAppIsolation(true);
-  try { if (!(await loadSession())) return; await loadMails(); mounted?.remove(); mounted = document.createElement('main'); mounted.id = 'wolvex-email-page'; document.body.appendChild(mounted); selectedId = visibleMails()[0]?.id || null; renderShell(); if (selectedId) markRead(selectedId); }
-  catch (error) { mounted?.remove(); mounted = document.createElement('main'); mounted.id = 'wolvex-email-page'; mounted.innerHTML = `<div class="wem-empty">UNABLE TO LOAD WOLVEX MAIL<br><small>${esc(error?.message || 'Please refresh and try again.')}</small></div>`; document.body.appendChild(mounted); }
+  try {
+    if (!(await loadSession())) return;
+    await loadMails();
+    mounted?.remove(); mounted = document.createElement('main'); mounted.id = 'wolvex-email-page'; document.body.appendChild(mounted);
+    selectedId = visibleMails()[0]?.id || null;
+    renderShell();
+    if (selectedId) markRead(selectedId);
+  } catch (error) {
+    mounted?.remove(); mounted = document.createElement('main'); mounted.id = 'wolvex-email-page'; mounted.innerHTML = `<div class="wem-empty">UNABLE TO LOAD WOLVEX MAIL<br><small>${esc(error?.message || 'Please refresh and try again.')}</small></div>`; document.body.appendChild(mounted);
+  }
 }
 window.addEventListener('hashchange', () => void render());
 document.addEventListener('DOMContentLoaded', () => void render(), { once:true });
