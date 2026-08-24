@@ -1,70 +1,91 @@
-/* WOLVEX DRAWING — single visual surface */
+/* WOLVEX DRAWING — one visual drawing surface, Fabric-safe layout */
 #noir-drawing .draw-stage-wrap,
 #noir-drawing .draw-stage-wrap::before,
-#noir-drawing .draw-stage-wrap::after {
+#noir-drawing .draw-stage-wrap::after,
+#noir-drawing .draw-stage::before,
+#noir-drawing .draw-stage::after {
   background: transparent !important;
   border: 0 !important;
   box-shadow: none !important;
-  border-radius: 0 !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
-  padding: 0 !important;
 }
 
 #noir-drawing .draw-stage-wrap {
   display: flex !important;
   flex-direction: column !important;
   min-width: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
 }
 
 #noir-drawing .draw-stage {
   position: relative !important;
   flex: 1 1 auto !important;
   min-height: 600px !important;
+  width: 100% !important;
   margin: 0 !important;
-  padding: 18px !important;
+  padding: 0 !important;
   overflow: hidden !important;
   display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  background:
-    radial-gradient(circle at 18% 14%, rgba(159,223,255,.08), transparent 28%),
-    radial-gradient(circle at 82% 86%, rgba(244,211,94,.055), transparent 26%),
-    #060a0f !important;
-  border: 1px solid rgba(255,255,255,.105) !important;
-  border-radius: 26px !important;
-  box-shadow:
-    inset 0 1px rgba(255,255,255,.06),
-    0 34px 110px rgba(0,0,0,.42) !important;
+  align-items: stretch !important;
+  justify-content: stretch !important;
 }
 
+/* THE ONLY visible surface in the drawing area. */
 #noir-drawing .draw-canvas-frame {
-  display: contents !important;
-  width: auto !important;
-  height: auto !important;
-  min-height: 0 !important;
+  position: relative !important;
+  display: flex !important;
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 600px !important;
   max-width: none !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
-  overflow: visible !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  border: 1px solid rgba(255,255,255,.10) !important;
+  border-radius: 26px !important;
+  background:
+    radial-gradient(circle at 18% 14%, rgba(159,223,255,.075), transparent 28%),
+    radial-gradient(circle at 82% 86%, rgba(244,211,94,.05), transparent 26%),
+    #060a0f !important;
+  box-shadow:
+    inset 0 1px rgba(255,255,255,.06),
+    0 30px 100px rgba(0,0,0,.40) !important;
 }
 
 #noir-drawing .draw-canvas-frame::before {
-  display: none !important;
+  content: "" !important;
+  position: absolute !important;
+  inset: 0 !important;
+  pointer-events: none !important;
+  background: radial-gradient(circle at 50% 46%, rgba(159,223,255,.035), transparent 42%) !important;
+  z-index: 0 !important;
 }
 
-#noir-drawing canvas {
+/* Fabric injects .canvas-container around the real canvas. */
+#noir-drawing .draw-canvas-frame > .canvas-container,
+#noir-drawing .draw-canvas-frame .canvas-container {
+  position: relative !important;
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  z-index: 1 !important;
+}
+
+#noir-drawing .draw-canvas-frame canvas {
   display: block !important;
   width: 100% !important;
   height: 100% !important;
-  max-width: 100% !important;
-  max-height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
   border: 0 !important;
   outline: 0 !important;
-  border-radius: 14px !important;
-  background: #060a0f !important;
+  border-radius: 0 !important;
+  background: transparent !important;
   box-shadow: none !important;
   touch-action: none !important;
 }
@@ -80,13 +101,19 @@
 }
 
 @media (max-width: 1000px) {
-  #noir-drawing .draw-stage { min-height: 58vh !important; }
+  #noir-drawing .draw-stage,
+  #noir-drawing .draw-canvas-frame {
+    min-height: 58vh !important;
+  }
 }
 
 @media (max-width: 680px) {
-  #noir-drawing .draw-stage {
+  #noir-drawing .draw-stage,
+  #noir-drawing .draw-canvas-frame {
     min-height: 56vh !important;
-    padding: 10px !important;
+  }
+
+  #noir-drawing .draw-canvas-frame {
     border-radius: 20px !important;
   }
 }
