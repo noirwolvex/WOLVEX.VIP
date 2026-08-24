@@ -1,5 +1,6 @@
 import './noir-home-email-launcher.css';
 import './noir-professional-profile-home-fix.js';
+import './noir-creativity-back-button.js';
 
 let mounted = null;
 let observer = null;
@@ -126,21 +127,10 @@ function mount(force = false) {
     </button>
   `;
 
-  launcher.querySelector('.nhel-mail-card')?.addEventListener('click', () => {
-    window.location.hash = '#/email';
-  });
-
-  launcher.querySelector('.nhel-professional-card')?.addEventListener('click', () => {
-    window.location.hash = '#/professional-profile';
-  });
-
-  launcher.querySelector('.nhel-community-card')?.addEventListener('click', () => {
-    window.location.hash = '#/community-hub';
-  });
-
-  launcher.querySelector('.nhel-creativity-card')?.addEventListener('click', () => {
-    window.location.hash = '#/creativity';
-  });
+  launcher.querySelector('.nhel-mail-card')?.addEventListener('click', () => { window.location.hash = '#/email'; });
+  launcher.querySelector('.nhel-professional-card')?.addEventListener('click', () => { window.location.hash = '#/professional-profile'; });
+  launcher.querySelector('.nhel-community-card')?.addEventListener('click', () => { window.location.hash = '#/community-hub'; });
+  launcher.querySelector('.nhel-creativity-card')?.addEventListener('click', () => { window.location.hash = '#/creativity'; });
 
   document.body.appendChild(launcher);
   mounted = launcher;
@@ -150,21 +140,12 @@ function sync() {
   canonicalizeHome();
   mount();
   if (!observer) {
-    observer = new MutationObserver(() => {
-      if (activeRoute()) requestAnimationFrame(() => mount());
-    });
+    observer = new MutationObserver(() => { if (activeRoute()) requestAnimationFrame(() => mount()); });
     observer.observe(document.body, { childList: true, subtree: true });
   }
 }
 
 document.addEventListener('DOMContentLoaded', sync, { once: true });
-window.addEventListener('hashchange', () => {
-  if (activeRoute()) {
-    requestAnimationFrame(() => mount());
-    scheduleMount();
-  } else {
-    unmount();
-  }
-});
+window.addEventListener('hashchange', () => { if (activeRoute()) { requestAnimationFrame(() => mount()); scheduleMount(); } else unmount(); });
 window.addEventListener('pageshow', () => requestAnimationFrame(() => mount()));
 sync();
