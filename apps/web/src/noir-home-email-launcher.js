@@ -4,10 +4,18 @@ let mounted = null;
 let observer = null;
 let retryTimer = null;
 
-const HOME_ROUTES = new Set(['#/', '#/home', '#', '']);
+// Canonical Home route: #/home. The root hash is redirected here so the app has one Home URL.
+const HOME_ROUTE = '#/home';
+
+function canonicalizeHome() {
+  if (location.hash === '' || location.hash === '#' || location.hash === '#/') {
+    history.replaceState(null, '', `${location.pathname}${HOME_ROUTE}${location.search}`);
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+  }
+}
 
 function activeRoute() {
-  return HOME_ROUTES.has(location.hash);
+  return location.hash === HOME_ROUTE;
 }
 
 function homeReady() {
@@ -26,6 +34,8 @@ function scheduleMount() {
 }
 
 function mount(force = false) {
+  canonicalizeHome();
+
   if (!activeRoute()) {
     unmount();
     return;
@@ -116,6 +126,7 @@ function mount(force = false) {
 }
 
 function sync() {
+  canonicalizeHome();
   mount();
   if (!observer) {
     observer = new MutationObserver(() => {
