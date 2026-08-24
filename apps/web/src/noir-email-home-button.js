@@ -8,18 +8,19 @@ function mount() {
   const page = document.getElementById('wolvex-email-page');
   if (!page || !active() || page.querySelector('[data-email-home]')) return;
 
-  const sidebar = page.querySelector('.wem-sidebar');
   const compose = page.querySelector('[data-compose]');
-  if (!sidebar || !compose) return;
+  if (!compose) return;
 
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'wem-home-button';
   button.dataset.emailHome = 'true';
   button.innerHTML = '<span class="wem-home-arrow">←</span><span><strong>BACK TO WOLVEX</strong><small>HOME</small></span>';
-  button.addEventListener('click', () => {
-    window.location.hash = '#/';
-  });
+  button.addEventListener('click', (event) => {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    window.location.hash = '#/home';
+  }, true);
 
   compose.insertAdjacentElement('afterend', button);
 }
@@ -31,7 +32,7 @@ function sync() {
 
 function boot() {
   sync();
-  const observer = new MutationObserver(() => sync());
+  const observer = new MutationObserver(sync);
   observer.observe(document.body, { childList: true, subtree: true });
 }
 
