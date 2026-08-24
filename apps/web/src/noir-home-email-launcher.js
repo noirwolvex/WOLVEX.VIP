@@ -1,7 +1,5 @@
 import './noir-home-email-launcher.css';
-import './noir-professional-profile-home-fix.js';
 import './noir-creativity-back-button.js';
-import './noir-professional-extensions.js';
 
 let mounted = null;
 let observer = null;
@@ -118,7 +116,7 @@ function mount(force = false) {
       <span class="nhel-creativity-orb" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
           <path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z"/>
-          <path d="m18.2 14.5.8 2.3 2.3.8-2.3.8-.8 2.3-.8-2.3-2.3-.8 2.3-.8.8-2.3Z"/>
+          <path d="m18.2 14.5.8 2.3 2.3.8-.8 2.3-.8-2.3-2.3-.8 2.3-.8.8-2.3Z"/>
         </svg>
       </span>
       <span class="nhel-title">CREATIVITY</span>
