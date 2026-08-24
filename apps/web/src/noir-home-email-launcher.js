@@ -1,25 +1,26 @@
 import './noir-home-email-launcher.css';
 
-const SELECTOR = '.dashboard-center';
 let mounted = null;
 let observer = null;
-
-function isHome(page) {
-  return !!page?.querySelector('.dashboard-kicker')?.textContent?.includes('HOME / PERSONAL FEED');
-}
 
 function activeRoute() {
   return location.hash === '#/' || location.hash === '';
 }
 
+function isHome() {
+  return activeRoute() && !!document.querySelector('.dashboard-kicker');
+}
+
 function mount() {
-  const page = [...document.querySelectorAll(SELECTOR)].find(isHome);
-  if (!page || !activeRoute()) {
+  const shouldShow = isHome();
+
+  if (!shouldShow) {
     mounted?.remove();
     mounted = null;
     return;
   }
-  if (mounted?.isConnected && page.contains(mounted)) return;
+
+  if (mounted?.isConnected) return;
 
   mounted?.remove();
   const launcher = document.createElement('aside');
@@ -44,10 +45,13 @@ function mount() {
       <span class="nhel-arrow" aria-hidden="true">↗</span>
     </button>
   `;
+
   launcher.querySelector('button')?.addEventListener('click', () => {
     window.location.hash = '#/email';
   });
-  page.appendChild(launcher);
+
+  // Keep the launcher outside the Home page DOM so Home re-renders cannot remove it.
+  document.body.appendChild(launcher);
   mounted = launcher;
 }
 
