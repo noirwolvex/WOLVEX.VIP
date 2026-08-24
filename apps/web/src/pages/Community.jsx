@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { supabase } from '../lib/supabase';
 import '../community-space.css';
 
 function markFromName(name = 'C') { return name.trim().charAt(0).toUpperCase() || 'C'; }
@@ -6,7 +7,7 @@ function CommunityAvatar({ community, large = false }) {
   return <div className={large ? 'community-avatar community-avatar-large' : 'community-avatar'}>{community?.image ? <img src={community.image} alt="" /> : <span>{markFromName(community?.name)}</span>}</div>;
 }
 
-function CreateCommunity({ onCreate, onCancel }) {
+function CreateCommunity({ user, onCreate, onCancel }) {
   const inputRef = useRef(null);
   const [name, setName] = useState(''); const [description, setDescription] = useState(''); const [image, setImage] = useState(''); const [error, setError] = useState('');
   const readImage = (file) => {
@@ -15,10 +16,16 @@ function CreateCommunity({ onCreate, onCancel }) {
     if (file.size > 5 * 1024 * 1024) { setError('Community image must be 5MB or smaller.'); return; }
     const reader = new FileReader(); reader.onload = () => { setImage(String(reader.result || '')); setError(''); }; reader.readAsDataURL(file);
   };
-  const submit = (event) => {
+  const submit = async (event) => {
     event.preventDefault(); const cleanName = name.trim();
     if (cleanName.length < 2) { setError('Give your community a name.'); return; }
-    onCreate({ id: `${cleanName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'community'}-${Date.now()}`, name: cleanName, description: description.trim() || 'A new community inside WOLVEX.', image, members: 1, channels: ['general'], createdAt: new Date().toISOString() });
+    if (!user?.id) { setError('Your session is not ready. Please sign in again.'); return; }
+    setError('');
+    const slugBase = cleanName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'community';
+    const payload = { owner_id: user.id, slug: `${slugBase}-${crypto.randomUUID().slice(0, 8)}`, name: cleanName, description: description.trim() || 'A new community inside WOLVEX.', image: image || null, members: 1, channels: ['general'] };
+    const { data, error: saveError } = await supabase.from('communities').insert(payload).select('id, slug, name, description, image, members, channels, created_at').single();
+    if (saveError) { console.error('[WOLVEX] Unable to create community:', saveError); setError(saveError.message || 'Unable to create the community.'); return; }
+    onCreate({ id: data.id, slug: data.slug, name: data.name, description: data.description, image: data.image || '', members: data.members || 1, channels: Array.isArray(data.channels) ? data.channels : ['general'], createdAt: data.created_at });
   };
   return <section className="community-create-screen">
     <div className="community-page-aurora" aria-hidden="true" />
@@ -39,9 +46,9 @@ function openCommunityChat(community) {
   window.location.hash = `#/community/${encodeURIComponent(community.id)}`;
 }
 
-export default function Community({ communities, setCommunities, onBack }) {
+export default function Community({ user, communities, setCommunities, onBack }) {
   const [mode, setMode] = useState('list');
-  if (mode === 'create') return <CreateCommunity onCancel={() => setMode('list')} onCreate={(community) => { setCommunities((current) => [...current, community]); openCommunityChat(community); }} />;
+  if (mode === 'create') return <CreateCommunity user={user} onCancel={() => setMode('list')} onCreate={(community) => { setCommunities((current) => [...current, community]); openCommunityChat(community); }} />;
   return <section className="community-space-page">
     <div className="community-page-aurora" aria-hidden="true" />
     <header className="community-page-head"><div><button type="button" className="community-back-button" onClick={onBack}>← NOIR WOLVEX</button><p className="community-kicker">NOIR / COMMUNITY</p><h1>Your <em>communities.</em></h1><p>Build a new space or step back into a community you already created.</p></div><button type="button" className="community-head-create" onClick={() => setMode('create')}>＋ CREATE COMMUNITY</button></header>
