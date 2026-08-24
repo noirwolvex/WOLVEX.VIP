@@ -1,16 +1,8 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { supabase } from '../lib/supabase';
 import './home-community-cards.css';
 
-const CARDS = [
-  { image: 'https://i.pravatar.cc/160?img=12', name: 'NOIR', subtitle: 'Creative Visionary & Artist' },
-  { image: 'https://i.pravatar.cc/160?img=32', name: 'ALEX', subtitle: 'Digital Designer & Strategist' },
-  { image: 'https://i.pravatar.cc/160?img=47', name: 'MAYA', subtitle: 'Visual Creator & Storyteller' },
-  { image: 'https://i.pravatar.cc/160?img=5', name: 'LUNA', subtitle: 'Creative Director & Maker' },
-  { image: 'https://i.pravatar.cc/160?img=15', name: 'ELI', subtitle: 'Motion Artist & Visual Thinker' },
-  { image: 'https://i.pravatar.cc/160?img=25', name: 'NOVA', subtitle: 'Digital Artist & Explorer' },
-];
-
-function CommunityCard({ card, index }) {
+function CommunityCard({ card, index, onOpen }) {
   const cardRef = useRef(null);
 
   useEffect(() => {
@@ -83,7 +75,7 @@ function CommunityCard({ card, index }) {
     };
   }, []);
 
-  return <article ref={cardRef} className="home-community-card animate__animated animate__fadeInUp" style={{ animationDelay: `${220 + index * 90}ms`, animationFillMode: 'both' }}>
+  return <article ref={cardRef} className="home-community-card animate__animated animate__fadeInUp" style={{ animationDelay: `${220 + index * 90}ms`, animationFillMode: 'both' }} onClick={() => onOpen(card)} role="button" tabIndex={0} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onOpen(card); } }}>
     <div className="home-community-card-noise" />
     <div className="home-community-gold-glow" />
     <div className="home-community-gold-blob" />
@@ -99,8 +91,79 @@ function CommunityCard({ card, index }) {
   </article>;
 }
 
+function StoryViewer({ user, onClose }) {
+  const [index, setIndex] = useState(0);
+  const stories = user?.stories || [];
+  const current = stories[index];
+
+  useEffect(() => {
+    if (!current) return undefined;
+    let closed = false;
+    const markViewed = async () => {
+      const { data: { user: sessionUser } } = await supabase.auth.getUser();
+      if (!sessionUser) return;
+      await supabase.from('story_views').upsert({ story_id: current.id, viewer_id: sessionUser.id, viewed_at: new Date().toISOString() });
+    };
+    void markViewed();
+    const timer = setTimeout(() => {
+      if (closed) return;
+      setIndex((value) => {
+        if (value + 1 < stories.length) return value + 1;
+        onClose();
+        return value;
+      });
+    }, current.media_type === 'video' ? 15000 : 5000);
+    return () => {
+      closed = true;
+      clearTimeout(timer);
+    };
+  }, [current, onClose, stories.length]);
+
+  if (!current) return null;
+
+  return <div style={{ position: 'fixed', inset: 0, zIndex: 99999, background: 'rgba(0,0,0,.92)', display: 'grid', placeItems: 'center', padding: 24 }} onClick={onClose}>
+    <div style={{ position: 'relative', width: 'min(430px, 92vw)', height: 'min(780px, 88vh)', overflow: 'hidden', borderRadius: 24, background: '#050505', boxShadow: '0 30px 100px rgba(0,0,0,.6)' }} onClick={(event) => event.stopPropagation()}>
+      <div style={{ position: 'absolute', left: 12, right: 12, top: 10, zIndex: 3, display: 'flex', gap: 4 }}>
+        {stories.map((story, storyIndex) => <span key={story.id} style={{ flex: 1, height: 3, borderRadius: 99, background: storyIndex <= index ? '#fff' : 'rgba(255,255,255,.35)' }} />)}
+      </div>
+      <button type="button" onClick={onClose} aria-label="Close story" style={{ position: 'absolute', top: 24, right: 14, zIndex: 4, width: 36, height: 36, border: 0, borderRadius: 999, background: 'rgba(0,0,0,.35)', color: '#fff', fontSize: 24, cursor: 'pointer' }}>×</button>
+      <div style={{ position: 'absolute', top: 22, left: 16, zIndex: 4, display: 'flex', alignItems: 'center', gap: 10, color: '#fff' }}>
+        <img src={user.image} alt="" style={{ width: 34, height: 34, borderRadius: '50%', objectFit: 'cover' }} />
+        <div><strong style={{ display: 'block', fontSize: 13 }}>{user.name}</strong><span style={{ display: 'block', fontSize: 11, opacity: .7 }}>{current.caption || 'WOLVEX STORY'}</span></div>
+      </div>
+      {current.media_type === 'video' ? <video src={current.media_url} autoPlay playsInline controls style={{ width: '100%', height: '100%', objectFit: 'contain', background: '#000' }} /> : <img src={current.media_url} alt={current.caption || `${user.name} story`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
+      <button type="button" aria-label="Previous story" onClick={() => setIndex((value) => Math.max(0, value - 1))} style={{ position: 'absolute', left: 8, top: '50%', transform: 'translateY(-50%)', width: 42, height: 60, border: 0, background: 'transparent', color: '#fff', fontSize: 34, cursor: 'pointer' }}>‹</button>
+      <button type="button" aria-label="Next story" onClick={() => { if (index + 1 < stories.length) setIndex((value) => value + 1); else onClose(); }} style={{ position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)', width: 42, height: 60, border: 0, background: 'transparent', color: '#fff', fontSize: 34, cursor: 'pointer' }}>›</button>
+    </div>
+  </div>;
+}
+
 export default function HomeCommunityCards() {
   const scrollerRef = useRef(null);
+  const [users, setUsers] = useState([]);
+  const [selectedUser, setSelectedUser] = useState(null);
+
+  useEffect(() => {
+    let mounted = true;
+    const loadStories = async () => {
+      const now = new Date().toISOString();
+      const { data, error } = await supabase.from('stories').select('id,user_id,media_url,media_type,caption,created_at,expires_at,profiles!stories_user_id_fkey(id,username,display_name,avatar_url,bio)').gt('expires_at', now).order('created_at', { ascending: true }).limit(100);
+      if (error || !mounted) return;
+      const grouped = new Map();
+      for (const story of data || []) {
+        const profile = story.profiles || {};
+        if (!grouped.has(story.user_id)) {
+          grouped.set(story.user_id, { id: story.user_id, name: profile.display_name || profile.username || 'WOLVEX', username: profile.username || '', subtitle: profile.bio || 'WOLVEX CREATOR', image: profile.avatar_url || '', stories: [] });
+        }
+        grouped.get(story.user_id).stories.push({ id: story.id, media_url: story.media_url, media_type: story.media_type, caption: story.caption || '', created_at: story.created_at, expires_at: story.expires_at });
+      }
+      setUsers([...grouped.values()].sort((a, b) => new Date(b.stories[b.stories.length - 1].created_at) - new Date(a.stories[a.stories.length - 1].created_at)).slice(0, 24));
+    };
+    void loadStories();
+    const channel = supabase.channel('wolvex-home-stories').on('postgres_changes', { event: '*', schema: 'public', table: 'stories' }, loadStories).subscribe();
+    const timer = setInterval(loadStories, 60000);
+    return () => { mounted = false; clearInterval(timer); supabase.removeChannel(channel); };
+  }, []);
 
   const scroll = (direction) => {
     const el = scrollerRef.current;
@@ -109,13 +172,18 @@ export default function HomeCommunityCards() {
     el.scrollBy({ left: direction * distance, behavior: 'smooth' });
   };
 
-  return <section className="home-community-cards" aria-label="Community actions">
-    <button type="button" className="home-community-scroll-arrow home-community-scroll-arrow-left" aria-label="Scroll communities left" onClick={() => scroll(-1)}>←</button>
-    <div ref={scrollerRef} className="home-community-cards-viewport">
-      <div className="home-community-cards-track">
-        {CARDS.map((card, index) => <CommunityCard key={card.name} card={card} index={index} />)}
+  const openUser = (user) => setSelectedUser(user);
+
+  return <>
+    {users.length > 0 && <section className="home-community-cards" aria-label="WOLVEX Stories">
+      <button type="button" className="home-community-scroll-arrow home-community-scroll-arrow-left" aria-label="Scroll stories left" onClick={() => scroll(-1)}>←</button>
+      <div ref={scrollerRef} className="home-community-cards-viewport">
+        <div className="home-community-cards-track">
+          {users.map((user, index) => <CommunityCard key={user.id} card={user} index={index} onOpen={openUser} />)}
+        </div>
       </div>
-    </div>
-    <button type="button" className="home-community-scroll-arrow home-community-scroll-arrow-right" aria-label="Scroll communities right" onClick={() => scroll(1)}>→</button>
-  </section>;
+      <button type="button" className="home-community-scroll-arrow home-community-scroll-arrow-right" aria-label="Scroll stories right" onClick={() => scroll(1)}>→</button>
+    </section>}
+    {selectedUser && <StoryViewer user={selectedUser} onClose={() => setSelectedUser(null)} />}
+  </>;
 }
