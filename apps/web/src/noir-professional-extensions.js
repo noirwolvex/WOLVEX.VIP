@@ -133,6 +133,8 @@ function openEditor(data) {
 }
 
 function getHost() {
+  // Use the full fallback renderer when it exists. Otherwise mount into the
+  // emergency renderer that is currently responsible for the visible page.
   return document.querySelector('#wolvex-professional-profile-fallback')
     || document.querySelector('#wolvex-pro-emergency');
 }
@@ -147,7 +149,7 @@ function mount() {
   }
   const current = root.querySelector('#wolvex-professional-extensions');
   if (current) {
-    if (mountedFor !== root) mountedFor = root;
+    mountedFor = root;
     return;
   }
   root.appendChild(renderPanel(loadExt()));
