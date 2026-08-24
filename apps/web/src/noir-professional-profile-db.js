@@ -83,7 +83,11 @@ async function loadFromDatabase() {
 }
 
 async function saveToDatabase(profile, userId = currentUserId) {
-  if (!userId || !profile || typeof profile !== 'object') return false;
+  if (!profile || typeof profile !== 'object') return false;
+
+  const resolvedUserId = userId || await getUserId();
+  if (!resolvedUserId) return false;
+  currentUserId = resolvedUserId;
 
   // Update the in-memory source immediately so the current UI remains unchanged.
   cacheProfile(profile);
@@ -92,7 +96,7 @@ async function saveToDatabase(profile, userId = currentUserId) {
     .from(TABLE)
     .upsert(
       {
-        user_id: userId,
+        user_id: resolvedUserId,
         profile_data: profile,
       },
       { onConflict: 'user_id' },
