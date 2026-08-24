@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import './home-community-cards.css';
 
-function CommunityCard({ card, index, onOpen }) {
+function CommunityCard({ card, index, onOpen, onAddStory }) {
   const cardRef = useRef(null);
 
   useEffect(() => {
@@ -75,7 +75,12 @@ function CommunityCard({ card, index, onOpen }) {
     };
   }, []);
 
-  return <article ref={cardRef} className="home-community-card animate__animated animate__fadeInUp" style={{ animationDelay: `${220 + index * 90}ms`, animationFillMode: 'both' }} onClick={() => onOpen(card)} role="button" tabIndex={0} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onOpen(card); } }}>
+  const handleOpen = () => {
+    if (card.isCurrentUser) return onAddStory?.(card);
+    onOpen?.(card);
+  };
+
+  return <article ref={cardRef} className="home-community-card animate__animated animate__fadeInUp" style={{ animationDelay: `${220 + index * 90}ms`, animationFillMode: 'both' }} onClick={handleOpen} role="button" tabIndex={0} title={card.isCurrentUser ? 'Add Story' : `Open ${card.name}'s Story`} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); handleOpen(); } }}>
     <div className="home-community-card-noise" />
     <div className="home-community-gold-glow" />
     <div className="home-community-gold-blob" />
@@ -84,7 +89,7 @@ function CommunityCard({ card, index, onOpen }) {
     <div className="home-community-card-content">
       <div className="home-community-avatar-wrap"><img className="home-community-avatar" src={card.image} alt={`${card.name} avatar`} /></div>
       <h2>{card.name}</h2>
-      <p className="home-community-subtitle">{card.subtitle}</p>
+      <p className="home-community-subtitle">{card.isCurrentUser ? 'Add Story' : card.subtitle}</p>
     </div>
     <div className="home-community-highlight-top" />
     <div className="home-community-highlight-left" />
@@ -140,30 +145,87 @@ function StoryViewer({ user, onClose }) {
 
 export default function HomeCommunityCards() {
   const scrollerRef = useRef(null);
+  const fileRef = useRef(null);
   const [users, setUsers] = useState([]);
   const [selectedUser, setSelectedUser] = useState(null);
+  const [currentUser, setCurrentUser] = useState(null);
+  const [uploading, setUploading] = useState(false);
+
+  const loadStories = async () => {
+    const { data: auth } = await supabase.auth.getUser();
+    const sessionUser = auth?.user || null;
+    if (sessionUser) {
+      const { data: profile } = await supabase.from('profiles').select('id,username,display_name,avatar_url,bio').eq('id', sessionUser.id).maybeSingle();
+      setCurrentUser({ id: sessionUser.id, name: profile?.display_name || profile?.username || 'WOLVEX', username: profile?.username || '', subtitle: profile?.bio || 'Add Story', image: profile?.avatar_url || sessionUser.user_metadata?.avatar_url || '', stories: [], isCurrentUser: true });
+    } else {
+      setCurrentUser(null);
+    }
+
+    const now = new Date().toISOString();
+    const { data, error } = await supabase.from('stories').select('id,user_id,media_url,media_type,caption,created_at,expires_at,profiles!stories_user_id_fkey(id,username,display_name,avatar_url,bio)').gt('expires_at', now).order('created_at', { ascending: true }).limit(100);
+    if (error) return;
+
+    const grouped = new Map();
+    for (const story of data || []) {
+      const profile = story.profiles || {};
+      if (!grouped.has(story.user_id)) {
+        grouped.set(story.user_id, { id: story.user_id, name: profile.display_name || profile.username || 'WOLVEX', username: profile.username || '', subtitle: profile.bio || 'WOLVEX CREATOR', image: profile.avatar_url || '', stories: [], isCurrentUser: story.user_id === sessionUser?.id });
+      }
+      grouped.get(story.user_id).stories.push({ id: story.id, media_url: story.media_url, media_type: story.media_type, caption: story.caption || '', created_at: story.created_at, expires_at: story.expires_at });
+    }
+
+    const storyUsers = [...grouped.values()].sort((a, b) => new Date(b.stories[b.stories.length - 1].created_at) - new Date(a.stories[a.stories.length - 1].created_at)).slice(0, 24);
+    setCurrentUser((prev) => {
+      if (!prev) return prev;
+      const own = grouped.get(prev.id);
+      return own ? { ...prev, ...own, isCurrentUser: true } : prev;
+    });
+    setUsers(storyUsers.filter((user) => user.id !== sessionUser?.id));
+  };
 
   useEffect(() => {
     let mounted = true;
-    const loadStories = async () => {
-      const now = new Date().toISOString();
-      const { data, error } = await supabase.from('stories').select('id,user_id,media_url,media_type,caption,created_at,expires_at,profiles!stories_user_id_fkey(id,username,display_name,avatar_url,bio)').gt('expires_at', now).order('created_at', { ascending: true }).limit(100);
-      if (error || !mounted) return;
-      const grouped = new Map();
-      for (const story of data || []) {
-        const profile = story.profiles || {};
-        if (!grouped.has(story.user_id)) {
-          grouped.set(story.user_id, { id: story.user_id, name: profile.display_name || profile.username || 'WOLVEX', username: profile.username || '', subtitle: profile.bio || 'WOLVEX CREATOR', image: profile.avatar_url || '', stories: [] });
-        }
-        grouped.get(story.user_id).stories.push({ id: story.id, media_url: story.media_url, media_type: story.media_type, caption: story.caption || '', created_at: story.created_at, expires_at: story.expires_at });
-      }
-      setUsers([...grouped.values()].sort((a, b) => new Date(b.stories[b.stories.length - 1].created_at) - new Date(a.stories[a.stories.length - 1].created_at)).slice(0, 24));
+    const run = async () => {
+      if (mounted) await loadStories();
     };
-    void loadStories();
-    const channel = supabase.channel('wolvex-home-stories').on('postgres_changes', { event: '*', schema: 'public', table: 'stories' }, loadStories).subscribe();
-    const timer = setInterval(loadStories, 60000);
+    void run();
+    const channel = supabase.channel('wolvex-home-stories').on('postgres_changes', { event: '*', schema: 'public', table: 'stories' }, () => { void loadStories(); }).subscribe();
+    const timer = setInterval(() => { void loadStories(); }, 60000);
     return () => { mounted = false; clearInterval(timer); supabase.removeChannel(channel); };
   }, []);
+
+  const addStory = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+      window.dispatchEvent(new CustomEvent('wolvex:auth-required'));
+      return;
+    }
+    if (!file.type.startsWith('image/') && !file.type.startsWith('video/')) return;
+    try {
+      setUploading(true);
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '-');
+      const path = `${user.id}/${crypto.randomUUID()}-${safeName}`;
+      const { error: uploadError } = await supabase.storage.from('story-media').upload(path, file, { contentType: file.type, upsert: false });
+      if (uploadError) throw uploadError;
+      const { data: publicUrl } = supabase.storage.from('story-media').getPublicUrl(path);
+      const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+      const mediaType = file.type.startsWith('video/') ? 'video' : 'image';
+      const { error: insertError } = await supabase.from('stories').insert({ user_id: user.id, media_url: publicUrl.publicUrl, media_type: mediaType, expires_at: expiresAt });
+      if (insertError) {
+        await supabase.storage.from('story-media').remove([path]);
+        throw insertError;
+      }
+      await loadStories();
+    } catch (error) {
+      console.error('Unable to publish story:', error);
+      alert(error?.message || 'Unable to publish story.');
+    } finally {
+      setUploading(false);
+    }
+  };
 
   const scroll = (direction) => {
     const el = scrollerRef.current;
@@ -173,16 +235,24 @@ export default function HomeCommunityCards() {
   };
 
   const openUser = (user) => setSelectedUser(user);
+  const openOwnStory = (user) => {
+    if (user?.stories?.length) setSelectedUser(user);
+    else fileRef.current?.click();
+  };
+
+  const cards = currentUser ? [currentUser, ...users] : users;
 
   return <>
-    {users.length > 0 && <section className="home-community-cards" aria-label="WOLVEX Stories">
+    <input ref={fileRef} type="file" accept="image/*,video/*" onChange={addStory} style={{ display: 'none' }} />
+    {cards.length > 0 && <section className="home-community-cards" aria-label="WOLVEX Stories">
       <button type="button" className="home-community-scroll-arrow home-community-scroll-arrow-left" aria-label="Scroll stories left" onClick={() => scroll(-1)}>←</button>
       <div ref={scrollerRef} className="home-community-cards-viewport">
         <div className="home-community-cards-track">
-          {users.map((user, index) => <CommunityCard key={user.id} card={user} index={index} onOpen={openUser} />)}
+          {cards.map((user, index) => <CommunityCard key={user.id} card={user} index={index} onOpen={openUser} onAddStory={openOwnStory} />)}
         </div>
       </div>
       <button type="button" className="home-community-scroll-arrow home-community-scroll-arrow-right" aria-label="Scroll stories right" onClick={() => scroll(1)}>→</button>
+      {uploading && <span aria-live="polite" style={{ position: 'absolute', left: -9999 }}>Uploading story…</span>}
     </section>}
     {selectedUser && <StoryViewer user={selectedUser} onClose={() => setSelectedUser(null)} />}
   </>;
