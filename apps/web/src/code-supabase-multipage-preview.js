@@ -69,13 +69,6 @@ function fileMap(files) {
   return map;
 }
 
-function resolvePath(fromPath, target) {
-  const href = String(target || '').trim();
-  if (!href || /^(?:[a-z][a-z0-9+.-]*:|\/\/|data:|blob:|#)/i.test(href)) return null;
-  const base = fromPath.split('/').slice(0, -1);
-  return normalizePath(href.startsWith('/') ? href : [...base, href].join('/'));
-}
-
 function stripManagedLinks(doc) {
   doc.querySelectorAll('link[rel="stylesheet"], script[src]').forEach(node => node.remove());
 }
@@ -90,13 +83,6 @@ function buildHeadHTML(doc, title) {
     head.appendChild(titleNode);
   }
   return head.innerHTML;
-}
-
-function createExecutableScript(doc, code, attributes = {}) {
-  const script = doc.createElement('script');
-  Object.entries(attributes).forEach(([key, value]) => script.setAttribute(key, value));
-  script.textContent = String(code || '');
-  return script;
 }
 
 function preparePage(entry, files) {
@@ -114,9 +100,13 @@ function preparePage(entry, files) {
     .map(f => `// ${pathFor(f, files)}\n${f.content || ''}`)
     .join('\n;\n');
 
-  const headHTML = buildHeadHTML(parsed, parsed.title || entry.name);
-  const bodyHTML = parsed.body?.innerHTML || '';
-  return { htmlPath, headHTML, bodyHTML, css, projectJs };
+  return {
+    htmlPath,
+    headHTML: buildHeadHTML(parsed, parsed.title || entry.name),
+    bodyHTML: parsed.body?.innerHTML || '',
+    css,
+    projectJs
+  };
 }
 
 function buildRuntimeScript(files, initialPath) {
@@ -156,7 +146,8 @@ function buildRuntimeScript(files, initialPath) {
   };
 
   const filesOfLanguage = (language, extension) =>
-    FILES.filter(file => file.language === language || (extension && new RegExp(extension, 'i').test(file.name)))
+    FILES
+      .filter(file => file.language === language || (extension && new RegExp(extension, 'i').test(file.name)))
       .map(file => file.content || '')
       .join('\\n;\\n');
 
@@ -195,14 +186,13 @@ function buildRuntimeScript(files, initialPath) {
     if (!entry) return false;
 
     CURRENT = normalize(entry.path);
-    const page = ${JSON.stringify(files)};
     const htmlSource = entry.content || '<!doctype html><html><head></head><body></body></html>';
     const parsed = new DOMParser().parseFromString(htmlSource, 'text/html');
 
     document.querySelectorAll('script[data-wolvex-user-js]').forEach(node => node.remove());
     document.title = parsed.title || entry.name || 'WOLVEX';
-    document.head.innerHTML = ${JSON.stringify('<meta name="viewport" content="width=device-width, initial-scale=1">')};
 
+    document.head.innerHTML = '<meta name="viewport" content="width=device-width, initial-scale=1">';
     const css = filesOfLanguage('css', '\\\\.css$');
     if (css.trim()) {
       const style = document.createElement('style');
@@ -215,13 +205,13 @@ function buildRuntimeScript(files, initialPath) {
     runProjectJavaScript();
     wireLinks();
     dispatchReadyEvents();
+    window.__WOLVEX_CURRENT__ = CURRENT;
     return true;
   };
 
   const navigate = (targetPath, push) => {
     if (!render(targetPath)) return;
     if (push) history.pushState({ wolvexPath: CURRENT }, '', '#' + CURRENT);
-    window.__WOLVEX_CURRENT__ = CURRENT;
   };
 
   window.addEventListener('popstate', () => {
@@ -232,7 +222,7 @@ function buildRuntimeScript(files, initialPath) {
   window.__WOLVEX_CURRENT__ = CURRENT;
   window.__WOLVEX_NAVIGATE__ = (path) => navigate(path, true);
   window.__WOLVEX_PREVIEW_READY__ = () => wireLinks();
-  wireLinks();
+  setTimeout(wireLinks, 0);
 })();
 </script>`;
 }
@@ -258,8 +248,7 @@ async function renderVirtualPreview() {
   const projectId = currentProjectId();
   if (!projectId) return;
   const files = await loadProjectFiles(projectId);
-  const htmlFiles = files.filter(isHtml);
-  if (!htmlFiles.length) return;
+  if (!files.some(isHtml)) return;
 
   const out = document.querySelector('#out');
   const shell = document.querySelector('.wxc-main');
