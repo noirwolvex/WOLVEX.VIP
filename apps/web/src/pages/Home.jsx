@@ -5,6 +5,7 @@ import HomeIdentityFlipCard from '../components/HomeIdentityFlipCard';
 import HomeCommunityCards from '../components/HomeCommunityCards';
 import HomePublishCard from '../components/HomePublishCard';
 import '../components/home-heading-identity.css';
+import 'animate.css';
 
 export default function Home({user,posts,postProps,greeting,image,initial,composer,setComposer,media,setMedia,publish,error}){
   return <>
@@ -17,6 +18,6 @@ export default function Home({user,posts,postProps,greeting,image,initial,compos
     <section className="home-all-only home-community-slot" data-home-all-only="true"><HomeCommunityCards /></section>
     <Rooms user={user}/>
     <section className="home-all-only home-publish-slot" data-home-all-only="true"><HomePublishCard composer={composer} setComposer={setComposer} media={media} setMedia={setMedia} publish={publish} error={error}/></section>
-    <div className="feed-list">{posts.map(p=><ExplorePost key={p.id} p={p} {...postProps}/>)}</div>
+    <div className="feed-list">{posts.map((p,index)=><ExplorePost key={p.id} p={p} {...postProps} homeAnimation index={index}/>)}</div>
   </>
 }
