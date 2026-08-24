@@ -37,36 +37,22 @@ const ICON_WORLD = `<svg class="noir-community-icon nc-icon-world" viewBox="0 0 
 </svg>`;
 const CARDS = [
   {
-    key: 'join',
-    index: '01',
-    eyebrow: 'EXPLORE',
-    title: 'Join a community',
+    key: 'join', index: '01', eyebrow: 'EXPLORE', title: 'Join a community',
     text: 'Find the open communities, pick the room that sounds like you, and walk in with your WOLVEX identity.',
-    action: 'Browse communities',
-    icon: ICON_JOIN,
+    action: 'Browse communities', icon: ICON_JOIN,
   },
   {
-    key: 'create',
-    index: '02',
-    eyebrow: 'BUILD',
-    title: 'Create a community',
+    key: 'create', index: '02', eyebrow: 'BUILD', title: 'Create a community',
     text: 'Build your own space from nothing: its name, its identity, its rules, and who holds the key.',
-    action: 'Start building',
-    icon: ICON_CREATE,
+    action: 'Start building', icon: ICON_CREATE,
   },
   {
-    key: 'world',
-    index: '03',
-    eyebrow: 'GLOBAL',
-    title: 'The World',
+    key: 'world', index: '03', eyebrow: 'GLOBAL', title: 'The World',
     text: 'One room where every WOLVEX member on earth turns up at the same moment.',
-    action: 'Enter the world',
-    icon: ICON_WORLD,
+    action: 'Enter the world', icon: ICON_WORLD,
   },
 ];
 
-/* Every child of the <button> is phrasing content on purpose — a <div> or an
-   <h3> in here is invalid and browsers reparent it out of the button. */
 function cardMarkup(card) {
   return `<button type="button" class="noir-community-card" data-noir-community-card="${card.key}">`
     + '<span class="noir-community-card-halo" aria-hidden="true"></span>'
@@ -88,9 +74,7 @@ function cardMarkup(card) {
     + '<span class="noir-community-card-rule" aria-hidden="true"></span>'
     + '</button>';
 }
-/* Fills the big COMMUNITY panel. `onEnterWorld` is what the world card calls;
-   join and create have no destination built yet, so they announce their intent
-   on `document` and the real flows can subscribe without editing this file. */
+
 export function renderCommunity(host, options = {}) {
   if (!host) return;
   host.dataset.noirCommunity = 'true';
@@ -98,32 +82,22 @@ export function renderCommunity(host, options = {}) {
     + '<div class="noir-community-head">'
     + '<p class="noir-community-kicker">NOIR / COMMUNITY</p>'
     + '<h2 class="noir-community-title">Three ways <em>in.</em></h2>'
-    + '<p class="noir-community-lead">'
-    + 'Join a community that already exists, build one of your own, or step into a single room that holds everyone.'
-    + '</p>'
+    + '<p class="noir-community-lead">Join a community that already exists, build one of your own, or step into a single room that holds everyone.</p>'
     + '</div>'
     + `<div class="noir-community-grid">${CARDS.map(cardMarkup).join('')}</div>`
-    + '<div class="noir-community-foot">'
-    + '<span>NOIR</span>'
-    + '<span class="noir-community-foot-line"></span>'
-    + '<span>WOLVEX · COMMUNITY</span>'
-    + '</div>'
+    + '<div class="noir-community-foot"><span>NOIR</span><span class="noir-community-foot-line"></span><span>WOLVEX · COMMUNITY</span></div>'
     + '</div>';
 
   for (const button of host.querySelectorAll('[data-noir-community-card]')) {
     button.addEventListener('click', () => {
       const action = button.dataset.noirCommunityCard;
-      if (action === 'world') {
-        options.onEnterWorld?.();
-        return;
-      }
+      if (action === 'world') { options.onEnterWorld?.(); return; }
+      if (action === 'join') { location.hash = '#/community-hub'; return; }
       document.dispatchEvent(new CustomEvent('noir:community', { detail: { action } }));
     });
   }
 }
 
-/* The panel element is reused across routes, so the community styling has to
-   be handed back when another route takes it over. */
 export function clearCommunity(host) {
   if (!host) return;
   delete host.dataset.noirCommunity;
