@@ -1,4 +1,5 @@
 import './noir-home-email-launcher.css';
+import './noir-professional-profile-home-fix.js';
 
 let mounted = null;
 let observer = null;
