@@ -2,10 +2,10 @@ import { renderCommunity, clearCommunity } from './noir-community.js';
 import './noir-nav-professional.css';
 
 const routes = [
-    { key: 'global', index: '01', label: 'GLOBAL CHAT', icon: '<circle cx="12" cy="12" r="8.5"/><path d="M3.8 12h16.4M12 3.5c2.2 2.3 3.3 5.2 3.3 8.5s-1.1 6.2-3.3 8.5c2.2-2.3 3.3-5.2 3.3-8.5s-1.1-6.2-3.3-8.5c-2.2-2.3-3.3-5.2-3.3-8.5Z"/>' },
-    { key: 'map', index: '02', label: 'MAP', icon: '<path d="m9 18-6 2.5V6l6-2.5L15 6l6-2.5V18L15 20.5 9 18Z"/><path d="M9 3.5V18M15 6v14.5"/><circle cx="12" cy="10" r="2"/>' },
-    { key: 'community', index: '03', label: 'COMMUNITY', icon: '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="10" r="2.5"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0M14.5 14.5c.7-.3 1.5-.5 2.2-.5 2.6 0 4.8 2.1 4.8 4.8"/>' },
-    { key: 'creativity', index: '04', label: 'CREATIVITY', icon: '<path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/><path d="m18.5 15 .7 2.1 2.1.7-2.1.7-.7 2.1-.7-2.1-2.1-.7 2.1-.7.7-2.1Z"/>' },
+    { key: 'global', icon: '<circle cx="12" cy="12" r="8.5"/><path d="M3.8 12h16.4M12 3.5c2.2 2.3 3.3 5.2 3.3 8.5s-1.1 6.2-3.3 8.5c-2.2-3.3-3.3-6.2-3.3-8.5s1.1-6.2 3.3-8.5Z"/>' },
+    { key: 'map', icon: '<path d="m9 18-6 2.5V6l6-2.5L15 6l6-2.5V18L15 20.5 9 18Z"/><path d="M9 3.5V18M15 6v14.5"/><circle cx="12" cy="10" r="2"/>' },
+    { key: 'community', icon: '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="10" r="2.5"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0M14.5 14.5c.7-.3 1.5-.5 2.2-.5 2.6 0 4.8 2.1 4.8 4.8"/>' },
+    { key: 'creativity', icon: '<path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/><path d="m18.5 15 .7 2.1 2.1.7-2.1.7-.7 2.1-.7-2.1-2.1-.7 2.1-.7.7-2.1Z"/>' },
 ];
 
 let mountedPage = null;
@@ -82,8 +82,8 @@ function mount(page) {
         button.className = 'noir-nav-card animate__animated animate__fadeIn';
         button.style.setProperty('--animate-delay', `${80 + index * 100}ms`);
         button.dataset.noirRoute = route.key;
-        button.setAttribute('aria-label', route.label);
-        button.innerHTML = `<span class="noir-nav-card-glow" aria-hidden="true"></span><span class="noir-nav-card-index">${route.index}</span><svg class="noir-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${route.icon}</svg><span class="noir-nav-label">${route.label}</span>`;
+        button.setAttribute('aria-label', route.key);
+        button.innerHTML = `<span class="noir-nav-card-glow" aria-hidden="true"></span><svg class="noir-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${route.icon}</svg>`;
         button.addEventListener('click', () => setRoute(page, route.key, { scroll: true }));
         navHost.appendChild(button);
     });
