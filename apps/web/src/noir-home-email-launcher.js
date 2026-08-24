@@ -94,7 +94,6 @@ function mount() {
     window.location.hash = '#/community-hub';
   });
 
-  // Keep shortcuts outside the Home DOM so Home re-renders cannot remove them.
   document.body.appendChild(launcher);
   mounted = launcher;
 }
