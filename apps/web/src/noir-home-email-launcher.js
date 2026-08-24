@@ -4,8 +4,11 @@ import './noir-creativity-back-button.js';
 let mounted = null;
 let observer = null;
 let retryTimer = null;
+let currentFilter = 'all';
 
 const HOME_ROUTE = '#/home';
+const HOME_FILTER_KEY = 'wolvex:home-active-filter';
+const VALID_FILTERS = new Set(['all', 'images', 'videos', 'phrases']);
 
 function canonicalizeHome() {
   if (location.hash === '' || location.hash === '#' || location.hash === '#/') {
@@ -18,8 +21,18 @@ function activeRoute() {
   return location.hash === HOME_ROUTE;
 }
 
-function homeReady() {
-  return !!document.querySelector('.dashboard-kicker') || !!document.querySelector('#root');
+function readFilter() {
+  try {
+    const stored = localStorage.getItem(HOME_FILTER_KEY);
+    return VALID_FILTERS.has(stored) ? stored : 'all';
+  } catch {
+    return 'all';
+  }
+}
+
+function shouldShow() {
+  canonicalizeHome();
+  return activeRoute() && currentFilter === 'all';
 }
 
 function unmount() {
@@ -29,19 +42,20 @@ function unmount() {
 
 function scheduleMount() {
   window.clearTimeout(retryTimer);
-  if (!activeRoute()) return;
+  if (!shouldShow()) {
+    unmount();
+    return;
+  }
   retryTimer = window.setTimeout(() => mount(true), 120);
 }
 
 function mount(force = false) {
-  canonicalizeHome();
-
-  if (!activeRoute()) {
+  if (!shouldShow()) {
     unmount();
     return;
   }
 
-  if (!homeReady()) {
+  if (!document.querySelector('.dashboard-kicker') && !document.querySelector('#root')) {
     scheduleMount();
     return;
   }
@@ -136,14 +150,24 @@ function mount(force = false) {
 
 function sync() {
   canonicalizeHome();
+  currentFilter = readFilter();
   mount();
   if (!observer) {
-    observer = new MutationObserver(() => { if (activeRoute()) requestAnimationFrame(() => mount()); });
-    observer.observe(document.body, { childList: true, subtree: true });
+    observer = new MutationObserver(() => {
+      currentFilter = readFilter();
+      requestAnimationFrame(() => mount());
+    });
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'data-home-filter'] });
   }
 }
 
 document.addEventListener('DOMContentLoaded', sync, { once: true });
-window.addEventListener('hashchange', () => { if (activeRoute()) { requestAnimationFrame(() => mount()); scheduleMount(); } else unmount(); });
-window.addEventListener('pageshow', () => requestAnimationFrame(() => mount()));
+window.addEventListener('hashchange', () => { currentFilter = readFilter(); if (activeRoute()) mount(true); else unmount(); });
+window.addEventListener('pageshow', () => { currentFilter = readFilter(); mount(true); });
+window.addEventListener('wolvex:home-filter', (event) => {
+  const filter = event.detail?.filter;
+  currentFilter = VALID_FILTERS.has(filter) ? filter : readFilter();
+  if (currentFilter !== 'all') unmount();
+  else mount(true);
+});
 sync();
