@@ -11,7 +11,7 @@ function ProfileLink({ username, children, className = '' }) {
   return <a href={`#/profile/${encodeURIComponent(username)}`} className={`wolvex-profile-link ${className}`} style={{ color: 'inherit', textDecoration: 'none', cursor: 'pointer' }}>{children}</a>;
 }
 
-export default function ExplorePost({p,exploreMode=false,rank=0,heat=0,variant='post',index=0,spotlight=false,user,following,liked,comments,commenting,commentText,commentBusy,commentStatus,commentsLoading,onFollow,onLike,onToggleComment,onCommentTextChange,onSubmitComment}){
+export default function ExplorePost({p,exploreMode=false,rank=0,heat=0,variant='post',index=0,spotlight=false,user,following,liked,comments,commenting,commentText,commentBusy,commentStatus,commentsLoading,onFollow,onLike,onToggleComment,onCommentTextChange,onSubmitComment,homeAnimation=false}){
   const a=p.profiles||{};
   const av=a.avatar_url||'';
   const initial=(a.display_name?.[0]||a.username?.[0]||'W').toUpperCase();
@@ -28,7 +28,7 @@ export default function ExplorePost({p,exploreMode=false,rank=0,heat=0,variant='
 
   if(exploreMode){
     const score=(p.like_count||0)*3+(p.comment_count||0)*4+(p.share_count||0)*5;
-    return <article className={`xp-card${spotlight?' xp-card--spotlight':''}`} data-variant={variant} data-top={rank<=3?rank:undefined} style={{'--i':index,'--heat':heat}}>
+    return <article className={`xp-card${spotlight?' xp-card--spotlight':''}${homeAnimation?' animate__animated animate__fadeInUp':''}`} data-variant={variant} data-top={rank<=3?rank:undefined} style={{'--i':index,'--heat':heat,...(homeAnimation?{animationDelay:`${820 + index * 80}ms`,animationFillMode:'both'}:{})}}>
       <span className="xp-card__ring" aria-hidden="true"/>
       <span className="xp-card__glow" aria-hidden="true"/>
       <span className="xp-grain" aria-hidden="true"/>
@@ -56,7 +56,7 @@ export default function ExplorePost({p,exploreMode=false,rank=0,heat=0,variant='
     </article>;
   }
 
-  return <article className="post-card">
+  return <article className={`post-card${homeAnimation?' animate__animated animate__fadeInUp':''}`} style={homeAnimation?{animationDelay:`${820 + index * 80}ms`,animationFillMode:'both'}:undefined}>
     <div className="post-header">
       <ProfileLink username={a.username}><div className="feed-avatar post-avatar">{av?<img src={av} alt=""/>:initial}</div></ProfileLink>
       <div className="post-author"><ProfileLink username={a.username}><strong>{a.display_name||a.username||'WOLVEX member'}</strong></ProfileLink><span>@{a.username||'member'} · {new Date(p.created_at).toLocaleString()}</span></div>
