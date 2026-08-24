@@ -69,7 +69,7 @@ export default function HomePublishCard({ composer, setComposer, media, setMedia
     setMedia(null);
   };
 
-  return <form className="home-media-publish" onSubmit={publish}>
+  return <form className="home-media-publish animate__animated animate__fadeInUp" style={{ animationDelay: '760ms', animationFillMode: 'both' }} onSubmit={publish}>
     <div className="home-media-glow" aria-hidden="true" />
     <div className="home-media-mouse-light" aria-hidden="true" />
     <textarea className="home-media-composer-input" value={composer} onChange={(event) => setComposer(event.target.value)} placeholder="Share an idea, project, question or opportunity..." aria-label="Post text" />
