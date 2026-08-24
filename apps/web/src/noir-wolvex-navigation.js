@@ -2,7 +2,7 @@ import { renderCommunity, clearCommunity } from './noir-community.js';
 import './noir-nav-professional.css';
 
 const routes = [
-    { key: 'global', icon: '<circle cx="12" cy="12" r="8.5"/><path d="M3.8 12h16.4M12 3.5c2.2 2.3 3.3 5.2 3.3 8.5s-1.1 6.2-3.3 8.5c-2.2-3.3-3.3-6.2-3.3-8.5s1.1-6.2 3.3-8.5Z"/>' },
+    { key: 'global', icon: '<circle cx="12" cy="12" r="8.5"/><path d="M3.8 12h16.4M12 3.5c2.2 2.3 3.3 5.2 3.3 8.5s-1.1 6.2-3.3 8.5c2.2-2.3 3.3-5.2 3.3-8.5s1.1 6.2 3.3 8.5Z"/>' },
     { key: 'map', icon: '<path d="m9 18-6 2.5V6l6-2.5L15 6l6-2.5V18L15 20.5 9 18Z"/><path d="M9 3.5V18M15 6v14.5"/><circle cx="12" cy="10" r="2"/>' },
     { key: 'community', icon: '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="10" r="2.5"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0M14.5 14.5c.7-.3 1.5-.5 2.2-.5 2.6 0 4.8 2.1 4.8 4.8"/>' },
     { key: 'creativity', icon: '<path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/><path d="m18.5 15 .7 2.1 2.1.7-2.1.7-.7 2.1-.7-2.1-2.1-.7 2.1-.7.7-2.1Z"/>' },
@@ -27,42 +27,9 @@ function setRoute(page, key, { scroll = true } = {}) {
     const buttons = navHost ? navHost.querySelectorAll('[data-noir-route]') : [];
     buttons.forEach((button) => button.classList.toggle('active', button.dataset.noirRoute === key));
 
-    if (key === 'creativity') {
-        window.location.hash = '#/creativity';
-        return;
-    }
-
-    if (key === 'global') {
-        if (placeholder) placeholder.remove();
-        placeholder = null;
-        if (chat) chat.style.display = '';
-        page.classList.remove('noir-route-mode');
-        if (scroll) scrollToSection(chat);
-        return;
-    }
-
-    if (chat) chat.style.display = 'none';
-    page.classList.add('noir-route-mode');
-    if (!placeholder) {
-        placeholder = document.createElement('section');
-        placeholder.className = 'noir-wolvex-route-placeholder';
-        page.appendChild(placeholder);
-    }
-
-    if (key === 'community') {
-        renderCommunity(placeholder, { onEnterWorld: () => setRoute(page, 'global') });
-        if (scroll) scrollToSection(placeholder);
-        return;
-    }
-
-    clearCommunity(placeholder);
-    placeholder.replaceChildren();
-    const title = document.createElement('strong');
-    title.textContent = 'MAP';
-    const subtitle = document.createElement('span');
-    subtitle.textContent = 'Content space reserved for the next phase.';
-    placeholder.append(title, subtitle);
-    if (scroll) scrollToSection(placeholder);
+    // The four NOIR WOLVEX cards act as anchors to the existing large card below.
+    // Keep the page content and all existing functionality unchanged.
+    if (scroll) scrollToSection(chat);
 }
 
 function mount(page) {
