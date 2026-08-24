@@ -50,10 +50,26 @@ function scheduleReset(force = false) {
   resetTimer = setTimeout(forceResetAfterRender, 0);
 }
 
+function isNavigationInteraction(target) {
+  if (!(target instanceof Element)) return false;
+  return Boolean(
+    target.closest('.dashboard-nav button') ||
+    target.closest('.dashboard-actions .icon-button') ||
+    target.closest('a[href^="#/"]') ||
+    target.closest('.nhel-card') ||
+    target.closest('.noir-nav-card')
+  );
+}
+
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+
 window.addEventListener('hashchange', () => scheduleReset(true), { passive: true });
 window.addEventListener('popstate', () => scheduleReset(true), { passive: true });
 document.addEventListener('DOMContentLoaded', () => scheduleReset(true), { once: true });
 window.addEventListener('pageshow', () => scheduleReset(true), { passive: true });
+document.addEventListener('click', (event) => {
+  if (isNavigationInteraction(event.target)) scheduleReset(true);
+}, { passive: true });
 
 observer = new MutationObserver(() => {
   const route = currentRoute();
