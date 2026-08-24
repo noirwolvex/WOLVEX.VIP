@@ -62,7 +62,7 @@ function render(){
   mounted.querySelector('[data-destination="coding"]')?.addEventListener('click',()=>{location.hash='#/code';});
   mounted.querySelector('[data-destination="creativity"]')?.addEventListener('click',()=>{location.hash='#/creativity';});
   mounted.querySelector('[data-destination="drawing"]')?.addEventListener('click',()=>{void ensureDrawingRoute().then(()=>{location.hash='#/drawing';});});
-  mounted.querySelector('[data-back]')?.addEventListener('click',()=>{history.back();});
+  mounted.querySelector('[data-back]')?.addEventListener('click',()=>{location.hash='#/home';});
 }
 
 window.addEventListener('hashchange',()=>{void ensureDrawingRoute();render();});
