@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { supabase } from '../lib/supabase';
 import '../noir-wolvex-cards.css';
 
 const features = [
@@ -8,40 +9,24 @@ const features = [
   { icon: '✧', label: 'Community', target: 'community' },
 ];
 
-const cards = [
-  {
-    label: 'CREATOR',
-    role: 'Visionary',
-    glyph: '✦',
-    stats: [
-      { icon: '◈', value: '12.4K', label: 'Reach' },
-      { icon: '✦', value: '860', label: 'Works' },
-      { icon: '★', value: '4.9', label: 'Rating' },
-    ],
-  },
-  {
-    label: 'PROFESSIONAL',
-    role: 'Architect',
-    glyph: '◆',
-    stats: [
-      { icon: '◈', value: '8.1K', label: 'Reach' },
-      { icon: '✦', value: '512', label: 'Works' },
-      { icon: '★', value: '5.0', label: 'Rating' },
-    ],
-  },
-  {
-    label: 'MEMBER',
-    role: 'Pioneer',
-    glyph: '✧',
-    stats: [
-      { icon: '◈', value: '20.7K', label: 'Reach' },
-      { icon: '✦', value: '1.2K', label: 'Works' },
-      { icon: '★', value: '4.8', label: 'Rating' },
-    ],
-  },
-];
-
 export default function NoirWolvex() {
+  const [cards, setCards] = useState([]);
+
+  useEffect(() => {
+    let mounted = true;
+    const loadCards = async () => {
+      const { data, error } = await supabase
+        .from('noir_wolvex_cards')
+        .select('slot,label,role,glyph,reach,works,rating,is_live,profiles(id,username,display_name,avatar_url)')
+        .eq('is_live', true)
+        .order('slot', { ascending: true });
+      if (!mounted || error) return;
+      setCards(data || []);
+    };
+    void loadCards();
+    return () => { mounted = false; };
+  }, []);
+
   return (
     <section className="noir-wolvex-page">
       <div className="noir-wolvex-orb" />
@@ -70,7 +55,7 @@ export default function NoirWolvex() {
         {cards.map((card, index) => (
           <article
             className="noir-wolvex-card"
-            key={card.label}
+            key={card.slot}
             data-noir-section={card.label.toLowerCase()}
           >
             <div className="noir-card-glow" aria-hidden="true" />
@@ -82,24 +67,36 @@ export default function NoirWolvex() {
 
             <div className="noir-card-avatar-wrap">
               <div className="noir-card-avatar">
-                <span className="noir-card-glyph" aria-hidden="true">{card.glyph}</span>
+                {card.profiles?.avatar_url ? (
+                  <img src={card.profiles.avatar_url} alt="" />
+                ) : (
+                  <span className="noir-card-glyph" aria-hidden="true">{card.glyph}</span>
+                )}
               </div>
             </div>
 
             <div className="noir-card-content">
               <span className="noir-card-label">{card.label}</span>
-              <h2 className="noir-card-name">USER NAME</h2>
+              <h2 className="noir-card-name">{card.profiles?.display_name || card.profiles?.username || 'USER NAME'}</h2>
               <span className="noir-card-role">{card.role}</span>
             </div>
 
             <div className="noir-card-stats">
-              {card.stats.map((stat) => (
-                <div className="noir-card-stat" key={stat.label}>
-                  <i className="noir-card-stat-icon" aria-hidden="true">{stat.icon}</i>
-                  <strong>{stat.value}</strong>
-                  <span>{stat.label}</span>
-                </div>
-              ))}
+              <div className="noir-card-stat">
+                <i className="noir-card-stat-icon" aria-hidden="true">◈</i>
+                <strong>{card.reach}</strong>
+                <span>Reach</span>
+              </div>
+              <div className="noir-card-stat">
+                <i className="noir-card-stat-icon" aria-hidden="true">✦</i>
+                <strong>{card.works}</strong>
+                <span>Works</span>
+              </div>
+              <div className="noir-card-stat">
+                <i className="noir-card-stat-icon" aria-hidden="true">★</i>
+                <strong>{Number(card.rating).toFixed(1)}</strong>
+                <span>Rating</span>
+              </div>
             </div>
 
             <div className="noir-card-footer">
