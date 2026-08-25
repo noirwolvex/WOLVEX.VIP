@@ -2,6 +2,14 @@ import React, { useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import './home-community-cards.css';
 
+function activeStreak(row) {
+  if (!row?.current_streak || !row?.last_story_date) return 0;
+  const today = new Date().toISOString().slice(0, 10);
+  const last = String(row.last_story_date).slice(0, 10);
+  const diff = Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${last}T00:00:00Z`)) / 86400000);
+  return diff <= 1 ? row.current_streak : 0;
+}
+
 function CommunityCard({ card, index, onOpen, onAddStory }) {
   const cardRef = useRef(null);
   useEffect(() => {
@@ -50,9 +58,11 @@ function CommunityCard({ card, index, onOpen, onAddStory }) {
     return () => { cancelAnimationFrame(frame); element.removeEventListener('mouseenter', onMouseEnter); element.removeEventListener('mousemove', onMouseMove); element.removeEventListener('mouseleave', onMouseLeave); };
   }, []);
   const handleOpen = () => card.isCurrentUser ? onAddStory?.(card) : onOpen?.(card);
+  const streak = activeStreak(card.streak);
+  const subtitle = card.isCurrentUser ? 'Add Story' : card.subtitle;
   return <article ref={cardRef} className="home-community-card animate__animated animate__fadeInUp" style={{ animationDelay: `${220 + index * 90}ms`, animationFillMode: 'both' }} onClick={handleOpen} role="button" tabIndex={0} title={card.isCurrentUser ? 'Add Story' : `Open ${card.name}'s Story`} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); handleOpen(); } }}>
     <div className="home-community-card-noise" /><div className="home-community-gold-glow" /><div className="home-community-gold-blob" /><div className="home-community-glass-surface" /><div className="home-community-mouse-light" />
-    <div className="home-community-card-content"><div className="home-community-avatar-wrap"><img className="home-community-avatar" src={card.image} alt={`${card.name} avatar`} /></div><h2>{card.name}</h2><p className="home-community-subtitle">{card.isCurrentUser ? 'Add Story' : card.subtitle}</p></div>
+    <div className="home-community-card-content"><div className="home-community-avatar-wrap"><img className="home-community-avatar" src={card.image} alt={`${card.name} avatar`} /></div><h2>{card.name}</h2><p className="home-community-subtitle">{subtitle}{streak > 0 ? ` · 🔥 ${streak}` : ''}</p></div>
     <div className="home-community-highlight-top" /><div className="home-community-highlight-left" />
   </article>;
 }
@@ -61,6 +71,7 @@ function StoryViewer({ user, onClose, onAddStory }) {
   const [index, setIndex] = useState(0);
   const stories = user?.stories || [];
   const current = stories[index];
+  const streak = activeStreak(user?.streak);
   useEffect(() => {
     if (!current) return undefined;
     let closed = false;
@@ -75,7 +86,7 @@ function StoryViewer({ user, onClose, onAddStory }) {
       <div style={{ position: 'absolute', left: 12, right: 12, top: 10, zIndex: 3, display: 'flex', gap: 4 }}>{stories.map((story, storyIndex) => <span key={story.id} style={{ flex: 1, height: 3, borderRadius: 99, background: storyIndex <= index ? '#fff' : 'rgba(255,255,255,.35)' }} />)}</div>
       <button type="button" onClick={onClose} aria-label="Close story" style={{ position: 'absolute', top: 24, right: 14, zIndex: 4, width: 36, height: 36, border: 0, borderRadius: 999, background: 'rgba(0,0,0,.35)', color: '#fff', fontSize: 24, cursor: 'pointer' }}>×</button>
       {user.isCurrentUser && <button type="button" onClick={() => onAddStory?.(user)} aria-label="Add more stories" style={{ position: 'absolute', top: 24, right: 58, zIndex: 4, width: 36, height: 36, border: 0, borderRadius: 999, background: 'rgba(0,0,0,.35)', color: '#fff', fontSize: 22, cursor: 'pointer' }}>+</button>}
-      <div style={{ position: 'absolute', top: 22, left: 16, zIndex: 4, display: 'flex', alignItems: 'center', gap: 10, color: '#fff' }}><img src={user.image} alt="" style={{ width: 34, height: 34, borderRadius: '50%', objectFit: 'cover' }} /><div><strong style={{ display: 'block', fontSize: 13 }}>{user.name}</strong><span style={{ display: 'block', fontSize: 11, opacity: .7 }}>{current.caption || 'WOLVEX STORY'}</span></div></div>
+      <div style={{ position: 'absolute', top: 22, left: 16, right: 100, zIndex: 4, display: 'flex', alignItems: 'center', gap: 10, color: '#fff' }}><img src={user.image} alt="" style={{ width: 34, height: 34, borderRadius: '50%', objectFit: 'cover' }} /><div><strong style={{ display: 'block', fontSize: 13 }}>{user.name}</strong><span style={{ display: 'block', fontSize: 11, opacity: .7 }}>{current.caption || 'WOLVEX STORY'}</span></div>{streak > 0 && <span style={{ marginLeft: 'auto', fontSize: 12, fontWeight: 800, color: '#ffd166', whiteSpace: 'nowrap' }}>🔥 {streak} DAY STREAK</span>}</div>
       {current.media_type === 'video' ? <video src={current.media_url} autoPlay playsInline controls style={{ width: '100%', height: '100%', objectFit: 'contain', background: '#000' }} /> : <img src={current.media_url} alt={current.caption || `${user.name} story`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
       <button type="button" aria-label="Previous story" onClick={() => setIndex((value) => Math.max(0, value - 1))} style={{ position: 'absolute', left: 8, top: '50%', transform: 'translateY(-50%)', width: 42, height: 60, border: 0, background: 'transparent', color: '#fff', fontSize: 34, cursor: 'pointer' }}>‹</button>
       <button type="button" aria-label="Next story" onClick={() => { if (index + 1 < stories.length) setIndex((value) => value + 1); else onClose(); }} style={{ position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)', width: 42, height: 60, border: 0, background: 'transparent', color: '#fff', fontSize: 34, cursor: 'pointer' }}>›</button>
@@ -96,19 +107,24 @@ export default function HomeCommunityCards() {
     const sessionUser = auth?.user || null;
     if (sessionUser) {
       const { data: profile } = await supabase.from('profiles').select('id,username,display_name,avatar_url,bio').eq('id', sessionUser.id).maybeSingle();
-      setCurrentUser({ id: sessionUser.id, name: profile?.display_name || profile?.username || 'WOLVEX', username: profile?.username || '', subtitle: profile?.bio || 'Add Story', image: profile?.avatar_url || sessionUser.user_metadata?.avatar_url || '', stories: [], isCurrentUser: true });
+      const { data: ownStreak } = await supabase.from('story_streaks').select('user_id,current_streak,longest_streak,last_story_date,updated_at').eq('user_id', sessionUser.id).maybeSingle();
+      setCurrentUser({ id: sessionUser.id, name: profile?.display_name || profile?.username || 'WOLVEX', username: profile?.username || '', subtitle: profile?.bio || 'Add Story', image: profile?.avatar_url || sessionUser.user_metadata?.avatar_url || '', stories: [], streak: ownStreak || null, isCurrentUser: true });
     } else setCurrentUser(null);
     const now = new Date().toISOString();
-    const { data, error } = await supabase.from('stories').select('id,user_id,media_url,media_type,caption,created_at,expires_at,profiles!stories_user_id_fkey(id,username,display_name,avatar_url,bio)').gt('expires_at', now).order('created_at', { ascending: true }).limit(100);
+    const [{ data, error }, { data: streakData }] = await Promise.all([
+      supabase.from('stories').select('id,user_id,media_url,media_type,caption,created_at,expires_at,profiles!stories_user_id_fkey(id,username,display_name,avatar_url,bio)').gt('expires_at', now).order('created_at', { ascending: true }).limit(100),
+      supabase.from('story_streaks').select('user_id,current_streak,longest_streak,last_story_date,updated_at').limit(1000),
+    ]);
     if (error) return;
+    const streakByUser = new Map((streakData || []).map((row) => [row.user_id, row]));
     const grouped = new Map();
     for (const story of data || []) {
       const profile = story.profiles || {};
-      if (!grouped.has(story.user_id)) grouped.set(story.user_id, { id: story.user_id, name: profile.display_name || profile.username || 'WOLVEX', username: profile.username || '', subtitle: profile.bio || 'WOLVEX CREATOR', image: profile.avatar_url || '', stories: [], isCurrentUser: story.user_id === sessionUser?.id });
+      if (!grouped.has(story.user_id)) grouped.set(story.user_id, { id: story.user_id, name: profile.display_name || profile.username || 'WOLVEX', username: profile.username || '', subtitle: profile.bio || 'WOLVEX CREATOR', image: profile.avatar_url || '', stories: [], streak: streakByUser.get(story.user_id) || null, isCurrentUser: story.user_id === sessionUser?.id });
       grouped.get(story.user_id).stories.push({ id: story.id, media_url: story.media_url, media_type: story.media_type, caption: story.caption || '', created_at: story.created_at, expires_at: story.expires_at });
     }
     const storyUsers = [...grouped.values()].sort((a, b) => new Date(b.stories[b.stories.length - 1].created_at) - new Date(a.stories[a.stories.length - 1].created_at)).slice(0, 24);
-    setCurrentUser((prev) => { if (!prev) return prev; const own = grouped.get(prev.id); return own ? { ...prev, ...own, isCurrentUser: true } : prev; });
+    setCurrentUser((prev) => { if (!prev) return prev; const own = grouped.get(prev.id); return own ? { ...prev, ...own, streak: streakByUser.get(prev.id) || prev.streak, isCurrentUser: true } : { ...prev, streak: streakByUser.get(prev.id) || prev.streak }; });
     setUsers(storyUsers.filter((user) => user.id !== sessionUser?.id));
   };
 
@@ -117,8 +133,9 @@ export default function HomeCommunityCards() {
     const run = async () => { if (mounted) await loadStories(); };
     void run();
     const channel = supabase.channel('wolvex-home-stories').on('postgres_changes', { event: '*', schema: 'public', table: 'stories' }, () => { void loadStories(); }).subscribe();
+    const streakChannel = supabase.channel('wolvex-story-streaks').on('postgres_changes', { event: '*', schema: 'public', table: 'story_streaks' }, () => { void loadStories(); }).subscribe();
     const timer = setInterval(() => { void loadStories(); }, 60000);
-    return () => { mounted = false; clearInterval(timer); supabase.removeChannel(channel); };
+    return () => { mounted = false; clearInterval(timer); supabase.removeChannel(channel); supabase.removeChannel(streakChannel); };
   }, []);
 
   const addStory = async (event) => {
