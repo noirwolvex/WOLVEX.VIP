@@ -5,6 +5,7 @@ import HomeIdentityFlipCard from '../components/HomeIdentityFlipCard';
 import HomeCommunityCards from '../components/HomeCommunityCards';
 import HomePublishCard from '../components/HomePublishCard';
 import '../components/home-heading-identity.css';
+import '../home-hero-cleanup.css';
 import 'animate.css';
 
 /* Chapter rules give the scroll a spine: they label the sections that already
