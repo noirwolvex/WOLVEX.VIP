@@ -1,0 +1,6 @@
+/* HOME HERO — remove only the unwanted decorative corner line. */
+.dashboard-content[data-cine="feed"] .dashboard-center .home-heading-identity .dashboard-heading > div{
+  border-left:0!important;
+  border-bottom:0!important;
+  box-shadow:none!important;
+}
