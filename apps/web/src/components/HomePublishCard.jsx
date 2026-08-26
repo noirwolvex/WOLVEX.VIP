@@ -28,18 +28,24 @@ export default function HomePublishCard({ composer, setComposer, media, setMedia
     let currentX = 50;
     let currentY = 50;
     let hovering = false;
+    /* Same easing math as before — the loop parks once the card is level again
+       instead of running a rAF for the lifetime of the page. */
     const animate = () => {
+      frame = 0;
       const ease = hovering ? 0.11 : 0.06;
       rotateX += (targetRotateX - rotateX) * ease;
       rotateY += (targetRotateY - rotateY) * ease;
       currentX += (targetX - currentX) * 0.08;
       currentY += (targetY - currentY) * 0.08;
+      const resting = !hovering && Math.abs(rotateX) < 0.01 && Math.abs(rotateY) < 0.01 && Math.abs(currentX - 50) < 0.05 && Math.abs(currentY - 50) < 0.05;
+      if (resting) { rotateX = 0; rotateY = 0; currentX = 50; currentY = 50; }
       element.style.transform = `perspective(1200px) rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
       element.style.setProperty('--home-media-mouse-x', `${currentX}%`);
       element.style.setProperty('--home-media-mouse-y', `${currentY}%`);
-      frame = requestAnimationFrame(animate);
+      if (!resting) frame = requestAnimationFrame(animate);
     };
-    const onEnter = () => { hovering = true; };
+    const kick = () => { if (!frame) frame = requestAnimationFrame(animate); };
+    const onEnter = () => { hovering = true; kick(); };
     const onMove = (event) => {
       const rect = element.getBoundingClientRect();
       const x = (event.clientX - rect.left) / rect.width;
@@ -48,12 +54,13 @@ export default function HomePublishCard({ composer, setComposer, media, setMedia
       targetRotateX = -(y * 2 - 1) * 3.5;
       targetX = x * 100;
       targetY = y * 100;
+      kick();
     };
-    const onLeave = () => { hovering = false; targetRotateX = 0; targetRotateY = 0; targetX = 50; targetY = 50; };
+    const onLeave = () => { hovering = false; targetRotateX = 0; targetRotateY = 0; targetX = 50; targetY = 50; kick(); };
     element.addEventListener('mouseenter', onEnter);
     element.addEventListener('mousemove', onMove);
     element.addEventListener('mouseleave', onLeave);
-    frame = requestAnimationFrame(animate);
+    kick();
     return () => {
       cancelAnimationFrame(frame);
       element.removeEventListener('mouseenter', onEnter);

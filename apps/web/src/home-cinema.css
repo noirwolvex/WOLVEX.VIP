@@ -1,0 +1,759 @@
+/* =============================================================================
+   WOLVEX · HOME — CINEMA LAYER
+   Art direction: "OBSIDIAN & LIGHT"
+   One stage, one light source, two accents (gold = identity/authority,
+   ice = system/interaction). Everything else is graded glass on obsidian.
+
+   This layer is presentation-only. It adds no behaviour and removes no markup.
+   Scope guard: `.dashboard-content[data-cine="feed"] .dashboard-center`
+   (4 class-units) so it out-specifies the earlier `:has()` art-direction
+   layers without needing `!important`, except where an existing `!important`
+   must be answered (the filter rail).
+   ============================================================================= */
+
+/* --- 01 · TOKENS ----------------------------------------------------------- */
+.dashboard-content[data-cine]{
+  /* surface */
+  --c-void:#010102;--c-ink:#07070a;--c-panel:#0b0b10;--c-raise:#101017;
+  --c-rim:rgba(255,255,255,.07);--c-rim-2:rgba(255,255,255,.12);--c-rim-hi:rgba(255,255,255,.22);
+  /* accents */
+  --c-gold:#d9b86c;--c-gold-hi:#f6e3a6;--c-gold-lo:#8a6f34;--c-gold-6:rgba(217,184,108,.06);
+  --c-gold-14:rgba(217,184,108,.14);--c-gold-28:rgba(217,184,108,.28);--c-gold-55:rgba(217,184,108,.55);
+  --c-ice:#a9e2fb;--c-ice-deep:#4aa8d8;--c-ice-10:rgba(169,226,251,.1);--c-ice-24:rgba(169,226,251,.24);
+  /* text — contrast-corrected (was .27–.32 alpha, i.e. sub-2:1) */
+  --c-text:#f7f7f5;--c-text-2:rgba(247,247,245,.74);--c-body:rgba(247,247,245,.6);
+  --c-meta:rgba(247,247,245,.5);--c-faint:rgba(247,247,245,.38);
+  /* type */
+  --c-serif:"Playfair Display",Didot,Georgia,serif;
+  --c-sans:"Manrope","DM Sans",Inter,system-ui,sans-serif;
+  --c-body-font:"DM Sans",Inter,system-ui,sans-serif;
+  --c-d1:clamp(2.7rem,5.2vw,4.9rem);--c-d2:clamp(1.75rem,2.9vw,2.65rem);--c-d3:clamp(1.05rem,1.5vw,1.32rem);
+  /* space */
+  --c-1:4px;--c-2:8px;--c-3:12px;--c-4:16px;--c-5:20px;--c-6:24px;--c-7:32px;
+  --c-8:40px;--c-9:56px;--c-10:72px;--c-11:96px;--c-act:clamp(38px,5.2vw,64px);
+  /* radius */
+  --c-r-ctl:12px;--c-r-in:16px;--c-r-card:22px;--c-r-panel:28px;
+  /* elevation */
+  --c-e1:0 2px 10px rgba(0,0,0,.42);
+  --c-e2:0 14px 36px rgba(0,0,0,.46);
+  --c-e3:0 30px 78px rgba(0,0,0,.56);
+  --c-e4:0 52px 130px rgba(0,0,0,.66);
+  --c-hair:inset 0 1px 0 rgba(255,255,255,.07);
+  /* motion — varied curves so nothing feels machine-timed */
+  --e-out:cubic-bezier(.16,1,.3,1);--e-io:cubic-bezier(.62,.02,.24,1);
+  --e-spring:cubic-bezier(.34,1.5,.62,1);--e-soft:cubic-bezier(.33,.9,.28,1);
+  --t-tap:110ms;--t-hover:220ms;--t-state:380ms;--t-reveal:640ms;--t-act:960ms;
+  --c-stagger:68ms;
+}
+
+/* --- 02 · THE STAGE -------------------------------------------------------- */
+/* `overflow:clip` clips exactly like `hidden` but does NOT create a scroll
+   container — which is what silently disabled `position:sticky` on the rail. */
+.dashboard-shell[data-cine]{overflow:clip}
+.dashboard-content[data-cine]{position:relative;isolation:isolate}
+.dashboard-content[data-cine] .dashboard-center,
+.dashboard-content[data-cine] .dashboard-rightbar{position:relative;z-index:1}
+.dashboard-content[data-cine] .dashboard-rightbar{position:sticky;top:100px;align-self:start}
+
+/* Atmosphere. Pure gradients, zero `filter` — the previous layer animated a
+   30px blur across a viewport-sized element on a 28s loop. Only `transform`
+   and `opacity` move here, so the compositor carries all of it. */
+.dashboard-content[data-cine="feed"]::before{
+  content:"";position:fixed;inset:-22% -18%;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(46% 38% at 74% 4%,rgba(217,184,108,.13),transparent 68%),
+    radial-gradient(38% 30% at 12% 16%,rgba(74,168,216,.09),transparent 70%),
+    radial-gradient(60% 52% at 50% 108%,rgba(217,184,108,.05),transparent 72%),
+    radial-gradient(80% 70% at 50% 42%,rgba(3,3,6,0),rgba(1,1,2,.72) 84%);
+  transform:translate3d(0,var(--c-atmos,0px),0);
+  animation:cineAtmos 34s var(--e-soft) infinite alternate;will-change:transform}
+.dashboard-content[data-cine="feed"]::after{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.5;
+  background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.38'/%3E%3C/svg%3E"),
+    radial-gradient(120% 92% at 50% 46%,transparent 52%,rgba(0,0,0,.5) 100%);
+  background-size:180px 180px,100% 100%;mix-blend-mode:soft-light}
+@keyframes cineAtmos{0%{transform:translate3d(0,0,0) scale(1)}100%{transform:translate3d(-1.6%,2.2%,0) scale(1.05)}}
+
+/* Ambient motion is a courtesy, not a cost: freeze it when the tab is hidden. */
+html[data-cine-idle] .dashboard-content[data-cine="feed"]::before,
+html[data-cine-idle] .lux-orb,html[data-cine-idle] .lux-ticker-track{animation-play-state:paused}
+
+/* --- 03 · SCROLL PROGRESS (Act 0 · threshold) ----------------------------- */
+#cine-progress{position:fixed;top:0;left:0;right:0;height:2px;z-index:120;pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.05));contain:strict}
+#cine-progress i{display:block;height:100%;transform-origin:0 50%;
+  transform:scaleX(var(--cine-p,0));
+  background:linear-gradient(90deg,#8a6f34,#d9b86c 46%,#f6e3a6 72%,#a9e2fb);
+  box-shadow:0 0 16px rgba(217,184,108,.45)}
+
+/* --- 04 · REVEAL SYSTEM ---------------------------------------------------- */
+/* animate.css fired every entrance on page-load with delays up to 2.3s, so
+   off-screen cards finished animating before anyone could see them. Disable it
+   inside Home and hand reveals to the IntersectionObserver instead. The hiding
+   rule is gated on [data-cine-reveal], which only JS can set — no JS, no hiding. */
+.dashboard-content[data-cine] .dashboard-center .animate__animated{animation-name:none}
+.dashboard-center[data-cine-reveal] .cine-r{opacity:0;transform:translate3d(0,28px,0) scale(.986);
+  transition:opacity var(--t-reveal) var(--e-out) var(--cine-d,0ms),transform 820ms var(--e-out) var(--cine-d,0ms)}
+.dashboard-center[data-cine-reveal] .cine-r.cine-in{opacity:1;transform:none}
+/* fade-only variant for nodes whose transform is owned by a rAF loop */
+.dashboard-center[data-cine-reveal] .cine-rf{opacity:0;transition:opacity var(--t-reveal) var(--e-out) var(--cine-d,0ms)}
+.dashboard-center[data-cine-reveal] .cine-rf.cine-in{opacity:1}
+
+/* --- 05 · ACT I · ARRIVAL (hero) ------------------------------------------ */
+.dashboard-content[data-cine="feed"] .dashboard-center .home-heading-identity{
+  position:relative;overflow:hidden;display:flex;flex-wrap:wrap;align-items:center;
+  gap:clamp(22px,3vw,50px);margin:0 0 var(--c-act);
+  padding:clamp(30px,3.4vw,54px) clamp(24px,3vw,48px) clamp(18px,2vw,26px);
+  border:1px solid var(--c-rim);border-radius:var(--c-r-panel);
+  background:linear-gradient(158deg,rgba(21,21,27,.9),rgba(8,8,11,.96) 54%,rgba(3,3,5,.99));
+  box-shadow:var(--c-e4),var(--c-hair);animation:cineHeroIn var(--t-act) var(--e-out) both}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-heading-identity::before{
+  content:"";position:absolute;inset:-1px;pointer-events:none;border-radius:inherit;
+  background:radial-gradient(54% 90% at 88% -14%,rgba(217,184,108,.2),transparent 66%),
+    radial-gradient(42% 74% at 4% 104%,rgba(74,168,216,.1),transparent 70%);
+  transform:translate3d(0,var(--c-py,0px),0)}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-heading-identity::after{
+  content:"";position:absolute;top:0;left:8%;right:8%;height:1px;pointer-events:none;
+  background:linear-gradient(90deg,transparent,var(--c-gold-55) 34%,rgba(169,226,251,.42) 62%,transparent);
+  animation:cineHair 11s var(--e-soft) infinite}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-heading-identity .dashboard-heading{
+  position:relative;z-index:2;flex:1 1 420px;min-width:0;margin:0;padding:0;border:0;
+  background:none;box-shadow:none;display:block}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-heading-kicker{
+  display:inline-flex;align-items:center;gap:12px;margin:0 0 clamp(14px,1.4vw,20px);
+  font-family:var(--c-sans);font-size:.53rem;font-weight:800;letter-spacing:.34em;
+  text-transform:uppercase;color:var(--c-meta);animation:cineLift .74s var(--e-out) both .16s}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-heading-kicker::before{
+  content:"";flex:0 0 auto;width:28px;height:1px;background:linear-gradient(90deg,var(--c-gold),transparent)}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-heading-title{
+  margin:0 0 clamp(14px,1.5vw,22px);font-family:var(--c-serif);font-weight:400;font-size:var(--c-d1);
+  line-height:.94;letter-spacing:-.035em;color:var(--c-text);text-wrap:balance;
+  animation:cineCurtain 1.08s var(--e-out) both .24s}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-heading-title em{
+  font-style:italic;background:linear-gradient(96deg,#f6e3a6,#d9b86c 40%,#a17f3c 74%,#f6e3a6);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  -webkit-text-fill-color:transparent;animation:none}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-heading-description{
+  margin:0;max-width:36ch;font-family:var(--c-body-font);font-size:.83rem;line-height:1.85;
+  letter-spacing:.01em;color:var(--c-body);animation:cineLift .82s var(--e-out) both .4s}
+/* scroll cue — retires itself the moment the page moves */
+.dashboard-content[data-cine="feed"] .dashboard-center .cine-cue{
+  display:inline-flex;align-items:center;gap:11px;margin-top:clamp(18px,2vw,28px);
+  font-family:var(--c-sans);font-size:.5rem;font-weight:800;letter-spacing:.3em;
+  color:var(--c-faint);opacity:1;transform:none;
+  transition:opacity var(--t-state) var(--e-io),transform var(--t-state) var(--e-io);
+  /* `backwards`, not `both`: a filled `to` state outranks every normal
+     declaration, so with `both` the retire-on-scroll rule below could never
+     take. Backwards still hides it through the delay, which is all it was for. */
+  animation:cineLift .8s var(--e-out) .62s backwards}
+/* must repeat the full scope: the base rule below is 4 class-units, so a bare
+   `html[data-cine-scrolled] .cine-cue` loses and the cue never retires */
+html[data-cine-scrolled] .dashboard-content[data-cine="feed"] .dashboard-center .cine-cue{
+  opacity:0;transform:translate3d(0,8px,0)}
+.dashboard-content[data-cine="feed"] .dashboard-center .cine-cue i{
+  position:relative;display:block;width:1px;height:26px;overflow:hidden;
+  background:linear-gradient(180deg,var(--c-gold-28),transparent)}
+.dashboard-content[data-cine="feed"] .dashboard-center .cine-cue i::after{
+  content:"";position:absolute;top:0;left:0;width:1px;height:9px;background:var(--c-gold);
+  animation:cineCueDrop 2.4s var(--e-soft) infinite}
+/* identity specimen */
+/* The gold foil and the two-tone wordmark are the brand's, kept as-is — but the
+   cream word sits on the lightest band of the foil at roughly 1.3:1. An embossed
+   shadow reads as stamped metal and takes it past legible without recolouring. */
+.dashboard-content[data-cine="feed"] .dashboard-center .home-identity-title em{
+  text-shadow:0 1px 0 rgba(34,18,0,.52),0 2px 14px rgba(34,18,0,.34)}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-identity-flip-card{
+  position:relative;z-index:2;flex:0 0 clamp(316px,31vw,400px);width:min(100%,400px);
+  filter:drop-shadow(0 28px 58px rgba(0,0,0,.52));
+  animation:cineSpecimen 1.15s var(--e-out) both .3s,cineFloat 13s var(--e-soft) 1.5s infinite alternate}
+/* ambient orbs — halved presence, o3 retired: the hero needs one light source */
+.dashboard-content[data-cine="feed"] .dashboard-center .lux-orb{filter:blur(19px);opacity:.4}
+.dashboard-content[data-cine="feed"] .dashboard-center .lux-orb.o1{animation-duration:26s}
+.dashboard-content[data-cine="feed"] .dashboard-center .lux-orb.o2{animation-duration:31s}
+.dashboard-content[data-cine="feed"] .dashboard-center .lux-orb.o3{display:none}
+/* ticker rail */
+.dashboard-content[data-cine="feed"] .dashboard-center .lux-ticker{
+  margin:clamp(20px,2.2vw,32px) 0 0;padding-top:clamp(14px,1.4vw,20px);border-top:1px solid var(--c-rim)}
+.dashboard-content[data-cine="feed"] .dashboard-center .lux-ticker-track span{
+  color:var(--c-faint);letter-spacing:.28em;transition:color var(--t-hover) var(--e-io)}
+.dashboard-content[data-cine="feed"] .dashboard-center .lux-ticker:hover .lux-ticker-track span{color:var(--c-meta)}
+@keyframes cineHeroIn{from{opacity:0;transform:translate3d(0,22px,0) scale(.99)}to{opacity:1;transform:none}}
+@keyframes cineLift{from{opacity:0;transform:translate3d(0,15px,0)}to{opacity:1;transform:none}}
+@keyframes cineCurtain{from{opacity:.001;clip-path:inset(0 0 106% 0);transform:translate3d(0,.14em,0)}
+  to{opacity:1;clip-path:inset(0 0 -16% 0);transform:none}}
+@keyframes cineSpecimen{from{opacity:0;transform:translate3d(36px,0,0) rotateY(-9deg)}to{opacity:1;transform:none}}
+@keyframes cineFloat{from{transform:translate3d(0,0,0)}to{transform:translate3d(0,-9px,0)}}
+@keyframes cineHair{0%,100%{opacity:.28}50%{opacity:.85}}
+@keyframes cineCueDrop{0%{transform:translateY(-10px);opacity:0}
+  22%{opacity:1}80%{transform:translateY(26px);opacity:0}100%{transform:translateY(26px);opacity:0}}
+
+/* --- 06 · THE LENS (filter rail) ------------------------------------------ */
+/* Was four text links with a hairline underline. Now a segmented control with a
+   single shared indicator that travels between tabs, so a filter change is one
+   continuous movement instead of two unrelated fades. It also sticks below the
+   top nav — which is why the underline had to go: a floating pill reads as
+   chrome, a floating underline reads as a broken heading. */
+.dashboard-content[data-cine="feed"] .dashboard-center .home-page-nav{
+  position:sticky!important;top:96px;z-index:12;
+  /* block-level flex, not inline-flex: an inline box ignores `margin:0 auto`, and
+     `home-navigation-premium.css` pins `width:100%!important`, so the pill only
+     shrink-wraps and centres if both are answered in kind. */
+  display:flex!important;align-items:center!important;justify-content:center;
+  width:-moz-fit-content!important;width:fit-content!important;max-width:100%!important;
+  gap:3px!important;margin:0 auto var(--c-act)!important;padding:5px!important;
+  border:1px solid var(--c-rim)!important;border-radius:999px!important;
+  background:linear-gradient(180deg,rgba(16,16,22,.86),rgba(6,6,9,.9))!important;
+  -webkit-backdrop-filter:blur(16px) saturate(120%);backdrop-filter:blur(16px) saturate(120%)!important;
+  box-shadow:var(--c-e2),var(--c-hair)!important;overflow:visible!important}
+/* The travelling lens. `home-navigation.css` gives this same pseudo-element the
+   10s `homeNavSweep` animation (a full-width sheen that runs translateX(-120%)
+   -> 120%), and a running animation outranks a normal declaration for the same
+   property — so re-showing the element without cancelling that animation left
+   the lens sliding around outside the pill instead of sitting behind the active
+   tab. Cancel the animation, and `right` from its `inset:0`, before positioning. */
+.dashboard-content[data-cine="feed"] .dashboard-center .home-page-nav::before{
+  content:"";display:block!important;position:absolute;top:5px;bottom:5px;left:0;right:auto;
+  animation:none!important;inset-inline-end:auto;
+  width:var(--cine-ind-w,0px)!important;border-radius:999px;pointer-events:none;z-index:0;
+  opacity:var(--cine-ind-o,0);transform:translate3d(var(--cine-ind-x,0px),0,0)!important;
+  background:linear-gradient(180deg,rgba(255,255,255,.11),rgba(255,255,255,.028));
+  border:1px solid var(--c-gold-28);
+  box-shadow:0 2px 14px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.14),0 0 22px var(--c-gold-14);
+  transition:transform 520ms var(--e-out),width 520ms var(--e-out),opacity var(--t-state) var(--e-io)}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-page-nav button{
+  /* `home-navigation.css` stacks these in a column and `-premium.css` sets
+     `flex:1 1 0`, which together turned each tab into a 268×68 slab. A tab is a
+     row of three small things that shrink-wraps. */
+  position:relative;z-index:1;display:inline-flex!important;flex-direction:row!important;
+  flex:0 0 auto!important;align-items:center;justify-content:center!important;gap:9px!important;
+  min-width:0!important;min-height:36px!important;white-space:nowrap;
+  padding:8px clamp(12px,1.3vw,19px)!important;
+  border:0!important;border-radius:999px!important;background:transparent!important;
+  color:var(--c-meta)!important;box-shadow:none!important;
+  transition:color var(--t-hover) var(--e-io),transform var(--t-tap) var(--e-spring)!important}
+/* one indicator, not five: the per-tab glow `home-creative-luxe.css` force-shows
+   fought the travelling pill, and its 70px circle set the tab height. */
+.dashboard-content[data-cine="feed"] .dashboard-center .home-page-nav .home-nav-glow{display:none!important}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-page-nav .home-nav-copy{
+  display:inline-flex!important;flex-direction:row!important;align-items:center;gap:0!important}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-page-nav button:after{display:none!important}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-page-nav button:hover{
+  color:var(--c-text-2)!important;transform:none!important}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-page-nav button:active{transform:scale(.965)!important}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-page-nav button.active{color:var(--c-gold-hi)!important}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-page-nav .home-nav-icon{
+  font-size:11px!important;opacity:.62;transition:opacity var(--t-hover) var(--e-io)}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-page-nav button.active .home-nav-icon{opacity:1}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-nav-label{
+  font:800 .585rem/1.2 "Manrope",Arial,sans-serif!important;letter-spacing:.15em!important;white-space:nowrap}
+/* per-tab volume — answers "is there anything in there?" before the tap.
+   These numerals are 8px, so they sit in WCAG's "normal text" bucket and need
+   4.5:1: `--c-faint` (.38) measured 3.30:1 on the composited rail, `--c-meta`
+   (.5) measures 5.0:1. The quiet tier is spent on the chip, not the digits. */
+.dashboard-content[data-cine="feed"] .dashboard-center .cine-count{
+  display:inline-block;min-width:1.1em;padding:2px 5px;border-radius:6px;
+  background:rgba(255,255,255,.05);color:var(--c-meta);text-align:center;
+  font:800 .5rem/1 "Manrope",Arial,sans-serif;letter-spacing:.04em;font-variant-numeric:tabular-nums;
+  transition:color var(--t-hover) var(--e-io),background var(--t-hover) var(--e-io)}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-page-nav button.active .cine-count{
+  background:var(--c-gold-14);color:var(--c-gold)}
+/* an empty tab reads quieter by losing its chip rather than by fading the digit
+   to ~1.8:1 — same information, still legible, still visibly deprioritised */
+.dashboard-content[data-cine="feed"] .dashboard-center .cine-count[data-empty="1"]{
+  background:transparent}
+/* 7.7px numeral at .48 alpha measured 3.74:1; .66 clears 4.5:1 and the active
+   tab keeps its own gold from home-navigation.css */
+.dashboard-content[data-cine="feed"] .dashboard-center .home-page-nav button:not(.active) .home-nav-index{
+  color:rgba(169,226,251,.66)}
+
+/* --- 07 · CHAPTER SYSTEM --------------------------------------------------- */
+/* The page had five sections and no way to tell where one ended. Numbered
+   chapter rules give the scroll a spine and a sense of progress. */
+.dashboard-content[data-cine="feed"] .dashboard-center .cine-chapter{
+  display:flex;align-items:center;gap:14px;margin:0 0 clamp(15px,1.7vw,22px);padding:0 2px}
+.dashboard-content[data-cine="feed"] .dashboard-center .cine-chapter-no{
+  flex:0 0 auto;font:800 .5rem/1 "Manrope",Arial,sans-serif;letter-spacing:.2em;
+  color:var(--c-gold);font-variant-numeric:tabular-nums}
+.dashboard-content[data-cine="feed"] .dashboard-center .cine-chapter-title{
+  flex:0 0 auto;font:800 .575rem/1 "Manrope",Arial,sans-serif;letter-spacing:.3em;color:var(--c-text-2)}
+.dashboard-content[data-cine="feed"] .dashboard-center .cine-chapter-line{
+  flex:1 1 auto;min-width:20px;height:1px;
+  background:linear-gradient(90deg,var(--c-rim-2),rgba(255,255,255,.02))}
+.dashboard-content[data-cine="feed"] .dashboard-center .cine-chapter-note{
+  flex:0 0 auto;font:800 .475rem/1 "Manrope",Arial,sans-serif;letter-spacing:.24em;color:var(--c-faint)}
+.dashboard-center[data-cine="reels"] .cine-chapter,
+.dashboard-center[data-cine="reels"] .cine-endcap,
+.dashboard-center[data-cine="reels"] .cine-cue{display:none}
+/* one rhythm for every act — previously 34/24/22/26px with no scale */
+.dashboard-content[data-cine="feed"] .dashboard-center .cine-act{
+  display:block;margin:0 0 var(--c-act)}
+.dashboard-content[data-cine="feed"] .dashboard-center .cine-act:last-child{margin-bottom:0}
+
+/* --- 08 · ACT II · SIGNALS (stories) -------------------------------------- */
+.dashboard-content[data-cine="feed"] .dashboard-center .home-community-cards{
+  position:relative;width:100%;margin:0;padding:0}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-community-cards-viewport{
+  padding:4px 2px 14px;scroll-behavior:smooth;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 26px,#000 calc(100% - 26px),transparent);
+  mask-image:linear-gradient(90deg,transparent,#000 26px,#000 calc(100% - 26px),transparent)}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-community-cards-track{
+  gap:clamp(12px,1.2vw,18px);padding:0 4px}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-community-scroll-arrow{
+  position:absolute;top:calc(50% - 7px);z-index:6;display:grid;place-items:center;
+  width:38px;height:38px;padding:0;border:1px solid var(--c-rim-2);border-radius:999px;
+  background:linear-gradient(180deg,rgba(18,18,24,.9),rgba(6,6,9,.92));
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  color:var(--c-text-2);font-size:14px;line-height:1;cursor:pointer;
+  box-shadow:var(--c-e2),var(--c-hair);opacity:0;transform:translateY(-50%) scale(.9);
+  transition:opacity var(--t-state) var(--e-io),transform var(--t-state) var(--e-out),
+    border-color var(--t-hover) var(--e-io),color var(--t-hover) var(--e-io)}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-community-scroll-arrow-left{left:-6px}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-community-scroll-arrow-right{right:-6px}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-community-cards:hover .home-community-scroll-arrow,
+.dashboard-content[data-cine="feed"] .dashboard-center .home-community-scroll-arrow:focus-visible{
+  opacity:1;transform:translateY(-50%) scale(1)}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-community-scroll-arrow:hover{
+  border-color:var(--c-gold-28);color:var(--c-gold-hi)}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-community-scroll-arrow:active{
+  transform:translateY(-50%) scale(.92)}
+/* The story cards were the loudest thing on the page: 300x520 ice-blue frosted
+   slabs with three stacked backdrop-filters, a saturated animated gold blob and
+   an infinite shimmer on every name. Retuned to obsidian and a single light:
+   same DOM, same handlers, same 3D tilt — one visual language. */
+.dashboard-content[data-cine="feed"] .dashboard-center .home-community-card{
+  flex:0 0 clamp(224px,17vw,262px);height:clamp(316px,25vw,372px);border-radius:var(--c-r-card);
+  border:1px solid var(--c-rim-2);
+  background:linear-gradient(168deg,rgba(23,23,30,.86),rgba(7,7,10,.94));
+  -webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);
+  box-shadow:var(--c-e2),var(--c-hair);
+  transition:box-shadow var(--t-state) var(--e-io),border-color var(--t-state) var(--e-io)}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-community-card:hover{
+  border-color:var(--c-gold-28);box-shadow:var(--c-e3),0 0 40px var(--c-gold-14),var(--c-hair)}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-community-glass-surface{
+  inset:5px;border:1px solid rgba(255,255,255,.055);border-radius:calc(var(--c-r-card) - 5px);
+  background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.008) 46%,transparent);
+  -webkit-backdrop-filter:none;backdrop-filter:none}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-community-gold-blob{
+  width:150px;height:150px;filter:blur(30px);opacity:.3;animation:none;
+  background:radial-gradient(circle,#f6e3a6 0%,#d9b86c 34%,rgba(138,111,52,.5) 68%,transparent 100%)}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-community-gold-glow{
+  width:240px;height:240px;filter:blur(38px);opacity:.22;animation:none;
+  background:radial-gradient(circle,rgba(217,184,108,.3),transparent 70%)}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-community-mouse-light{
+  background:radial-gradient(circle 150px at var(--home-community-mouse-x) var(--home-community-mouse-y),
+    rgba(255,255,255,.13),rgba(217,184,108,.05) 38%,transparent 72%)}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-community-highlight-top{
+  left:16%;width:68%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.42),transparent)}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-community-highlight-left{
+  background:linear-gradient(180deg,rgba(255,255,255,.3),transparent 46%,var(--c-gold-14))}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-community-card-content{
+  padding:22px 18px;transform:translateZ(34px)}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-community-avatar-wrap{
+  width:74px;height:74px;padding:3px;margin-bottom:18px;border-color:var(--c-gold-28);
+  background:linear-gradient(150deg,rgba(246,227,166,.55),rgba(138,111,52,.32));
+  box-shadow:0 0 20px rgba(217,184,108,.2),inset 0 1px 0 rgba(255,255,255,.4);
+  transform:translateZ(24px);transition:transform var(--t-state) var(--e-out),box-shadow var(--t-state) var(--e-io)}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-community-card:hover .home-community-avatar-wrap{
+  transform:translateZ(40px) scale(1.05);box-shadow:0 0 34px rgba(217,184,108,.34),inset 0 1px 0 rgba(255,255,255,.55)}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-community-avatar{
+  border:1.5px solid rgba(255,255,255,.2)}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-community-card-content h2{
+  font-family:var(--c-serif);font-size:clamp(1.02rem,1.35vw,1.24rem);font-weight:400;
+  line-height:1.2;letter-spacing:.01em;animation:none;background:none;
+  -webkit-text-fill-color:currentColor;color:var(--c-text);transform:translateZ(26px)}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-community-subtitle{
+  margin:9px 0 0;max-width:190px;font-family:var(--c-sans);font-size:.535rem;font-weight:800;
+  letter-spacing:.2em;line-height:1.6;color:var(--c-meta);transform:translateZ(18px);
+  text-transform:uppercase;overflow-wrap:anywhere}
+/* the "Add Story" tile is an action, not a person — say so */
+.dashboard-content[data-cine="feed"] .dashboard-center .home-community-card[data-cine-self="1"]{
+  border-color:var(--c-gold-28);
+  background:linear-gradient(168deg,rgba(32,27,16,.86),rgba(8,7,5,.95))}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-community-card[data-cine-self="1"] .home-community-avatar-wrap{
+  position:relative}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-community-card[data-cine-self="1"] .home-community-avatar-wrap::after{
+  content:"+";position:absolute;right:-3px;bottom:-3px;display:grid;place-items:center;
+  width:24px;height:24px;border-radius:999px;border:1.5px solid #0a0a0d;
+  background:linear-gradient(150deg,#f6e3a6,#d9b86c);color:#0a0a0d;
+  font:800 14px/1 "Manrope",Arial,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+
+/* --- 09 · ACT III · ROOMS ------------------------------------------------- */
+.dashboard-content[data-cine="feed"] .dashboard-center section.rooms-panel{
+  margin:0;padding:clamp(20px,2.2vw,30px) clamp(20px,2.4vw,32px) clamp(22px,2.4vw,32px);
+  border:1px solid var(--c-rim);border-radius:var(--c-r-panel);
+  background:radial-gradient(108% 118% at 92% -8%,rgba(74,168,216,.07),transparent 50%),
+    linear-gradient(152deg,rgba(21,21,27,.9),rgba(7,7,10,.95));
+  -webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:var(--c-e3),var(--c-hair)}
+.dashboard-content[data-cine="feed"] .dashboard-center section.rooms-panel::before{
+  left:8%;right:8%;background:linear-gradient(90deg,transparent,var(--c-gold-55),rgba(169,226,251,.4),transparent);
+  animation:cineHair 13s var(--e-soft) infinite reverse}
+.dashboard-content[data-cine="feed"] .dashboard-center .rooms-hero h2{
+  font-family:var(--c-serif);font-weight:400;font-size:var(--c-d2);line-height:1.04;
+  letter-spacing:-.025em;color:var(--c-text)}
+.dashboard-content[data-cine="feed"] .dashboard-center .rooms-hero p{
+  color:var(--c-body);font-family:var(--c-body-font);font-size:.8rem;line-height:1.78}
+.dashboard-content[data-cine="feed"] .dashboard-center .rooms-hero .dashboard-kicker{color:var(--c-meta)}
+/* the score ring spun forever at 6.5s — a decoration that never resolved */
+.dashboard-content[data-cine="feed"] .dashboard-center .score-badge{
+  border:1px solid var(--c-gold-28);border-radius:var(--c-r-in);
+  background:linear-gradient(152deg,rgba(217,184,108,.12),rgba(255,255,255,.012));
+  box-shadow:var(--c-e1),var(--c-hair)}
+.dashboard-content[data-cine="feed"] .dashboard-center .score-badge::after{
+  animation:none;opacity:0;
+  background:conic-gradient(from 0deg,transparent 0 68%,rgba(246,227,166,.45) 84%,transparent 96%);
+  transition:opacity var(--t-state) var(--e-io)}
+.dashboard-content[data-cine="feed"] .dashboard-center .score-badge:hover::after{opacity:.42;animation:cineSpin 5.5s linear infinite}
+.dashboard-content[data-cine="feed"] .dashboard-center .score-badge strong{font-variant-numeric:tabular-nums}
+.dashboard-content[data-cine="feed"] .dashboard-center .rooms-list{
+  /* `min(100%,…)` keeps the floor from forcing an overflow when the panel is
+     narrower than one track. */
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,clamp(152px,12vw,186px)),1fr));
+  gap:clamp(9px,1vw,14px);align-items:stretch}
+.dashboard-content[data-cine="feed"] .dashboard-center .rooms-list article.room-card{
+  border-radius:var(--c-r-in);border:1px solid var(--c-rim);
+  background:linear-gradient(152deg,rgba(255,255,255,.05),rgba(255,255,255,.008));
+  box-shadow:var(--c-e1);animation:none;
+  transition:transform var(--t-state) var(--e-out),border-color var(--t-hover) var(--e-io),
+    box-shadow var(--t-hover) var(--e-io),background var(--t-hover) var(--e-io)}
+.dashboard-content[data-cine="feed"] .dashboard-center .rooms-list article.room-card.unlocked:hover{
+  border-color:var(--c-ice-24);box-shadow:var(--c-e2),0 0 34px rgba(74,168,216,.1)}
+.dashboard-content[data-cine="feed"] .dashboard-center .rooms-list article.room-card.unlocked:active{
+  transform:perspective(760px) rotateX(var(--lux-ty,0deg)) rotateY(var(--lux-tx,0deg)) translateY(-2px) scale(.985)}
+/* locked rooms read as sealed rather than desaturated — grayscale() on a card
+   this small just looked like a rendering bug */
+.dashboard-content[data-cine="feed"] .dashboard-center .rooms-list article.room-card.locked{
+  filter:none;opacity:.6;background:linear-gradient(152deg,rgba(255,255,255,.022),rgba(255,255,255,.004))}
+.dashboard-content[data-cine="feed"] .dashboard-center .rooms-list article.room-card.locked::after{
+  top:0;bottom:0;left:0;width:100%;transform:none;transition:none;opacity:.6;
+  background:repeating-linear-gradient(135deg,transparent 0 7px,rgba(255,255,255,.028) 7px 8px)}
+.dashboard-content[data-cine="feed"] .dashboard-center .room-rank{
+  font:800 .48rem/1 "Manrope",Arial,sans-serif;letter-spacing:.18em;color:var(--c-gold);
+  font-variant-numeric:tabular-nums}
+.dashboard-content[data-cine="feed"] .dashboard-center .room-core strong{
+  font:800 .655rem/1.3 "Manrope",Arial,sans-serif;letter-spacing:.09em;color:var(--c-text)}
+.dashboard-content[data-cine="feed"] .dashboard-center .room-core small{
+  font:800 .465rem/1.5 "Manrope",Arial,sans-serif;letter-spacing:.16em;color:var(--c-faint)}
+/* `home-redesign.css` splits this row `minmax(0,1.35fr) minmax(70px,.65fr)`, so CODE
+   reserves 70px and the primary button is left with ~37px of content box — enough
+   for "JOIN", not for "12,000 SCORE", which clipped on every card narrower than
+   ~190px. Size the secondary pill to its own text and give the remainder to the
+   primary action. */
+.dashboard-content[data-cine="feed"] .dashboard-center .room-actions{
+  grid-template-columns:minmax(0,1fr) auto;gap:7px}
+.dashboard-content[data-cine="feed"] .dashboard-center .room-actions button{
+  min-width:0;padding-inline:9px;white-space:nowrap}
+.dashboard-content[data-cine="feed"] .dashboard-center .room-enter-button{
+  border:1px solid var(--c-gold-28);border-radius:999px;
+  background:linear-gradient(180deg,var(--c-gold-14),rgba(217,184,108,.02));color:var(--c-gold-hi);
+  font:800 .48rem/1 "Manrope",Arial,sans-serif;letter-spacing:.16em;
+  transition:background var(--t-hover) var(--e-io),color var(--t-hover) var(--e-io),
+    transform var(--t-tap) var(--e-spring),box-shadow var(--t-hover) var(--e-io)}
+.dashboard-content[data-cine="feed"] .dashboard-center .room-enter-button:hover:not(:disabled){
+  background:linear-gradient(150deg,#f6e3a6,#d9b86c);color:#0a0a0d;box-shadow:0 8px 22px rgba(217,184,108,.22)}
+.dashboard-content[data-cine="feed"] .dashboard-center .room-enter-button:active:not(:disabled){transform:scale(.955)}
+/* A locked room's label is a price ("12,000 SCORE"), not a verb — 86px of text in a
+   60px pill. Let that one case wrap to two centred lines; the row is 36px tall, so
+   two 15px lines sit inside it and nothing is truncated at any card width. */
+.dashboard-content[data-cine="feed"] .dashboard-center .room-enter-button:disabled{
+  white-space:normal;padding-inline:6px;
+  font-size:.425rem;letter-spacing:.09em;line-height:1.22;text-align:center}
+.dashboard-content[data-cine="feed"] .dashboard-center .room-code-button{
+  border:1px solid var(--c-rim-2);border-radius:999px;background:transparent;color:var(--c-meta);
+  font:800 .46rem/1 "Manrope",Arial,sans-serif;letter-spacing:.16em;
+  transition:color var(--t-hover) var(--e-io),border-color var(--t-hover) var(--e-io),transform var(--t-tap) var(--e-spring)}
+.dashboard-content[data-cine="feed"] .dashboard-center .room-code-button:hover{
+  color:var(--c-ice);border-color:var(--c-ice-24)}
+.dashboard-content[data-cine="feed"] .dashboard-center .room-code-button:active{transform:scale(.955)}
+@keyframes cineSpin{to{transform:rotate(360deg)}}
+
+/* --- 10 · ACT IV · COMPOSE ------------------------------------------------- */
+/* The publish card was the last piece of ice-blue glass on the page. Same form,
+   same file input, same submit — regraded to obsidian, with gold reserved for
+   the one primary action on the screen. */
+.dashboard-content[data-cine="feed"] .dashboard-center form.home-media-publish{
+  width:100%;max-width:none;margin:0;padding:clamp(18px,2vw,26px);
+  border:1px solid var(--c-rim);border-radius:var(--c-r-panel);
+  background:radial-gradient(118% 136% at 100% -6%,rgba(217,184,108,.07),transparent 48%),
+    linear-gradient(152deg,rgba(21,21,27,.9),rgba(7,7,10,.95));
+  -webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:var(--c-e3),var(--c-hair);
+  transition:border-color var(--t-state) var(--e-io),box-shadow var(--t-state) var(--e-io)}
+.dashboard-content[data-cine="feed"] .dashboard-center form.home-media-publish:focus-within{
+  border-color:var(--c-ice-24);box-shadow:var(--c-e3),0 0 0 1px var(--c-ice-10),0 0 46px rgba(74,168,216,.09),var(--c-hair)}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-media-glow{
+  background:radial-gradient(60% 100% at 84% 0,rgba(217,184,108,.14),transparent 62%);opacity:.8;animation:none}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-media-mouse-light{
+  background:radial-gradient(circle 260px at var(--home-media-mouse-x,50%) var(--home-media-mouse-y,50%),
+    rgba(255,255,255,.055),transparent 70%)}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-media-composer-input{
+  min-height:96px;padding:14px 16px;border:1px solid var(--c-rim);border-radius:var(--c-r-in);
+  background:rgba(0,0,0,.34);color:var(--c-text);
+  font-family:var(--c-body-font);font-size:.85rem;line-height:1.7;letter-spacing:.01em;
+  transition:border-color var(--t-hover) var(--e-io),background var(--t-hover) var(--e-io),box-shadow var(--t-hover) var(--e-io)}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-media-composer-input::placeholder{color:var(--c-faint)}
+/* Pointer focus gets the quiet treatment — a lifted rim and a hint of ice. The
+   outline is only dropped for `:focus:not(:focus-visible)`, because this rule
+   out-specifies the page's generic `:focus-visible` ring: written as a plain
+   `:focus` it silently took the keyboard ring away and left an 8%-alpha shadow
+   that is invisible on near-black. */
+.dashboard-content[data-cine="feed"] .dashboard-center .home-media-composer-input:focus{
+  border-color:var(--c-ice-24);background:rgba(0,0,0,.46);box-shadow:0 0 0 3px rgba(74,168,216,.14)}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-media-composer-input:focus:not(:focus-visible){
+  outline:0}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-media-controls{
+  gap:clamp(10px,1.1vw,16px);margin-top:clamp(12px,1.3vw,18px)}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-media-picker{
+  border:1px solid var(--c-rim);border-radius:999px;background:rgba(255,255,255,.02);
+  transition:border-color var(--t-hover) var(--e-io),background var(--t-hover) var(--e-io),transform var(--t-hover) var(--e-out)}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-media-picker:hover{
+  border-color:var(--c-ice-24);background:rgba(74,168,216,.05);transform:translateY(-1px)}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-media-icon svg{fill:var(--c-meta)}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-media-picker:hover .home-media-icon svg{fill:var(--c-ice)}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-media-text strong{
+  font:800 .5rem/1 "Manrope",Arial,sans-serif;letter-spacing:.2em;color:var(--c-text-2)}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-media-text span{
+  font:400 .58rem/1.4 "DM Sans",Arial,sans-serif;letter-spacing:.04em;color:var(--c-faint)}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-media-preview{
+  border:1px solid var(--c-rim-2);border-radius:var(--c-r-ctl)}
+/* the one primary action on this page — and the only gold fill */
+.dashboard-content[data-cine="feed"] .dashboard-center .home-publish-btn{
+  margin-left:auto;padding:11px 24px;border:1px solid rgba(217,184,108,.42);border-radius:999px;
+  background:linear-gradient(150deg,#f8ecc2,#d9b86c 58%,#c2a154);color:#08080a;
+  font:800 .555rem/1 "Manrope",Arial,sans-serif;letter-spacing:.2em;
+  box-shadow:0 12px 30px rgba(217,184,108,.18),inset 0 1px 0 rgba(255,255,255,.5);
+  transform:translate3d(var(--cine-mx,0px),var(--cine-my,0px),0);
+  transition:box-shadow var(--t-hover) var(--e-io),filter var(--t-hover) var(--e-io),
+    transform 260ms var(--e-out)}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-publish-btn:hover:not(:disabled){
+  filter:brightness(1.06);box-shadow:0 18px 42px rgba(217,184,108,.28),inset 0 1px 0 rgba(255,255,255,.6)}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-publish-btn:active:not(:disabled){
+  transform:translate3d(var(--cine-mx,0px),var(--cine-my,0px),0) scale(.958);transition-duration:var(--t-tap)}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-publish-btn:disabled{
+  border-color:var(--c-rim-2);background:rgba(255,255,255,.045);color:var(--c-faint);
+  box-shadow:none;filter:none;cursor:not-allowed}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-publish-btn:disabled .home-publish-arrow{opacity:.4}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-publish-arrow{
+  transition:transform 300ms var(--e-out)}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-publish-btn:hover:not(:disabled) .home-publish-arrow{
+  transform:translateX(5px)}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-media-publish>.post-error{
+  margin-top:12px;color:#ffb4a8;font:800 .53rem/1.5 "Manrope",Arial,sans-serif;letter-spacing:.12em}
+
+/* --- 11 · ACT V · THE FEED ------------------------------------------------- */
+/* `animation:luxCardIn … both` left a filled `transform` on every card, which
+   silently outranked the `:hover` lift. Dropping to a transition restores the
+   hover and lets the IntersectionObserver own arrival. */
+.dashboard-content[data-cine="feed"] .dashboard-center .feed-list{
+  margin:0;gap:clamp(13px,1.4vw,19px)}
+.dashboard-content[data-cine="feed"] .dashboard-center .feed-list>article.post-card{
+  animation:none;border:1px solid var(--c-rim);border-radius:var(--c-r-card);
+  padding:clamp(16px,1.7vw,22px);
+  background:linear-gradient(152deg,rgba(20,20,26,.72),rgba(8,8,11,.82));
+  box-shadow:var(--c-e2)}
+.dashboard-content[data-cine="feed"] .dashboard-center .feed-list>article.post-card:hover{
+  border-color:var(--c-gold-28);box-shadow:var(--c-e3),0 0 40px var(--c-gold-6)}
+.dashboard-center[data-cine-reveal] .feed-list>article.post-card.cine-r{
+  transition:opacity var(--t-reveal) var(--e-out) var(--cine-d,0ms),transform 820ms var(--e-out) var(--cine-d,0ms),
+    border-color var(--t-hover) var(--e-io),box-shadow var(--t-hover) var(--e-io)}
+.dashboard-center[data-cine-reveal] .feed-list>article.post-card.cine-r.cine-in:hover{transform:translate3d(0,-4px,0)}
+.dashboard-content[data-cine="feed"] .dashboard-center .post-author strong{
+  font:800 .625rem/1.3 "Manrope",Arial,sans-serif;letter-spacing:.1em;color:var(--c-text)}
+.dashboard-content[data-cine="feed"] .dashboard-center .post-author span{
+  font:400 .53rem/1.4 "DM Sans",Arial,sans-serif;letter-spacing:.06em;color:var(--c-faint)}
+/* Home is one wide column (the rail is hidden here), so the card is ~1360px at
+   desktop. Media wants that width; prose does not — 74ch keeps the line length
+   readable without narrowing the card and breaking the page's left edge. */
+.dashboard-content[data-cine="feed"] .dashboard-center .post-content{
+  max-width:74ch;font-family:var(--c-body-font);font-size:.855rem;line-height:1.76;
+  letter-spacing:.006em;color:var(--c-text-2)}
+.dashboard-content[data-cine="feed"] .dashboard-center .post-media{
+  border-radius:var(--c-r-in);border:1px solid var(--c-rim)}
+.dashboard-content[data-cine="feed"] .dashboard-center .explore-interaction-row{
+  margin-top:clamp(12px,1.3vw,16px);padding-top:clamp(10px,1.1vw,14px);border-top:1px solid var(--c-rim)}
+.dashboard-content[data-cine="feed"] .dashboard-center .explore-interaction-button{
+  height:36px;border-radius:999px;color:var(--c-meta);
+  font:800 .535rem/1 "Manrope",Arial,sans-serif;letter-spacing:.1em;font-variant-numeric:tabular-nums;
+  transition:color var(--t-hover) var(--e-io),background var(--t-hover) var(--e-io),
+    border-color var(--t-hover) var(--e-io),transform var(--t-tap) var(--e-spring)}
+.dashboard-content[data-cine="feed"] .dashboard-center .explore-interaction-button:hover{
+  transform:none;color:var(--c-text);background:rgba(255,255,255,.045);border-color:var(--c-rim-2)}
+.dashboard-content[data-cine="feed"] .dashboard-center .explore-interaction-button:active{transform:scale(.945)}
+.dashboard-content[data-cine="feed"] .dashboard-center .explore-interaction-button.liked{
+  color:var(--c-gold-hi);border-color:var(--c-gold-28);background:var(--c-gold-6)}
+.dashboard-content[data-cine="feed"] .dashboard-center .explore-interaction-button span{opacity:1}
+/* `home-creative-luxe.css` drops the ring on the comment field with a selector heavy
+   enough to outrank the page's generic `:focus-visible` rule, leaving a 7%-alpha
+   shadow as the only cue. Equal specificity, later sheet: put the ring back. */
+.dashboard-content[data-cine="feed"] .dashboard-center .feed-list>article.post-card .explore-comment-box input:focus-visible{
+  outline:2px solid var(--c-ice);outline-offset:2px}
+/* one-shot burst, armed by pointerdown so already-liked posts stay quiet on load */
+.dashboard-content[data-cine="feed"] .dashboard-center .explore-interaction-button{position:relative;overflow:visible}
+.dashboard-content[data-cine="feed"] .dashboard-center .explore-interaction-button.cine-burst::after{
+  content:"";position:absolute;inset:-1px;border-radius:999px;pointer-events:none;
+  border:1px solid var(--c-gold-55);animation:cineBurst 620ms var(--e-out) forwards}
+@keyframes cineBurst{from{opacity:.9;transform:scale(.86)}to{opacity:0;transform:scale(1.34)}}
+/* resolution beat — the feed is capped at 30 posts, so it deserves an ending */
+.dashboard-content[data-cine="feed"] .dashboard-center .cine-endcap{
+  display:flex;align-items:center;gap:clamp(14px,1.8vw,26px);
+  margin:clamp(30px,3.6vw,52px) 2px 0;padding-bottom:clamp(10px,1.2vw,18px);
+  font-family:var(--c-sans);font-weight:800;font-size:clamp(.62rem,.92vw,.78rem);line-height:1;
+  letter-spacing:.44em;color:var(--c-meta);text-indent:.44em}
+.dashboard-content[data-cine="feed"] .dashboard-center .cine-endcap span{color:var(--c-gold)}
+.dashboard-content[data-cine="feed"] .dashboard-center .cine-endcap::before,
+.dashboard-content[data-cine="feed"] .dashboard-center .cine-endcap::after{
+  content:"";flex:1 1 auto;height:1px;background:linear-gradient(90deg,transparent,var(--c-rim-2),transparent)}
+
+/* --- 12 · THE RAIL (right column) ----------------------------------------
+   Home is a single wide column by an existing product decision:
+   `home-redesign.css` hides `.dashboard-rightbar` whenever the page contains
+   `.rooms-panel`, which is always true here. That decision is left alone — this
+   block only grades the rail for the case where it is shown, and the sticky
+   offset above is what makes it travel with the feed once the shell clips
+   instead of hiding. */
+.dashboard-content[data-cine="feed"] .dashboard-rightbar{
+  gap:clamp(12px,1.2vw,18px);animation:cineLift .9s var(--e-out) both .5s}
+.dashboard-content[data-cine="feed"] .dashboard-rightbar .identity-card{
+  overflow:hidden;border:1px solid var(--c-rim);border-radius:var(--c-r-card);
+  background:linear-gradient(158deg,rgba(21,21,27,.9),rgba(7,7,10,.95));
+  box-shadow:var(--c-e2),var(--c-hair)}
+.dashboard-content[data-cine="feed"] .dashboard-rightbar .identity-banner{
+  height:74px;border:0;
+  background:linear-gradient(112deg,rgba(217,184,108,.26),rgba(74,168,216,.14) 52%,rgba(10,10,14,.9));
+  background-size:180% 100%;animation:cineBanner 26s var(--e-soft) infinite alternate}
+.dashboard-content[data-cine="feed"] .dashboard-rightbar .identity-avatar{
+  box-shadow:0 0 0 1px var(--c-gold-28),0 10px 26px rgba(0,0,0,.5);
+  transition:transform var(--t-state) var(--e-out)}
+.dashboard-content[data-cine="feed"] .dashboard-rightbar .identity-card:hover .identity-avatar{transform:scale(1.05)}
+.dashboard-content[data-cine="feed"] .dashboard-rightbar .identity-body h3{
+  font-family:var(--c-serif);font-weight:400;font-size:1.06rem;letter-spacing:-.015em;color:var(--c-text)}
+.dashboard-content[data-cine="feed"] .dashboard-rightbar .identity-body>span{
+  font:800 .5rem/1 "Manrope",Arial,sans-serif;letter-spacing:.16em;color:var(--c-gold)}
+.dashboard-content[data-cine="feed"] .dashboard-rightbar .identity-body p{
+  font-family:var(--c-body-font);font-size:.71rem;line-height:1.72;color:var(--c-body)}
+.dashboard-content[data-cine="feed"] .dashboard-rightbar .identity-meta span{
+  font:400 .55rem/1.4 "DM Sans",Arial,sans-serif;color:var(--c-faint);overflow-wrap:anywhere}
+.dashboard-content[data-cine="feed"] .dashboard-rightbar .side-card{
+  border:1px solid var(--c-rim);border-radius:var(--c-r-card);
+  background:linear-gradient(158deg,rgba(18,18,24,.82),rgba(7,7,10,.9));
+  box-shadow:var(--c-e1),var(--c-hair)}
+.dashboard-content[data-cine="feed"] .dashboard-rightbar .side-card-head>span{
+  font:800 .5rem/1 "Manrope",Arial,sans-serif;letter-spacing:.28em;color:var(--c-text-2)}
+.dashboard-content[data-cine="feed"] .dashboard-rightbar .side-card-head button{
+  border:1px solid var(--c-rim-2);border-radius:999px;padding:5px 11px;background:transparent;
+  color:var(--c-meta);font:800 .46rem/1 "Manrope",Arial,sans-serif;letter-spacing:.14em;
+  transition:color var(--t-hover) var(--e-io),border-color var(--t-hover) var(--e-io)}
+.dashboard-content[data-cine="feed"] .dashboard-rightbar .side-card-head button:hover{
+  color:var(--c-gold-hi);border-color:var(--c-gold-28)}
+.dashboard-content[data-cine="feed"] .dashboard-rightbar .suggestion{
+  border-radius:var(--c-r-ctl);padding:8px;
+  transition:background var(--t-hover) var(--e-io),transform var(--t-hover) var(--e-out)}
+.dashboard-content[data-cine="feed"] .dashboard-rightbar .suggestion:hover{
+  background:rgba(255,255,255,.035);transform:translate3d(3px,0,0)}
+.dashboard-content[data-cine="feed"] .dashboard-rightbar .suggestion strong{
+  font:800 .565rem/1.3 "Manrope",Arial,sans-serif;letter-spacing:.07em;color:var(--c-text)}
+.dashboard-content[data-cine="feed"] .dashboard-rightbar .suggestion span{
+  font:400 .49rem/1.4 "DM Sans",Arial,sans-serif;color:var(--c-faint)}
+.dashboard-content[data-cine="feed"] .dashboard-rightbar .suggestion>button{
+  border:1px solid var(--c-gold-28);border-radius:999px;background:var(--c-gold-6);color:var(--c-gold-hi);
+  transition:background var(--t-hover) var(--e-io),color var(--t-hover) var(--e-io),transform var(--t-tap) var(--e-spring)}
+.dashboard-content[data-cine="feed"] .dashboard-rightbar .suggestion>button:hover{
+  background:linear-gradient(150deg,#f6e3a6,#d9b86c);color:#0a0a0d}
+.dashboard-content[data-cine="feed"] .dashboard-rightbar .suggestion>button:active{transform:scale(.9)}
+.dashboard-content[data-cine="feed"] .dashboard-rightbar .suggestion-empty{color:var(--c-faint)}
+@keyframes cineBanner{from{background-position:0% 50%}to{background-position:100% 50%}}
+
+/* --- 13 · ACCESSIBILITY --------------------------------------------------- */
+/* Muted copy across this page sat at .27–.32 alpha on near-black — roughly 2:1.
+   The token scale above lifts every tier; these rules cover the focus story. */
+.dashboard-content[data-cine] :focus-visible{
+  outline:2px solid var(--c-ice);outline-offset:3px}
+.dashboard-content[data-cine] .home-page-nav button:focus-visible{outline-offset:1px}
+.dashboard-content[data-cine="feed"] .dashboard-center .home-community-card:focus-visible{
+  outline:2px solid var(--c-gold-hi);outline-offset:4px}
+.dashboard-content[data-cine] .cine-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;
+  overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+/* pointer-only affordances get a permanent home on touch */
+@media (hover:none){
+  .dashboard-content[data-cine="feed"] .dashboard-center .home-community-scroll-arrow{opacity:1;transform:translateY(-50%)}
+  .dashboard-content[data-cine="feed"] .dashboard-center .home-heading-identity .lux-orb{opacity:.26}
+  /* 36px tabs read right but miss the 44px touch minimum; grow the tab, not the
+     type, and let the lens follow — it measures the button, so nothing to tune. */
+  .dashboard-content[data-cine="feed"] .dashboard-center .home-page-nav button{min-height:44px!important}
+}
+
+/* --- 14 · RESPONSIVE ------------------------------------------------------ */
+@media (min-width:1520px){
+  .dashboard-content[data-cine="feed"] .dashboard-center .home-heading-identity{gap:clamp(40px,4vw,72px)}
+  .dashboard-content[data-cine="feed"] .dashboard-center .home-heading-description{max-width:40ch}
+}
+@media (max-width:1100px){
+  .dashboard-content[data-cine] .dashboard-rightbar{position:static;top:auto}
+}
+@media (max-width:900px){
+  .dashboard-content[data-cine="feed"] .dashboard-center .home-heading-identity{
+    flex-direction:column;align-items:flex-start;text-align:left}
+  /* the hero stacks here, so `flex:1 1 420px` stops being a width hint and
+     becomes a 420px height floor — 265px of dead space under the lede */
+  .dashboard-content[data-cine="feed"] .dashboard-center .home-heading-identity .dashboard-heading{
+    flex:0 0 auto;width:100%}
+  /* Stacked, the card joins the page's single left axis. `home-heading-identity.css`
+     right-aligns it below 700px (`align-self:flex-end`), which was a sensible split
+     when the hero was a row — but once everything under it (chapters, story rail,
+     rooms, composer, posts) starts at the same left edge, a card floating on the
+     right edge reads as a stray. */
+  .dashboard-content[data-cine="feed"] .dashboard-center .home-identity-flip-card{
+    flex:0 0 auto;align-self:flex-start;margin-inline:0;
+    width:100%;max-width:420px;animation:cineLift .9s var(--e-out) both .3s}
+  .dashboard-content[data-cine="feed"] .dashboard-center .home-page-nav{
+    /* the pill becomes a full-width scroller here, so it needs the column width
+       back — `width:fit-content` would centre a rail that should start at the
+       page's left edge and scroll */
+    width:100%!important;margin-inline:0!important;justify-content:flex-start;
+    overflow-x:auto!important;overflow-y:hidden!important;
+    scrollbar-width:none;-ms-overflow-style:none;border-radius:18px!important;
+    -webkit-mask-image:linear-gradient(90deg,transparent,#000 16px,#000 calc(100% - 16px),transparent);
+    mask-image:linear-gradient(90deg,transparent,#000 16px,#000 calc(100% - 16px),transparent)}
+  .dashboard-content[data-cine="feed"] .dashboard-center .home-page-nav::-webkit-scrollbar{display:none}
+  .dashboard-content[data-cine="feed"] .dashboard-center .cine-cue{display:none}
+}
+@media (max-width:700px){
+  .dashboard-content[data-cine="feed"] .dashboard-center .home-heading-identity{
+    padding:26px 20px 16px;border-radius:22px}
+  .dashboard-content[data-cine="feed"] .dashboard-center .cine-chapter-note{display:none}
+  .dashboard-content[data-cine="feed"] .dashboard-center .cine-chapter{gap:11px}
+  .dashboard-content[data-cine="feed"] .dashboard-center .home-community-card{
+    flex-basis:min(72vw,232px);height:min(88vw,330px)}
+  .dashboard-content[data-cine="feed"] .dashboard-center .home-community-scroll-arrow{width:34px;height:34px;font-size:13px}
+  .dashboard-content[data-cine="feed"] .dashboard-center .home-page-nav{top:88px}
+  .dashboard-content[data-cine="feed"] .dashboard-center .cine-endcap{letter-spacing:.3em}
+}
+@media (max-width:520px){
+  .dashboard-content[data-cine="feed"] .dashboard-center .home-nav-label{font-size:.53rem!important;letter-spacing:.12em!important}
+  .dashboard-content[data-cine="feed"] .dashboard-center .home-page-nav button{padding:8px 12px!important;gap:7px!important}
+  .dashboard-content[data-cine="feed"] .dashboard-center .cine-endcap{letter-spacing:.26em;gap:10px}
+  .dashboard-content[data-cine="feed"] .dashboard-center .feed-list>article.post-card{padding:15px;border-radius:18px}
+}
+
+/* --- 15 · REDUCED MOTION -------------------------------------------------- */
+/* Everything above is decoration on top of a page that must still work when
+   motion is unwelcome: content is shown, never animated into view. */
+@media (prefers-reduced-motion:reduce){
+  .dashboard-content[data-cine] *,
+  .dashboard-content[data-cine] *::before,
+  .dashboard-content[data-cine] *::after{
+    animation-duration:.001ms!important;animation-iteration-count:1!important;
+    transition-duration:.001ms!important;scroll-behavior:auto!important}
+  .dashboard-center[data-cine-reveal] .cine-r,
+  .dashboard-center[data-cine-reveal] .cine-rf{opacity:1;transform:none}
+  .dashboard-content[data-cine="feed"]::before{animation:none;transform:none}
+  /* The story cards and the composer are tilted by rAF loops in React, which write
+     inline transforms — `!important` is the only thing that outranks them, and the
+     loops park themselves at rest, so nothing keeps spinning. */
+  .dashboard-content[data-cine="feed"] .dashboard-center .home-community-card,
+  .dashboard-content[data-cine="feed"] .dashboard-center .home-media-publish{transform:none!important}
+  /* the blob is left/top 50% and gets its centring from the loop's
+     `translate(-50%,-50%)`, so it has to keep that much and lose only the drift */
+  .dashboard-content[data-cine="feed"] .dashboard-center .home-community-gold-blob{
+    transform:translate(-50%,-50%)!important}
+  .dashboard-content[data-cine="feed"] .dashboard-center .cine-cue{display:none}
+  #cine-progress{display:none}
+}

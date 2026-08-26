@@ -32,7 +32,11 @@ function mount(page) {
 }
 function findHome() { return [...document.querySelectorAll('.dashboard-center')].find(isHome) || null; }
 function sync() { syncQueued = false; const page = findHome(); if (!page) { removeAllHomeNavigations(); mounted = null; lastCardCount = -1; return; } mount(page); const cardCount = getCardCount(page); if (cardCount !== lastCardCount) { lastCardCount = cardCount; if (cardCount > 0) requestAnimationFrame(() => { if (mounted === page) applyVisibleFilter(page, selectedFilter); }); } }
-function queueSync() { if (syncQueued) return; syncQueued = true; requestAnimationFrame(sync); }
+/* rAF is paused while the document is hidden, so a page that loads in a
+   background tab would set `syncQueued` and never clear it — the rail then
+   stays missing even after the tab is looked at, because every later
+   queueSync() sees a frame already pending. Timers still run when hidden. */
+function queueSync() { if (syncQueued) return; syncQueued = true; const frame = requestAnimationFrame(sync); setTimeout(() => { if (syncQueued) { cancelAnimationFrame(frame); sync(); } }, 300); }
 function maybeQueueFromMutations() { const page = findHome(); const navMissing = page && (!nav || !nav.isConnected); const pageChanged = page !== mounted; const cardCount = getCardCount(page); const cardsChanged = !!page && cardCount !== lastCardCount; if (navMissing || pageChanged || cardsChanged) queueSync(); if (!page && document.querySelector('.home-page-nav')) queueSync(); }
 window.addEventListener('wolvex:home-filter', (event) => { const page = event.detail?.page; if (!page || !isHome(page)) return; const filter = VALID_FILTERS.has(event.detail?.filter) ? event.detail.filter : 'all'; selectedFilter = filter; storeFilter(filter); if (page !== mounted || !nav?.isConnected) mount(page); applyVisibleFilter(page, filter); lastCardCount = getCardCount(page); });
 function restoreAndSync() { selectedFilter = readStoredFilter(); queueSync(); }

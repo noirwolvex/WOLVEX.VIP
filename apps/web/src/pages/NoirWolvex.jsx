@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
+import ObsidianHall from '../components/ObsidianHall';
 import '../noir-wolvex-cards.css';
 
 const features = [
@@ -107,6 +108,9 @@ export default function NoirWolvex() {
           </article>
         ))}
       </div>
+
+      {/* The virtual gallery tour lives directly under the three identity cards. */}
+      <ObsidianHall />
 
       {/* Keeps the existing live Global Chat module mount point. */}
       <div className="noir-wolvex-grid" aria-hidden="true" />

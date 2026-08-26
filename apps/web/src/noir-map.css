@@ -1,0 +1,441 @@
+/* ══ NOIR WOLVEX · MAP ═══════════════════════════════════════════════════
+   Four room colors (BLACK · GOLD · WHITE · BABY BLUE) as a rotating 3D
+   carousel. Base mechanic adapted from Uiverse.io by ilkhoeri; palette,
+   type and card chrome are restyled to match the rest of NOIR WOLVEX
+   (Bodoni Moda display, Manrope copy/labels, gold + baby-blue accents).
+   Rules are scoped to [data-noir-map] so they outrank the single-class
+   .noir-wolvex-route-placeholder defaults in noir-wolvex-navigation.css.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+.noir-wolvex-route-placeholder[data-noir-map] {
+    --nm-gold: #d9b86c;
+    --nm-gold-lt: #f7e6aa;
+    --nm-blue: #9fdfff;
+    --nm-white: #f8f8f6;
+    --nm-ease-out: cubic-bezier(.23, 1, .32, 1);
+    --nm-display: "Bodoni Moda", Didot, Georgia, serif;
+    --nm-text: "Manrope", Arial, sans-serif;
+    --nm-pad: clamp(20px, 3vw, 48px);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    place-items: normal;
+    isolation: isolate;
+    overflow: hidden;
+    min-height: clamp(680px, 78vh, 920px);
+    margin-top: 18px;
+    padding: clamp(28px, 3.4vw, 52px) var(--nm-pad) clamp(28px, 3.2vw, 46px);
+    border: 1px solid rgba(217, 184, 108, .2);
+    border-radius: 28px;
+    background: radial-gradient(120% 92% at 10% -6%, rgba(159, 223, 255, .055), transparent 46%), radial-gradient(110% 100% at 94% 106%, rgba(217, 184, 108, .065), transparent 52%), linear-gradient(162deg, rgba(13, 15, 18, .96), rgba(4, 5, 7, .99));
+    box-shadow: 0 40px 120px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .045), inset 0 -40px 90px rgba(0, 0, 0, .35);
+    color: var(--nm-white);
+    font-size: 1rem;
+    letter-spacing: normal;
+    text-transform: none;
+    animation: nmPanelIn .52s var(--nm-ease-out) backwards;
+}
+
+.noir-wolvex-route-placeholder[data-noir-map]::after {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    left: var(--nm-pad);
+    right: var(--nm-pad);
+    top: 0;
+    height: 1px;
+    pointer-events: none;
+    background: linear-gradient(90deg, transparent, rgba(159, 223, 255, .5), rgba(217, 184, 108, .62), transparent);
+    opacity: .85;
+}
+
+.noir-map {
+    position: relative;
+    z-index: 2;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: clamp(24px, 2.8vw, 42px);
+}
+
+
+/* ── Head ───────────────────────────────────────────────────────────────── */
+
+.noir-map-head {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    margin-inline: auto;
+    max-width: 66ch;
+    text-align: center;
+    animation: nmRiseIn .5s var(--nm-ease-out) backwards;
+}
+
+.noir-map-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    margin: 0;
+    color: rgba(159, 223, 255, .74);
+    font: 800 .6rem/1 "Manrope", Arial, sans-serif;
+    letter-spacing: .3em;
+    text-transform: uppercase;
+}
+
+.noir-map-kicker-count {
+    color: rgba(248, 248, 246, .34);
+    letter-spacing: .16em
+}
+
+.noir-map-kicker::before,
+.noir-map-kicker::after {
+    content: "";
+    width: clamp(18px, 3vw, 42px);
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(217, 184, 108, .6));
+}
+
+.noir-map-kicker::after {
+    background: linear-gradient(90deg, rgba(217, 184, 108, .6), transparent)
+}
+
+.noir-map-title {
+    margin: 0;
+    max-width: 22ch;
+    font-family: var(--nm-display);
+    font-size: clamp(1.9rem, 3.4vw, 3rem);
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -.028em;
+    text-transform: none;
+    color: var(--nm-white);
+    text-wrap: balance;
+}
+
+.noir-map-title em {
+    font-style: normal;
+    color: var(--nm-gold-lt);
+    text-shadow: 0 0 30px rgba(217, 184, 108, .28);
+}
+
+.noir-map-lead {
+    margin: 0;
+    max-width: 58ch;
+    font-family: var(--nm-text);
+    font-size: clamp(.8rem, 1vw, .94rem);
+    font-weight: 500;
+    line-height: 1.72;
+    letter-spacing: normal;
+    text-transform: none;
+    color: rgba(248, 248, 246, .52);
+    text-wrap: pretty;
+}
+
+
+/* ── Rotating 3D carousel ───────────────────────────────────────────────
+   Mechanic adapted from Uiverse.io by ilkhoeri: an --inner ring holds N
+   cards, each rotated by (360deg / --quantity) * --index and pushed out
+   on Z, then the whole ring spins around Y forever. */
+
+.noir-map-wrapper {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    min-height: clamp(360px, 42vh, 460px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    overflow: hidden;
+    isolation: isolate;
+    border-top: 1px solid rgba(248, 248, 246, .06);
+    border-bottom: 1px solid rgba(248, 248, 246, .06);
+}
+
+.noir-map-wrapper::before {
+    content: "";
+    position: absolute;
+    width: min(58vw, 520px);
+    aspect-ratio: 1;
+    border: 1px solid rgba(159, 223, 255, .12);
+    border-radius: 50%;
+    transform: rotateX(68deg);
+    box-shadow: 0 0 80px rgba(159, 223, 255, .06), inset 0 0 70px rgba(217, 184, 108, .04);
+    pointer-events: none
+}
+
+.noir-map-orbit-line {
+    position: absolute;
+    width: min(42vw, 360px);
+    aspect-ratio: 1;
+    border: 1px solid rgba(217, 184, 108, .15);
+    border-radius: 50%;
+    transform: rotateX(72deg) rotateZ(-18deg);
+    pointer-events: none
+}
+
+.orbit-line-two {
+    width: min(32vw, 270px);
+    border-color: rgba(159, 223, 255, .2);
+    transform: rotateX(72deg) rotateZ(44deg)
+}
+
+.noir-map-orbit-dot {
+    position: absolute;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--nm-blue);
+    box-shadow: 0 0 18px 5px rgba(159, 223, 255, .45);
+    animation: nmOrbitDot 7s linear infinite;
+    pointer-events: none
+}
+
+.noir-map-inner {
+    --w: 132px;
+    --h: 186px;
+    --translateZ: calc((var(--w) + var(--h)) + 40px);
+    --rotateX: -15deg;
+    --perspective: 1200px;
+    --tilt-x: 0deg;
+    --tilt-y: 0deg;
+    position: absolute;
+    width: var(--w);
+    height: var(--h);
+    top: 38%;
+    left: calc(50% - (var(--w) / 2) - 2.5px);
+    z-index: 2;
+    transform-style: preserve-3d;
+    transform: perspective(var(--perspective)) rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
+    animation: nmRotating 20s linear infinite;
+}
+
+.noir-map-inner.is-paused {
+    animation-play-state: paused
+}
+
+.noir-map-card {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    inset: 0;
+    padding: 0 0 14px;
+    appearance: none;
+    cursor: pointer;
+    border: 1px solid rgba(var(--color-card), .55);
+    border-radius: 16px;
+    background: linear-gradient(162deg, rgba(17, 19, 24, .94), rgba(6, 7, 9, .97));
+    overflow: hidden;
+    transform: rotateY(calc((360deg / var(--quantity)) * var(--index))) translateZ(var(--translateZ));
+    transition: border-color .3s var(--nm-ease-out), box-shadow .3s var(--nm-ease-out);
+}
+
+.noir-map-card:focus-visible {
+    outline: none;
+    border-color: rgba(159, 223, 255, .7);
+    box-shadow: 0 0 0 3px rgba(159, 223, 255, .35);
+}
+
+.noir-map-img {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle, rgba(var(--color-card), .16) 0%, rgba(var(--color-card), .42) 80%, rgba(var(--color-card), .7) 100%);
+    transition: opacity .3s var(--nm-ease-out);
+}
+
+.noir-map-img::after {
+    content: "";
+    position: absolute;
+    inset: 12px;
+    border: 1px solid rgba(255, 255, 255, .14);
+    border-radius: 50%;
+    clip-path: inset(0 0 48% 0);
+    transform: rotate(-22deg)
+}
+
+.noir-map-card-number {
+    position: absolute;
+    top: 13px;
+    left: 14px;
+    color: rgba(248, 248, 246, .55);
+    font: 700 .58rem/1 var(--nm-text);
+    letter-spacing: .12em
+}
+
+.noir-map-card-orbit {
+    position: absolute;
+    width: 76px;
+    height: 76px;
+    top: 27px;
+    right: -25px;
+    border: 1px solid rgba(var(--color-card), .55);
+    border-radius: 50%;
+    box-shadow: 0 0 26px rgba(var(--color-card), .18)
+}
+
+.noir-map-card-copy {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px
+}
+
+.noir-map-card-label {
+    position: relative;
+    z-index: 2;
+    font-family: var(--nm-text);
+    font-size: 9px;
+    font-weight: 900;
+    letter-spacing: .22em;
+    text-transform: uppercase;
+    color: var(--nm-white);
+    text-shadow: 0 2px 10px rgba(0, 0, 0, .85);
+}
+
+.noir-map-card-note {
+    max-width: 100px;
+    color: rgba(248, 248, 246, .45);
+    font: 600 7px/1.2 var(--nm-text);
+    letter-spacing: .1em;
+    text-transform: uppercase
+}
+
+.noir-map-pause {
+    position: absolute;
+    right: clamp(4px, 2vw, 22px);
+    bottom: 18px;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 10px;
+    border: 1px solid rgba(248, 248, 246, .14);
+    border-radius: 999px;
+    background: rgba(5, 6, 7, .55);
+    color: rgba(248, 248, 246, .65);
+    font: 800 8px/1 var(--nm-text);
+    letter-spacing: .13em;
+    cursor: pointer;
+    backdrop-filter: blur(10px);
+    transition: color .2s, border-color .2s, background .2s
+}
+
+.noir-map-pause:hover,
+.noir-map-pause:focus-visible {
+    border-color: rgba(159, 223, 255, .55);
+    background: rgba(159, 223, 255, .08);
+    color: var(--nm-white)
+}
+
+.noir-map-pause:focus-visible {
+    outline: 2px solid rgba(159, 223, 255, .5);
+    outline-offset: 3px
+}
+
+.noir-map-pause-icon {
+    font-size: 9px;
+    color: var(--nm-blue)
+}
+
+@media (hover:hover) and (pointer:fine) {
+    .noir-map-card:hover {
+        border-color: rgba(var(--color-card), .9);
+        box-shadow: 0 0 34px rgba(var(--color-card), .35);
+    }
+    .noir-map-card:hover .noir-map-img {
+        opacity: 1
+    }
+}
+
+
+/* ── Panel foot ─────────────────────────────────────────────────────────── */
+
+.noir-map-foot {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    color: rgba(247, 230, 170, .52);
+    font: 800 .54rem/1 "Manrope", Arial, sans-serif;
+    letter-spacing: .22em;
+    text-transform: uppercase;
+}
+
+.noir-map-foot-line {
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, rgba(217, 184, 108, .06), rgba(159, 223, 255, .34), rgba(217, 184, 108, .06));
+}
+
+
+/* ── Keyframes ──────────────────────────────────────────────────────────── */
+
+@keyframes nmPanelIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px)
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0)
+    }
+}
+
+@keyframes nmRiseIn {
+    from {
+        opacity: 0;
+        transform: translateY(12px)
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0)
+    }
+}
+
+@keyframes nmRotating {
+    from {
+        transform: perspective(var(--perspective)) rotateX(calc(var(--rotateX) + var(--tilt-x))) rotateY(var(--tilt-y));
+    }
+    to {
+        transform: perspective(var(--perspective)) rotateX(calc(var(--rotateX) + var(--tilt-x))) rotateY(calc(1turn + var(--tilt-y)));
+    }
+}
+
+@keyframes nmOrbitDot {
+    from {
+        transform: rotate(0deg) translateX(min(21vw, 180px)) rotate(0deg)
+    }
+    
+    to {
+        transform: rotate(1turn) translateX(min(21vw, 180px)) rotate(-1turn)
+    }
+}
+@media (prefers-reduced-motion:reduce) {
+    .noir-map-inner,
+    .noir-map-orbit-dot {
+        animation: none
+    }
+}
+@media (max-width:640px) {
+    .noir-map-inner {
+        --w: 104px;
+        --h: 150px
+    }
+    
+    .noir-map-pause {
+        right: 50%;
+        transform: translateX(50%);
+        bottom: 10px
+    }
+    
+    .noir-map-pause-text {
+        display: none
+    }
+}

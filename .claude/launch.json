@@ -32,6 +32,22 @@
       ],
       "port": 5209,
       "autoPort": false
+    },
+    {
+      "name": "web-dist",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--workspace",
+        "apps/web",
+        "run",
+        "preview",
+        "--",
+        "--port",
+        "5210",
+        "--strictPort"
+      ],
+      "port": 5210,
+      "autoPort": false
     }
   ]
 }

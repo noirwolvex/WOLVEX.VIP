@@ -115,6 +115,7 @@
   position:relative;
   width:120px;height:120px;
   border-radius:50%;
+  overflow:hidden;
   display:grid;place-items:center;
   background:
     radial-gradient(circle at 34% 28%,rgba(159,223,255,.22),transparent 46%),
@@ -122,6 +123,14 @@
     linear-gradient(160deg,rgba(20,22,27,.96),rgba(6,7,9,.98));
   border:1px solid rgba(217,184,108,.42);
   box-shadow:inset 0 1px 12px rgba(255,255,255,.06),0 12px 34px rgba(0,0,0,.5);
+}
+.noir-card-avatar img{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  object-position:center;
+  border-radius:50%;
+  display:block;
 }
 .noir-card-glyph{
   font-size:40px;line-height:1;

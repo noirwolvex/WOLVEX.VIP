@@ -1,4 +1,5 @@
 import { renderCommunity, clearCommunity } from './noir-community.js';
+import { renderMap, clearMap } from './noir-map.js';
 import './noir-nav-professional.css';
 
 const routes = [
@@ -62,15 +63,24 @@ function setRoute(page, key, { scroll = true } = {}) {
     }
 
     if (key === 'community') {
+        clearMap(placeholder);
         renderCommunity(placeholder, { onEnterWorld: () => setRoute(page, 'global') });
         if (scroll) scrollToSection(placeholder);
         return;
     }
 
+    if (key === 'map') {
+        clearCommunity(placeholder);
+        renderMap(placeholder);
+        if (scroll) scrollToSection(placeholder);
+        return;
+    }
+
     clearCommunity(placeholder);
+    clearMap(placeholder);
     placeholder.replaceChildren();
     const title = document.createElement('strong');
-    title.textContent = 'MAP';
+    title.textContent = key.toUpperCase();
     const subtitle = document.createElement('span');
     subtitle.textContent = 'Content space reserved for the next phase.';
     placeholder.append(title, subtitle);

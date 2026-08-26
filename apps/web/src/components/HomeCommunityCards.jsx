@@ -16,19 +16,25 @@ function CommunityCard({ card, index, onOpen, onAddStory }) {
     const element = cardRef.current;
     if (!element) return undefined;
     let frame = 0, targetRotateX = 0, targetRotateY = 0, rotateX = 0, rotateY = 0, targetBlobX = 0, targetBlobY = 0, blobX = 0, blobY = 0, targetScale = 1, scale = 1, hovering = false;
+    const blob = element.querySelector('.home-community-gold-blob');
+    /* Same easing math as before — the loop now parks itself once the card is
+       back at rest instead of running a rAF per card forever. */
     const animate = () => {
+      frame = 0;
       const ease = hovering ? 0.09 : 0.06;
       rotateX += (targetRotateX - rotateX) * ease;
       rotateY += (targetRotateY - rotateY) * ease;
       blobX += (targetBlobX - blobX) * 0.08;
       blobY += (targetBlobY - blobY) * 0.08;
       scale += (targetScale - scale) * 0.08;
+      const resting = !hovering && Math.abs(rotateX) < 0.01 && Math.abs(rotateY) < 0.01 && Math.abs(blobX) < 0.05 && Math.abs(blobY) < 0.05 && Math.abs(scale - 1) < 0.001;
+      if (resting) { rotateX = 0; rotateY = 0; blobX = 0; blobY = 0; scale = 1; }
       element.style.transform = `perspective(1200px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateY(${hovering ? -16 : 0}px) scale(${scale})`;
-      const blob = element.querySelector('.home-community-gold-blob');
       if (blob) blob.style.transform = `translate(-50%, -50%) translate3d(${blobX}px, ${blobY}px, 0) scale(${hovering ? 1.35 : 1})`;
-      frame = requestAnimationFrame(animate);
+      if (!resting) frame = requestAnimationFrame(animate);
     };
-    const onMouseEnter = () => { hovering = true; targetScale = 1.045; };
+    const kick = () => { if (!frame) frame = requestAnimationFrame(animate); };
+    const onMouseEnter = () => { hovering = true; targetScale = 1.045; kick(); };
     const onMouseMove = (event) => {
       const rect = element.getBoundingClientRect();
       const mouseX = event.clientX - rect.left;
@@ -43,6 +49,7 @@ function CommunityCard({ card, index, onOpen, onAddStory }) {
       element.style.setProperty('--home-community-mouse-y', `${mouseY}px`);
       const glow = Math.max(0, 1 - Math.sqrt(x * x + y * y));
       element.style.setProperty('--home-community-shadow', `0 35px 100px rgba(0,0,0,0.65), 0 0 ${35 + glow * 45}px rgba(212,175,55,${0.12 + glow * 0.2}), inset 0 1px 0 rgba(255,255,255,0.8), inset 0 -1px 0 rgba(255,255,255,0.12)`);
+      kick();
     };
     const onMouseLeave = () => {
       hovering = false;
@@ -50,17 +57,18 @@ function CommunityCard({ card, index, onOpen, onAddStory }) {
       element.style.setProperty('--home-community-mouse-x', '50%');
       element.style.setProperty('--home-community-mouse-y', '50%');
       element.style.removeProperty('--home-community-shadow');
+      kick();
     };
     element.addEventListener('mouseenter', onMouseEnter);
     element.addEventListener('mousemove', onMouseMove);
     element.addEventListener('mouseleave', onMouseLeave);
-    frame = requestAnimationFrame(animate);
+    kick();
     return () => { cancelAnimationFrame(frame); element.removeEventListener('mouseenter', onMouseEnter); element.removeEventListener('mousemove', onMouseMove); element.removeEventListener('mouseleave', onMouseLeave); };
   }, []);
   const handleOpen = () => card.isCurrentUser ? onAddStory?.(card) : onOpen?.(card);
   const streak = activeStreak(card.streak);
   const subtitle = card.isCurrentUser ? 'Add Story' : card.subtitle;
-  return <article ref={cardRef} className="home-community-card animate__animated animate__fadeInUp" style={{ animationDelay: `${220 + index * 90}ms`, animationFillMode: 'both' }} onClick={handleOpen} role="button" tabIndex={0} title={card.isCurrentUser ? 'Add Story' : `Open ${card.name}'s Story`} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); handleOpen(); } }}>
+  return <article ref={cardRef} data-cine-self={card.isCurrentUser ? '1' : undefined} className="home-community-card animate__animated animate__fadeInUp" style={{ animationDelay: `${220 + index * 90}ms`, animationFillMode: 'both' }} onClick={handleOpen} role="button" tabIndex={0} title={card.isCurrentUser ? 'Add Story' : `Open ${card.name}'s Story`} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); handleOpen(); } }}>
     <div className="home-community-card-noise" /><div className="home-community-gold-glow" /><div className="home-community-gold-blob" /><div className="home-community-glass-surface" /><div className="home-community-mouse-light" />
     <div className="home-community-card-content"><div className="home-community-avatar-wrap"><img className="home-community-avatar" src={card.image} alt={`${card.name} avatar`} /></div><h2>{card.name}</h2><p className="home-community-subtitle">{subtitle}{streak > 0 ? ` · 🔥 ${streak}` : ''}</p></div>
     <div className="home-community-highlight-top" /><div className="home-community-highlight-left" />
