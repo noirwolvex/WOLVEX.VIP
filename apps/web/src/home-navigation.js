@@ -17,7 +17,7 @@ function setActiveButton(filter) { nav?.querySelectorAll('[data-home-filter]').f
 function removeAllHomeNavigations() { document.querySelectorAll('.home-page-nav').forEach((element) => element.remove()); nav = null; }
 function applyVisibleFilter(page, filter) { const feed = page?.querySelector('.feed-list'); if (!feed || applying) return; applying = true; page.dataset.homeFilter = filter; const cards = [...feed.querySelectorAll('article.post-card')]; cards.forEach((card) => { const type = classify(card); card.dataset.homeCardType = type; card.hidden = filter !== 'all' && type !== filter; }); setActiveButton(filter); applying = false; }
 function dispatchFilter(page, filter) { window.dispatchEvent(new CustomEvent('wolvex:home-filter', { detail: { page, filter } })); }
-function applyFilter(page, filter, { persist = true } = {}) { const nextFilter = VALID_FILTERS.has(filter) ? filter : 'all'; selectedFilter = nextFilter; if (persist) storeFilter(nextFilter); applyVisibleFilter(page, nextFilter); dispatchFilter(page, nextFilter); requestAnimationFrame(() => applyVisibleFilter(page, nextFilter)); }
+function applyFilter(page, filter, { persist = true } = {}) { const previousFilter = selectedFilter; const nextFilter = VALID_FILTERS.has(filter) ? filter : 'all'; selectedFilter = nextFilter; if (persist) storeFilter(nextFilter); applyVisibleFilter(page, nextFilter); dispatchFilter(page, nextFilter); if (previousFilter === 'all' && nextFilter === 'videos') { window.scrollTo({ top: 0, behavior: 'smooth' }); } requestAnimationFrame(() => applyVisibleFilter(page, nextFilter)); }
 function mount(page) {
   if (!page) return;
   if (mounted === page && nav?.isConnected) { applyVisibleFilter(page, selectedFilter); return; }
