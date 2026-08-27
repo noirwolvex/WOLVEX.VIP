@@ -1,10 +1,10 @@
 const HOME_FILTERS = [
-  ['all', '01', 'ALL', '◈', 'Everything'],
-  ['images', '02', 'VISUALS', '▧', 'Visual posts'],
-  ['videos', '03', 'MOTION', '▶', 'Short-form video'],
+  ['all', '01', 'ALL', '◇', 'Everything'],
+  ['images', '02', 'VISUALS', '▱', 'Visual posts'],
+  ['videos', '03', 'MOTION', '▷', 'Short-form video'],
   ['phrases', '04', 'POST', 'Aa', 'Text & ideas'],
 ];
-const LONG_VIDEO_ITEM = ['long-video', '05', 'LONG VIDEO', '▣', 'Long-form video'];
+const LONG_VIDEO_ITEM = ['long-video', '05', 'LONG VIDEO', '▤', 'Long-form video'];
 const FILTER_STORAGE_KEY = 'wolvex:home-active-filter';
 const VALID_FILTERS = new Set(HOME_FILTERS.map(([key]) => key));
 let mounted = null, nav = null, selectedFilter = 'all', applying = false, rootObserver = null, syncQueued = false, initializedFromStorage = false, lastCardCount = -1;
