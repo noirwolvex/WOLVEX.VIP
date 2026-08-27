@@ -7,7 +7,7 @@ let page = null;
 let openModal = null;
 
 const DEFAULT = {
-  name:'NOIR WOLVEX', handle:'@wolvex', headline:'Creative Director • Designer • Developer', location:'Bahrain', website:'https://wolvex.vip', availability:'AVAILABLE FOR COLLABORATION', industry:'Creative Technology', pronouns:'', years:'05+', projects:'40+', about:'Build a professional identity that feels like you — not a copy of a traditional CV.',
+  name:'NOIR WOLVEX', handle:'@wolvex', headline:'Creative Director • Designer • Developer', location:'Bahrain', website:'https://wolvex.vip', availability:'AVAILABLE FOR COLLABORATION', industry:'Creative Technology', pronouns:'', years:'', projects:'', about:'Build a professional identity that feels like you — not a copy of a traditional CV.',
   skills:['Branding','UI/UX','Web Development','Motion','Creative Direction'], services:['Brand Strategy','Web Experiences','Visual Systems','Creative Development'], languages:['Arabic','English'], hobbies:['Photography','Gaming'], interests:['Design','Technology','Innovation'], personality:'Curious, ambitious and detail-focused.', strengths:['Creative thinking','Problem solving','Attention to detail'], softSkills:['Communication','Leadership','Collaboration'], values:['Quality','Originality','Growth'], workStyle:'Deep work + collaborative sprints', environment:'Creative, focused and ambitious', communicationStyle:'Direct, thoughtful and constructive', goals:'Build meaningful products, creative systems and ambitious digital experiences.', favoriteColor:'', favoriteGenre:'', favoriteTool:'', favoritePlatform:'', social:{linkedin:'',github:'',instagram:'',x:''}, experience:[], education:[], achievements:[], certificates:[], projectsList:[]
 };
 
