@@ -10,7 +10,7 @@ tokio = { version = "1", features = ["full"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tower = "0.5"
-tower-http = { version = "0.7", features = ["compression-gzip", "compression-br", "limit", "timeout", "trace", "set-header"] }
+tower-http = { version = "0.7", features = ["compression-gzip", "compression-br", "limit", "timeout", "trace", "set-header", "cors"] }
 tower_governor = { version = "0.8", features = ["axum", "tracing"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
