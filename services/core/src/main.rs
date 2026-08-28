@@ -1,6 +1,6 @@
 use axum::{
     extract::{Path, State},
-    http::{header, HeaderMap, HeaderName, HeaderValue, StatusCode},
+    http::{header, HeaderMap, HeaderName, HeaderValue, Method, StatusCode},
     response::{IntoResponse, Response},
     routing::get,
     Json, Router,
@@ -13,6 +13,7 @@ use tower::limit::ConcurrencyLimitLayer;
 use tower_governor::{governor::GovernorConfigBuilder, GovernorLayer};
 use tower_http::{
     compression::CompressionLayer,
+    cors::CorsLayer,
     limit::RequestBodyLimitLayer,
     set_header::SetResponseHeaderLayer,
     timeout::TimeoutLayer,
@@ -108,6 +109,10 @@ async fn main() {
 
     let supabase_url = env::var("SUPABASE_URL").expect("SUPABASE_URL is required");
     let supabase_key = env::var("SUPABASE_PUBLISHABLE_KEY").expect("SUPABASE_PUBLISHABLE_KEY is required");
+    let allowed_origin = env::var("RUST_ALLOWED_ORIGIN")
+        .unwrap_or_else(|_| "http://localhost:5173".to_owned());
+    let allowed_origin = HeaderValue::from_str(&allowed_origin).expect("invalid RUST_ALLOWED_ORIGIN");
+
     let http = Client::builder()
         .timeout(Duration::from_secs(10))
         .pool_max_idle_per_host(16)
@@ -129,10 +134,16 @@ async fn main() {
         .finish()
         .expect("invalid rate-limit configuration");
 
+    let cors = CorsLayer::new()
+        .allow_origin(allowed_origin)
+        .allow_methods([Method::GET])
+        .allow_headers([header::AUTHORIZATION]);
+
     let app = Router::new()
         .route("/health", get(health))
         .route("/api/profile/{id}", get(profile_proxy))
         .with_state(state)
+        .layer(cors)
         .layer(TraceLayer::new_for_http())
         .layer(CompressionLayer::new())
         .layer(RequestBodyLimitLayer::new(2 * 1024 * 1024))
