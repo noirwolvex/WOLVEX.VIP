@@ -1,5 +1,5 @@
 use axum::{routing::get, Json, Router};
-use http::{header, HeaderValue, StatusCode};
+use http::{header, HeaderName, HeaderValue, StatusCode};
 use serde::Serialize;
 use std::{env, net::SocketAddr, time::Duration};
 use tokio::net::TcpListener;
@@ -72,7 +72,7 @@ async fn main() {
             HeaderValue::from_static("strict-origin-when-cross-origin"),
         ))
         .layer(SetResponseHeaderLayer::overriding(
-            header::PERMISSIONS_POLICY,
+            HeaderName::from_static("permissions-policy"),
             HeaderValue::from_static("camera=(), microphone=(), geolocation=()"),
         ))
         .layer(SetResponseHeaderLayer::overriding(
