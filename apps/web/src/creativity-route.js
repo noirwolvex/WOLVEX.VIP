@@ -1,78 +1,804 @@
+/* ==========================================================================
+   WOLVEX CREATIVITY — ROUTE CONTROLLER (#/creativity)
+   --------------------------------------------------------------------------
+   The three sheets are imported, not injected as runtime <link href="/src/…">.
+   Those source paths do not exist in a build, so the page previously shipped
+   completely unstyled; importing them puts all three in the bundle in order.
+
+   Motion policy (see creativity-motion.css): enter animations only touch
+   opacity / translate / scale / filter, `transform` is reserved for pointer
+   payoffs, and every pointer effect is a custom property written from one
+   rAF-batched handler.
+   ========================================================================== */
+import './creativity-motion.css';
+import './creativity-page.css';
+import './creativity-artdirection.css';
 import { supabase } from './lib/supabase';
 
 const ROUTE_RE = /^#\/creativity(?:\/)?$/;
-let root = null;
-let style = null;
-let artStyle = null;
 const TONES = ['gold', 'blue', 'mono', 'ice', 'amber', 'white'];
 const CATEGORIES = ['ART DIRECTION', 'PHOTOGRAPHY', 'DIGITAL ART', 'EXPERIMENTAL', '3D / MOTION', 'DESIGN'];
 const BROWSE_CATEGORIES = [
     'Animals', 'Art', 'ANIME', 'LANDSCAPE', 'Palestine', 'HOT', 'SEXES', 'OCEANS', 'GIRLS FASHION', 'Beauty', 'SOPRTS', 'CARS', 'VIDEO GAMES', 'MOVIES', 'TV SHOW', 'BAHRAIN', 'couple', 'SAD', 'HAPPY', 'Design', 'Diy And Crafts', 'Food And Drink', 'Home Decor', 'Mens Fashion', 'Quotes', 'Tattoos', 'Travel', 'Weddings', 'Womens Fashion'
 ];
+const FILTERS = [
+    { id: 'all', label: 'ALL WORK' },
+    { id: 'featured', label: 'FEATURED' },
+    { id: 'photography', label: 'PHOTOGRAPHY' },
+    { id: 'digital', label: 'DIGITAL' }
+];
+const TICKER = ['ORIGINALS ONLY', 'ART DIRECTION', 'PHOTOGRAPHY', 'DIGITAL ART', 'EXPERIMENTAL', '3D / MOTION', 'DESIGN', 'VISUAL CULTURE', 'WOLVEX CREATORS'];
 
-function esc(v = '') { return String(v).replace(/[&<>\"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', "'": '&#39;' }[c])); }
+let root = null;
+let io = null;
+let posts = [];
+let activeFilter = 'all';
+let activeCategory = '';
+let onResize = null;
+let pointerRaf = 0;
+let scrollRaf = 0;
 
-function ensureStyle() {
-    if (!style) {
-        style = document.createElement('link');
-        style.rel = 'stylesheet';
-        style.href = '/src/creativity-page.css';
-        document.head.appendChild(style)
+const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function esc(v = '') { return String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+const ICONS = {
+    plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+    arrow: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg>',
+    spark: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 1.6 6.1L20 11l-6.4 1.9L12 21l-1.6-8.1L4 11l6.4-1.9L12 3Z"/></svg>',
+    frame: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 15l4.5-4.5L14 16M15 9.5h.01"/></svg>'
+};
+function icon(name) { return ICONS[name] || ''; }
+
+function fmtDate(v) {
+    if (!v) return '—';
+    const d = new Date(v);
+    return Number.isNaN(d.getTime()) ? '—' : d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: '2-digit' });
+}
+
+/* --- Data ---------------------------------------------------------------- */
+function normalizePost(p, i) {
+    const prof = p.profiles || {};
+    return {
+        id: p.id,
+        title: String(p.content || '').split('\n')[0].trim().slice(0, 90) || 'Untitled work',
+        author: prof.display_name || prof.username || 'WOLVEX creator',
+        tag: p.category || CATEGORIES[i % CATEGORIES.length],
+        tone: TONES[i % TONES.length],
+        image: p.media_type === 'image' ? (p.media_url || '') : '',
+        featured: !!p.is_creativity_featured,
+        created: p.created_at
+    };
+}
+
+async function getPosts() {
+    const { data, error } = await supabase
+        .from('posts')
+        .select('id,author_id,content,media_url,media_type,created_at,category,is_creativity_featured,profiles!posts_author_id_fkey(username,display_name)')
+        .eq('is_creativity', true)
+        .order('is_creativity_featured', { ascending: false })
+        .order('created_at', { ascending: false })
+        .limit(24);
+    if (error) throw error;
+    return (data || []).map(normalizePost);
+}
+
+function requireAuth() {
+    window.dispatchEvent(new CustomEvent('wolvex:auth-required'));
+    window.location.hash = '#/home';
+}
+
+async function publishWork(form) {
+    const fd = new FormData(form);
+    const title = String(fd.get('title') || '').trim();
+    const category = String(fd.get('tag') || '') || CATEGORIES[0];
+    const file = fd.get('image');
+    if (!title) throw new Error('Give the work a title.');
+    if (!(file instanceof File) || !file.size) throw new Error('Choose an image to publish.');
+    if (!file.type.startsWith('image/')) throw new Error('That file needs to be an image.');
+    if (file.size > 12 * 1024 * 1024) throw new Error('Images must be under 12 MB.');
+
+    const { data: auth } = await supabase.auth.getUser();
+    const user = auth && auth.user;
+    if (!user) { requireAuth(); return false; }
+
+    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(-60);
+    const path = `${user.id}/creativity/${crypto.randomUUID()}-${safeName}`;
+    const up = await supabase.storage.from('post-media').upload(path, file, { cacheControl: '3600', upsert: false, contentType: file.type });
+    if (up.error) throw up.error;
+
+    const { data: pub } = supabase.storage.from('post-media').getPublicUrl(path);
+    const ins = await supabase.from('posts').insert({
+        author_id: user.id,
+        content: title,
+        media_url: (pub && pub.publicUrl) || '',
+        media_type: 'image',
+        category,
+        is_creativity: true
+    });
+    if (ins.error) {
+        await supabase.storage.from('post-media').remove([path]);
+        throw ins.error;
     }
-    if (!artStyle) {
-        artStyle = document.createElement('link');
-        artStyle.rel = 'stylesheet';
-        artStyle.href = '/src/creativity-artdirection.css';
-        document.head.appendChild(artStyle)
+    return true;
+}
+
+/* --- AnimatedBackground -------------------------------------------------- */
+/* Deterministic placement: the same 24 stars every render, so a re-render
+   never re-scatters the sky. Delays are staggered off the index only. */
+function stars(n = 24) {
+    let out = '';
+    for (let i = 0; i < n; i++) {
+        const top = ((i * 37) % 94) + 3;
+        const left = ((i * 61) % 94) + 3;
+        const size = i % 7 === 0 ? 3 : 2;
+        out += `<span class="cx-star cx-m-twinkle" style="top:${top}%;left:${left}%;width:${size}px;height:${size}px;animation-delay:${(i % 6) * 0.7}s"></span>`;
     }
+    return out;
+}
+
+function atmosphere() {
+    return `<div class="cx-atmos" aria-hidden="true">
+    <span class="cx-atmos-aurora cx-m-drift"></span>
+    <span class="cx-atmos-grid"></span>
+    <span class="cx-atmos-beam"></span>
+    <span class="cx-orbit cx-orbit-a cx-m-spin-slow"></span>
+    <span class="cx-orbit cx-orbit-b cx-m-spin-rev"></span>
+    <span class="cx-noise"></span>
+    ${stars()}
+  </div>`;
+}
+
+/* --- GlassNavigation ----------------------------------------------------- */
+function navigation() {
+    const tabs = FILTERS.map(f => `<button type="button" data-filter="${f.id}" class="${f.id === activeFilter ? 'active' : ''}" aria-pressed="${f.id === activeFilter ? 'true' : 'false'}">${esc(f.label)}</button>`).join('');
+    return `<header class="cx-header" id="cx-header" data-cx-stuck="off">
+    <div class="cx-shell">
+      <div class="cx-header-bar">
+        <button class="cx-brand" type="button" aria-label="Back to WOLVEX home">
+          <span class="cx-mark" aria-hidden="true">W</span>
+          <span class="cx-brand-copy"><strong>CREATIVITY</strong><small>WOLVEX · VISUAL CULTURE</small></span>
+        </button>
+        <nav class="cx-nav" id="cx-nav" aria-label="Gallery filters">
+          <span class="cx-nav-ind" id="cx-nav-ind" aria-hidden="true"></span>
+          ${tabs}
+        </nav>
+        <div class="cx-header-cta">
+          <button class="cx-btn cx-btn-primary cx-add" type="button" data-cx-share data-cx-magnetic aria-label="Share your work">
+            <span class="cx-btn-sheen" aria-hidden="true"></span>${icon('plus')}<b>SHARE YOUR WORK</b>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>`;
+}
+
+/* --- Hero ---------------------------------------------------------------- */
+function hero(count) {
+    return `<section class="cx-band cx-hero">
+    <div class="cx-shell cx-hero-shell">
+      <div class="cx-hero-copy">
+        <span class="cx-badge cx-badge-gold" data-cx-reveal="slide-up">ORIGINALS ONLY · WOLVEX CREATIVITY</span>
+        <h1 class="cx-m-d1" data-cx-reveal="rise">Where the work<br>becomes <em>visible.</em></h1>
+        <p class="cx-hero-lead cx-m-d2" data-cx-reveal="blur-up">A room built for original thinking — art direction, photography, digital art and experiments, published by the people who made them. No reposts, no noise, no borrowed credit.</p>
+        <div class="cx-hero-cta cx-m-d3" data-cx-reveal="slide-up">
+          <button type="button" class="cx-btn cx-btn-lg cx-btn-primary" data-cx-share data-cx-magnetic>
+            <span class="cx-btn-sheen" aria-hidden="true"></span>${icon('plus')}<b>SHARE YOUR WORK</b>
+          </button>
+          <button type="button" class="cx-btn cx-btn-lg cx-btn-ghost" data-cx-goto="cx-gallery" data-cx-magnetic>
+            <span class="cx-btn-sheen" aria-hidden="true"></span><b>ENTER THE GALLERY</b>${icon('arrow')}
+          </button>
+        </div>
+        <div class="cx-hero-stats cx-m-d4" data-cx-reveal="fade">
+          <div class="cx-stat"><b id="cx-count">${count}</b><span>WORKS IN THE ROOM</span></div>
+          <div class="cx-stat"><b>${CATEGORIES.length}</b><span>CREATIVE DISCIPLINES</span></div>
+          <div class="cx-stat"><b>100%</b><span>CREATOR OWNED</span></div>
+        </div>
+      </div>
+      <div class="cx-hero-art cx-m-d2" data-cx-reveal="pop" aria-hidden="true">
+        <span class="cx-hero-ring cx-hero-ring-1"></span>
+        <span class="cx-hero-ring cx-hero-ring-2 cx-m-spin-slow"></span>
+        <span class="cx-hero-ring cx-hero-ring-3"></span>
+        <span class="cx-hero-sat cx-m-spin"><i></i></span>
+        <span class="cx-hero-orb cx-m-breathe"></span>
+        <span class="cx-hero-index">01 / ${String(CATEGORIES.length).padStart(2, '0')}</span>
+        <div class="cx-hero-core"><em>Creativity</em><span>WOLVEX VISUAL ARCHIVE</span></div>
+        <span class="cx-hero-word">CREATE</span>
+        <span class="cx-hero-corner tl"></span><span class="cx-hero-corner tr"></span>
+        <span class="cx-hero-corner bl"></span><span class="cx-hero-corner br"></span>
+      </div>
+    </div>
+  </section>`;
+}
+
+/* --- Ticker (row duplicated twice: cxMTicker travels exactly -50%) -------- */
+function ticker() {
+    const row = TICKER.map(t => `<span>${esc(t)}</span>`).join('');
+    return `<div class="cx-ticker" aria-hidden="true"><div class="cx-ticker-row">${row}${row}</div></div>`;
+}
+
+/* --- SectionHeader ------------------------------------------------------- */
+/* `title` carries one <em> for the gold display cut, so it is trusted markup
+   from this module only — every value that comes from the database is esc()'d
+   at the call site instead. */
+function sectionHead(label, title, note) {
+    return `<div class="cx-head" data-cx-reveal="slide-up">
+    <div><span class="cx-label">${esc(label)}</span><h2>${title}</h2></div>
+    <p class="cx-head-note">${esc(note)}</p>
+  </div>`;
+}
+
+/* --- Browse by category -------------------------------------------------- */
+function browse() {
+    const chips = BROWSE_CATEGORIES.map((c, i) => `<button type="button" class="cx-chip cx-m-d${(i % 8) + 1}" data-category="${esc(c)}" aria-pressed="false" data-cx-reveal="pop" data-cx-spot>
+      <span class="cx-chip-mark" aria-hidden="true">${esc((c.trim().charAt(0) || 'W').toUpperCase())}</span>
+      <span class="cx-chip-label">${esc(c)}</span>
+    </button>`).join('');
+    return `<section class="cx-band cx-browse" id="cx-browse">
+    <div class="cx-shell">
+      ${sectionHead('BROWSE BY CATEGORY', 'Pick a <em>mood.</em>', 'Twenty-nine directions, one visual language. Choose a category to narrow the gallery — press it again to see everything.')}
+      <div class="cx-chips" id="cx-chips">${chips}</div>
+    </div>
+  </section>`;
+}
+
+/* --- PremiumCard --------------------------------------------------------- */
+function cardVisual(p, i) {
+    if (p.image) return `<img src="${esc(p.image)}" alt="${esc(p.title)}" loading="lazy" decoding="async">`;
+    return `<div class="cx-visual cx-${esc(p.tone)}"><span>${String(i + 1).padStart(2, '0')}</span><b>${esc(p.tag)}</b><i></i></div>`;
+}
+
+function card(p, i) {
+    return `<article class="cx-card cx-m-d${(i % 8) + 1}" data-cx-reveal="rise" data-id="${esc(p.id)}" data-tag="${esc(p.tag)}" data-featured="${p.featured ? 'true' : 'false'}">
+    <div class="cx-card-in" data-cx-tilt data-cx-spot>
+      <div class="cx-media">
+        ${cardVisual(p, i)}
+        <span class="cx-veil" aria-hidden="true"></span>
+        <span class="cx-spot" aria-hidden="true"></span>
+        <span class="cx-card-sheen" aria-hidden="true"></span>
+        <div class="cx-card-top">
+          <div class="cx-card-tags"><span class="cx-badge">${esc(p.tag)}</span>${p.featured ? '<span class="cx-badge cx-badge-gold">FEATURED</span>' : ''}</div>
+          <span class="cx-card-num">${String(i + 1).padStart(2, '0')}</span>
+        </div>
+        <div class="cx-card-foot">
+          <div><h3>${esc(p.title)}</h3><p>${esc(p.author)}</p></div>
+          <button type="button" class="cx-card-go" data-cx-open="${esc(p.id)}" aria-label="Open ${esc(p.title)}">${icon('arrow')}</button>
+        </div>
+      </div>
+    </div>
+  </article>`;
+}
+
+/* --- Grid states --------------------------------------------------------- */
+function skeletons(n = 8) {
+    return Array.from({ length: n }, () => '<div class="cx-skel" aria-hidden="true"></div>').join('');
+}
+
+function emptyPanel(title, note, cta) {
+    return `<div class="cx-empty" data-cx-reveal="fade">
+    <div class="cx-ico cx-ico-blue" aria-hidden="true">${icon('spark')}</div>
+    <h3>${title}</h3>
+    <p>${esc(note)}</p>
+    <div class="cx-empty-cta">${cta}</div>
+  </div>`;
+}
+
+const SHARE_CTA = `<button type="button" class="cx-btn cx-btn-primary" data-cx-share><span class="cx-btn-sheen" aria-hidden="true"></span>${ICONS.plus}<b>SHARE YOUR WORK</b></button>`;
+const RESET_CTA = `<button type="button" class="cx-btn cx-btn-ghost" data-cx-reset><span class="cx-btn-sheen" aria-hidden="true"></span><b>SHOW ALL WORK</b></button>`;
+
+function cards(list) {
+    if (!list.length) return emptyPanel('The room is <em>waiting.</em>', 'No work has been published to Creativity yet. Be the first name on the wall — upload an original piece and it appears here instantly.', SHARE_CTA);
+    return list.map(card).join('');
+}
+
+function errorPanel() {
+    return emptyPanel('The gallery is <em>offline.</em>', 'We could not reach the archive just now. Check your connection and try again — nothing you published has been lost.', `<button type="button" class="cx-btn cx-btn-ghost" data-cx-retry><span class="cx-btn-sheen" aria-hidden="true"></span><b>TRY AGAIN</b></button>`);
+}
+
+function gallery(inner) {
+    return `<section class="cx-band cx-stage" id="cx-gallery">
+    <div class="cx-shell">
+      ${sectionHead('THE GALLERY', 'Selected <em>works.</em>', 'Scroll the signal, open a piece, find the person behind it. Every frame here was published by its own creator.')}
+      <div class="cx-grid" id="cx-grid">${inner}</div>
+    </div>
+  </section>`;
+}
+
+function footer() {
+    return `<footer class="cx-footer">
+    <div class="cx-shell">
+      <div class="cx-footer-bar">
+        <span>WOLVEX · CREATIVITY</span>
+        <span class="cx-footer-line" aria-hidden="true"></span>
+        <span>ORIGINALS ONLY</span>
+      </div>
+    </div>
+  </footer>`;
+}
+
+/* --- Dialogs ------------------------------------------------------------- */
+function uploadModal() {
+    const options = CATEGORIES.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+    return `<dialog class="cx-modal" id="cx-modal" aria-label="Share a new work">
+    <button type="button" class="cx-modal-close" aria-label="Close">&times;</button>
+    <div class="cx-upload-layout">
+      <div class="cx-upload-art" id="cx-upload-preview">
+        <div aria-hidden="true">${icon('frame')}</div>
+        <span>PREVIEW</span>
+      </div>
+      <form id="cx-upload-form" novalidate>
+        <span class="cx-label">PUBLISH TO CREATIVITY</span>
+        <h2>Put your <em>work</em> on the wall.</h2>
+        <label>TITLE
+          <input name="title" type="text" maxlength="90" placeholder="Name the piece" autocomplete="off" required>
+        </label>
+        <label>CATEGORY
+          <select name="tag">${options}</select>
+        </label>
+        <label>IMAGE
+          <input id="cx-file" name="image" type="file" accept="image/*" required>
+        </label>
+        <div class="cx-upload-actions">
+          <button type="button" class="cx-btn cx-btn-quiet cx-secondary" id="cx-cancel"><b>CANCEL</b></button>
+          <button type="submit" class="cx-btn cx-btn-primary cx-primary"><span class="cx-btn-sheen" aria-hidden="true"></span><b>PUBLISH</b>${icon('arrow')}</button>
+        </div>
+        <p id="cx-upload-error" hidden></p>
+      </form>
+    </div>
+  </dialog>`;
+}
+
+function lightbox() {
+    return `<dialog class="cx-light" id="cx-light" aria-label="Work detail">
+    <button type="button" class="cx-x" data-cx-light-close aria-label="Close">&times;</button>
+    <div class="cx-light-in">
+      <div class="cx-light-media" id="cx-light-media"></div>
+      <div class="cx-light-side">
+        <span class="cx-label" id="cx-light-tag">CREATIVE</span>
+        <h3 id="cx-light-title"></h3>
+        <p id="cx-light-author"></p>
+        <div class="cx-light-meta" id="cx-light-meta"></div>
+        <button type="button" class="cx-btn cx-btn-ghost" data-cx-light-close><span class="cx-btn-sheen" aria-hidden="true"></span><b>BACK TO GALLERY</b></button>
+      </div>
+    </div>
+  </dialog>`;
+}
+
+/* --- Mount / unmount ----------------------------------------------------- */
+function mount(gridInner) {
+    root = document.createElement('div');
+    root.id = 'wolvex-creativity-route';
+    root.innerHTML = `<main class="cx-page">
+    ${atmosphere()}
+    ${navigation()}
+    ${hero(0)}
+    ${ticker()}
+    ${browse()}
+    ${gallery(gridInner)}
+    ${footer()}
+    ${uploadModal()}
+    ${lightbox()}
+  </main>`;
+    document.body.appendChild(root);
+    bindRoute();
 }
 
 function close() {
-    if (root) root.remove();
-    root = null;
-    document.documentElement.classList.remove('wolvex-creativity-active');
-    document.body.classList.remove('wolvex-creativity-active');
+    if (io) { io.disconnect(); io = null; }
+    if (onResize) { window.removeEventListener('resize', onResize); onResize = null; }
+    if (pointerRaf) { cancelAnimationFrame(pointerRaf); pointerRaf = 0; }
+    if (scrollRaf) { cancelAnimationFrame(scrollRaf); scrollRaf = 0; }
+    if (root) {
+        const img = root.querySelector('#cx-upload-preview img');
+        if (img) URL.revokeObjectURL(img.src);
+        root.remove();
+        root = null;
+    }
+    posts = [];
+    activeFilter = 'all';
+    activeCategory = '';
     document.body.style.overflow = '';
 }
 
-function icon(name) { const map = { plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>', arrow: '<svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg>', spark: '<svg viewBox="0 0 24 24"><path d="m12 3 1.6 6.1L20 11l-6.4 1.9L12 21l-1.6-8.1L4 11l6.4-1.9L12 3Z"/></svg>' }; return map[name] || '' }
+/* --- Wiring -------------------------------------------------------------- */
+function bindRoute() {
+    const page = root.querySelector('.cx-page');
+    const modal = root.querySelector('#cx-modal');
+    const light = root.querySelector('#cx-light');
+    const form = root.querySelector('#cx-upload-form');
+    const file = root.querySelector('#cx-file');
 
-function normalizePost(post, i) { const profile = post.profiles || {}; const category = String(post.category || 'CREATIVE').toUpperCase(); return { id: post.id, title: post.content || 'Untitled', author: profile.username ? `@${profile.username}` : (profile.display_name || 'WOLVEX CREATOR'), tag: category, tone: TONES[i % TONES.length], image: post.media_url || '', featured: !!post.is_creativity_featured } }
-async function getPosts() { const { data, error } = await supabase.from('posts').select('id,author_id,content,media_url,media_type,created_at,category,is_creativity_featured,profiles!posts_author_id_fkey(username,display_name)').eq('is_creativity', true).order('is_creativity_featured', { ascending: false }).order('created_at', { ascending: false }).limit(24); if (error) throw error; return (data || []).map(normalizePost) }
+    page.addEventListener('click', onClick);
+    form.addEventListener('submit', onSubmit);
+    file.addEventListener('change', () => previewFile(file.files && file.files[0]));
+    modal.addEventListener('close', resetUpload);
+    light.addEventListener('close', () => {
+        const media = root && root.querySelector('#cx-light-media');
+        if (media) media.innerHTML = '';
+    });
 
-function cardVisual(post, i) { if (post.image) return `<img src="${esc(post.image)}" alt="${esc(post.title)}" loading="lazy">`; return `<div class="cx-visual cx-${esc(post.tone||TONES[i%TONES.length])}"><span>${esc(String(i+1).padStart(2,'0'))}</span><b>${esc(post.title||'CREATIVE')}</b><i></i></div>` }
+    bindScroll(page);
+    bindPointer(page);
+    bindReveal(page);
 
-function render(posts = []) {
-    ensureStyle();
-    root = document.createElement('div');
-    root.id = 'wolvex-creativity-route';
-    root.style.position = 'fixed';
-    root.style.inset = '0';
-    root.style.zIndex = '2147483646';
-    root.style.width = '100vw';
-    root.style.height = '100vh';
-    root.innerHTML = `<style>
-        #wolvex-creativity-route .cx-browse { padding: 32px 0 22px; }
-        #wolvex-creativity-route .cx-browse-head { margin-bottom: 30px; }
-        #wolvex-creativity-route .cx-category-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(156px, 1fr)); gap: 18px; padding: 4px 0 8px; }
-        #wolvex-creativity-route .cx-browse-chip { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 112px; padding: 20px 14px 18px; border-radius: 26px; border: 1px solid rgba(255,255,255,.08); background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.02)); color: #f5f2ea; transition: transform .28s ease, border-color .28s ease, box-shadow .28s ease, background .28s ease; box-shadow: inset 0 1px rgba(255,255,255,.06), 0 20px 34px rgba(0,0,0,.18); }
-        #wolvex-creativity-route .cx-browse-chip::before { content: ""; position: absolute; inset: -26% auto auto -12%; width: 130px; height: 130px; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.14), transparent 64%); opacity: .8; }
-        #wolvex-creativity-route .cx-browse-chip::after { content: ""; position: absolute; inset: auto -16% -42% auto; width: 140px; height: 140px; border-radius: 50%; background: radial-gradient(circle, rgba(214,171,74,.12), transparent 62%); }
-        #wolvex-creativity-route .cx-browse-chip:hover { transform: translateY(-6px) scale(1.01); border-color: rgba(214,171,74,.42); box-shadow: 0 22px 44px rgba(0,0,0,.26), 0 0 30px rgba(214,171,74,.10); }
-        #wolvex-creativity-route .cx-browse-mark { position: relative; z-index: 1; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 14px; font-size: 15px; font-weight: 900; letter-spacing: .05em; color: #f9e8b2; background: linear-gradient(135deg, rgba(214,171,74,.22), rgba(255,255,255,.05)); border: 1px solid rgba(214,171,74,.26); box-shadow: inset 0 1px rgba(255,255,255,.08), 0 12px 22px rgba(0,0,0,.14); }
-        #wolvex-creativity-route .cx-browse-label { position: relative; z-index: 1; font-size: 10px; letter-spacing: .16em; text-transform: uppercase; font-weight: 800; line-height: 1.6; text-align: center; }
-        #wolvex-creativity-route .cx-browse-chip-1 { background: linear-gradient(135deg, rgba(214,171,74,.18), rgba(255,255,255,.04)); }
-        #wolvex-creativity-route .cx-browse-chip-2 { background: linear-gradient(135deg, rgba(110,174,255,.16), rgba(255,255,255,.04)); }
-        #wolvex-creativity-route .cx-browse-chip-3 { background: linear-gradient(135deg, rgba(255,138,155,.14), rgba(255,255,255,.04)); }
-        #wolvex-creativity-route .cx-browse-chip-4 { background: linear-gradient(135deg, rgba(126,210,193,.14), rgba(255,255,255,.04)); }
-        #wolvex-creativity-route .cx-browse-chip-5 { background: linear-gradient(135deg, rgba(214,171,74,.10), rgba(255,255,255,.03)); }
-        #wolvex-creativity-route .cx-browse-chip-6 { background: linear-gradient(135deg, rgba(177,143,255,.14), rgba(255,255,255,.04)); }
-        @media (max-width:760px) { #wolvex-creativity-route .cx-category-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } #wolvex-creativity-route .cx-browse-chip { min-height: 96px; padding: 16px 10px 14px; } #wolvex-creativity-route .cx-browse-label { letter-spacing: .12em; } }
-    </style><main class="cx-page"><div class="cx-noise"></div><div class="cx-orbit cx-orbit-a"></div><div class="cx-orbit cx-orbit-b"></div><header class="cx-header"><button class="cx-brand" type="button"><span class="cx-mark">W</span><span><strong>CREATIVITY</strong><small>WOLVEX / VISUAL CULTURE</small></span></button><nav class="cx-nav"><button data-filter="all" class="active">ALL WORK</button><button data-filter="featured">FEATURED</button><button data-filter="photography">PHOTOGRAPHY</button><button data-filter="digital">DIGITAL</button></nav><button class="cx-add" type="button"><span>${icon('plus')}</span><b>SHARE YOUR WORK</b></button></header><section class="cx-hero"><div class="cx-hero-copy"><div class="cx-eyebrow"><span></span> A SPACE FOR ORIGINAL THINKING</div><h1>Make it <em>visible.</em></h1><p>Creative work deserves more than a feed. A living gallery for images, ideas, experiments and visual identities made by the WOLVEX community.</p><div class="cx-hero-meta"><span><b>${posts.length}</b> works</span><span><b>24 / 7</b> creative flow</span><span><b>NOIR</b> visual language</span></div></div><div class="cx-hero-art"><div class="cx-hero-orb"></div><div class="cx-hero-line l1"></div><div class="cx-hero-line l2"></div><span class="cx-hero-index">01 / 06</span><span class="cx-hero-word">CREATE</span></div></section><section class="cx-browse"><div class="cx-stage-head cx-browse-head"><div><span class="cx-label">BROWSE BY CATEGORY</span><h2>Explore the <em>moods.</em></h2></div><p>Find inspiring directions, visual worlds, and creative styles in one organized space.</p></div><div class="cx-category-grid">${BROWSE_CATEGORIES.map((category, index) => `<button type="button" class="cx-browse-chip cx-browse-chip-${(index % 6) + 1}" data-category="${esc(category)}"><span class="cx-browse-mark">${esc(category.charAt(0).toUpperCase() || 'A')}</span><span class="cx-browse-label">${esc(category)}</span></button>`).join('')}</div></section><section class="cx-stage"><div class="cx-stage-head"><div><span class="cx-label">THE GALLERY</span><h2>Selected <em>works.</em></h2></div><p>Scroll through the signal. Open a piece. Find the person behind it.</p></div><div class="cx-grid" id="cx-grid">${posts.length?posts.map((p,i)=>`<article class="cx-card cx-card-${i%4}" data-tag="${esc(p.tag)}" data-featured="${p.featured?'true':'false'}" data-id="${esc(p.id)}"><div class="cx-media">${cardVisual(p,i)}<div class="cx-media-overlay"><span>${esc(p.tag||'CREATIVE')}</span><button type="button" aria-label="Open work">${icon('arrow')}</button></div></div><div class="cx-card-copy"><div><h3>${esc(p.title||'Untitled')}</h3><p>${esc(p.author||'WOLVEX CREATOR')}</p></div><span class="cx-num">${String(i+1).padStart(2,'0')}</span></div></article>`).join(''):'<div class="cx-card-copy" style="grid-column:1/-1;padding:40px 4px"><div><h3>No creative works yet.</h3><p>Be the first WOLVEX creator to share a work.</p></div></div>'}</div></section><footer class="cx-footer"><span>WOLVEX / CREATIVITY</span><span class="cx-footer-line"></span><span>ORIGINALS ONLY</span></footer><dialog class="cx-modal" id="cx-modal"><button class="cx-modal-close" type="button">×</button><div class="cx-upload-layout"><div class="cx-upload-art" id="cx-upload-preview"><div>${icon('spark')}</div><span>PREVIEW</span></div><form id="cx-upload-form"><span class="cx-label">SHARE A NEW WORK</span><h2>Put your <em>idea</em> in the room.</h2><label>Title<input name="title" maxlength="80" placeholder="e.g. Obsidian Bloom" required></label><label>Category<select name="tag">${CATEGORIES.map(c=>`<option>${c}</option>`).join('')}</select></label><label>Image<input id="cx-file" name="image" type="file" accept="image/*" required></label><div class="cx-upload-actions"><button type="button" class="cx-secondary" id="cx-cancel">Cancel</button><button type="submit" class="cx-primary">Publish ${icon('arrow')}</button></div><p id="cx-upload-error" class="error" hidden></p></form></div></dialog></main>`;document.body.appendChild(root);document.documentElement.classList.add('wolvex-creativity-active');document.body.classList.add('wolvex-creativity-active');document.body.style.overflow='';bindEvents()}
-function bindEvents(){const modal=root.querySelector('#cx-modal');root.querySelector('.cx-add').onclick=async()=>{const {data:{session}}=await supabase.auth.getSession();if(!session){window.dispatchEvent(new CustomEvent('wolvex:auth-required'));window.location.hash='#/home';return}modal.showModal()};root.querySelector('#cx-cancel').onclick=()=>modal.close();root.querySelector('.cx-modal-close').onclick=()=>modal.close();root.querySelector('#cx-file').onchange=e=>{const f=e.target.files?.[0];if(!f)return;const r=new FileReader();r.onload=()=>{root.querySelector('#cx-upload-preview').innerHTML=`<img src="${r.result}" alt="Preview"><span>PREVIEW</span>`};r.readAsDataURL(f)};root.querySelector('#cx-upload-form').onsubmit=publishWork;root.querySelectorAll('.cx-nav button').forEach(btn=>btn.onclick=()=>{root.querySelectorAll('.cx-nav button').forEach(b=>b.classList.remove('active'));btn.classList.add('active');applyFilter(btn.dataset.filter)});root.querySelector('.cx-brand').onclick=()=>{close();window.location.hash='#/home'}}
-function applyFilter(filter){root.querySelectorAll('.cx-card').forEach(c=>{const tag=c.dataset.tag.toLowerCase();const featured=c.dataset.featured==='true';const show=filter==='all'||(filter==='featured'&&featured)||(filter==='photography'&&tag.includes('photography'))||(filter==='digital'&&tag.includes('digital'));c.style.display=show?'':'none'})}
-async function publishWork(e){e.preventDefault();const form=e.target;const errorEl=root.querySelector('#cx-upload-error');const submit=form.querySelector('.cx-primary');errorEl.hidden=true;submit.disabled=true;const file=root.querySelector('#cx-file').files?.[0];const title=String(new FormData(form).get('title')||'').trim();const category=String(new FormData(form).get('tag')||'').trim();try{const {data:{user}}=await supabase.auth.getUser();if(!user)throw new Error('Please sign in before publishing a work.');if(!file)throw new Error('Choose an image first.');const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,'-');const path=`${user.id}/creativity/${crypto.randomUUID()}-${safeName}`;const {error:uploadError}=await supabase.storage.from('post-media').upload(path,file,{contentType:file.type,upsert:false});if(uploadError)throw uploadError;const {data:publicUrl}=supabase.storage.from('post-media').getPublicUrl(path);const {error:insertError}=await supabase.from('posts').insert({author_id:user.id,content:title,media_url:publicUrl.publicUrl,media_type:'image',category,is_creativity:true});if(insertError){await supabase.storage.from('post-media').remove([path]);throw insertError}modalCloseAndRefresh()}catch(err){errorEl.textContent=err?.message||'Unable to publish this work.';errorEl.hidden=false}finally{submit.disabled=false}}
-function modalCloseAndRefresh(){const modal=root.querySelector('#cx-modal');modal.close();close();renderRoute()}
-async function renderRoute(){if(!ROUTE_RE.test(location.hash)){close();return}close();ensureStyle();try{const posts=await getPosts();if(!ROUTE_RE.test(location.hash))return;render(posts)}catch(err){render([]);const grid=root.querySelector('#cx-grid');if(grid)grid.innerHTML=`<div class="cx-card-copy" style="grid-column:1/-1;padding:40px 4px"><div><h3>Unable to load the gallery.</h3><p>${esc(err?.message||'Supabase connection failed.')}</p></div></div>`}}
-function sync(){if(ROUTE_RE.test(location.hash))void renderRoute();else close()}
-window.addEventListener('hashchange',sync);window.addEventListener('DOMContentLoaded',sync);sync();
+    onResize = () => moveIndicator();
+    window.addEventListener('resize', onResize, { passive: true });
+    requestAnimationFrame(() => requestAnimationFrame(moveIndicator));
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(moveIndicator).catch(() => { });
+}
+
+function onClick(e) {
+    const t = e.target;
+    if (!(t instanceof Element) || !root) return;
+    if (t.closest('.cx-brand')) { window.location.hash = '#/home'; return; }
+    if (t.closest('[data-cx-share]')) { openUpload(); return; }
+    if (t.closest('.cx-modal-close') || t.closest('#cx-cancel')) { root.querySelector('#cx-modal').close(); return; }
+    if (t.closest('[data-cx-light-close]') || t.id === 'cx-light') { root.querySelector('#cx-light').close(); return; }
+    if (t.closest('[data-cx-reset]')) { resetFilters(); return; }
+    if (t.closest('[data-cx-retry]')) { renderRoute(); return; }
+    const go = t.closest('[data-cx-goto]');
+    if (go) { scrollToId(go.getAttribute('data-cx-goto')); return; }
+    const tab = t.closest('.cx-nav button[data-filter]');
+    if (tab) { setFilter(tab.getAttribute('data-filter')); return; }
+    const chip = t.closest('.cx-chip');
+    if (chip) { toggleCategory(chip); return; }
+    const opener = t.closest('[data-cx-open]');
+    if (opener) { openLight(opener.getAttribute('data-cx-open')); return; }
+    const cardEl = t.closest('.cx-card');
+    if (cardEl) openLight(cardEl.getAttribute('data-id'));
+}
+
+/* --- Filters ------------------------------------------------------------- */
+function setFilter(id) {
+    activeFilter = id;
+    root.querySelectorAll('.cx-nav button[data-filter]').forEach(b => {
+        const on = b.getAttribute('data-filter') === id;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    moveIndicator();
+    applyFilter();
+}
+
+function toggleCategory(chip) {
+    const value = chip.getAttribute('data-category') || '';
+    const on = activeCategory.toLowerCase() !== value.toLowerCase();
+    activeCategory = on ? value : '';
+    root.querySelectorAll('.cx-chip').forEach(c => c.setAttribute('aria-pressed', (on && c === chip) ? 'true' : 'false'));
+    applyFilter();
+    if (on) scrollToId('cx-gallery');
+}
+
+function resetFilters() {
+    activeCategory = '';
+    root.querySelectorAll('.cx-chip').forEach(c => c.setAttribute('aria-pressed', 'false'));
+    setFilter('all');
+}
+
+function applyFilter() {
+    if (!root) return;
+    const list = root.querySelectorAll('.cx-card');
+    const cat = activeCategory.toLowerCase();
+    let shown = 0;
+    list.forEach(el => {
+        const tag = (el.getAttribute('data-tag') || '').toLowerCase();
+        const featured = el.getAttribute('data-featured') === 'true';
+        const passTab = activeFilter === 'all'
+            || (activeFilter === 'featured' && featured)
+            || (activeFilter === 'photography' && tag.includes('photograph'))
+            || (activeFilter === 'digital' && (tag.includes('digital') || tag.includes('3d') || tag.includes('motion')));
+        const passCat = !cat || tag.includes(cat);
+        const show = passTab && passCat;
+        el.style.display = show ? '' : 'none';
+        if (show) shown++;
+    });
+    filterEmpty(shown, list.length);
+    catchUpReveal();
+}
+
+function filterEmpty(shown, total) {
+    const grid = root.querySelector('#cx-grid');
+    if (!grid) return;
+    const existing = grid.querySelector('#cx-filter-empty');
+    if (existing) existing.remove();
+    if (shown > 0 || total === 0) return;
+    const label = activeCategory || (FILTERS.find(f => f.id === activeFilter) || {}).label || 'this filter';
+    grid.insertAdjacentHTML('beforeend', emptyPanel(
+        `Nothing in <em>${esc(label)}</em> yet.`,
+        'No published work matches this selection. Clear it to see the whole gallery, or publish the first piece in this direction.',
+        RESET_CTA + SHARE_CTA
+    ));
+    const el = grid.lastElementChild;
+    el.id = 'cx-filter-empty';
+    revealNew(el);
+}
+
+/* --- Upload -------------------------------------------------------------- */
+function showError(msg) {
+    const el = root && root.querySelector('#cx-upload-error');
+    if (!el) return;
+    el.textContent = msg || '';
+    el.hidden = !msg;
+}
+
+async function openUpload() {
+    const modal = root && root.querySelector('#cx-modal');
+    if (!modal) return;
+    const { data } = await supabase.auth.getSession();
+    if (!data || !data.session) { requireAuth(); return; }
+    if (!root || !modal.isConnected) return;
+    showError('');
+    if (!modal.open) modal.showModal();
+}
+
+function previewFile(f) {
+    const art = root && root.querySelector('#cx-upload-preview');
+    if (!art) return;
+    const old = art.querySelector('img');
+    if (old) { URL.revokeObjectURL(old.src); old.remove(); }
+    if (!f || !String(f.type || '').startsWith('image/')) return;
+    const img = document.createElement('img');
+    img.alt = 'Selected image preview';
+    img.src = URL.createObjectURL(f);
+    art.insertBefore(img, art.firstChild);
+}
+
+function resetUpload() {
+    const form = root && root.querySelector('#cx-upload-form');
+    if (form) form.reset();
+    previewFile(null);
+    showError('');
+}
+
+async function onSubmit(e) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const submit = form.querySelector('button[type="submit"]');
+    const label = submit && submit.querySelector('b');
+    const wording = label ? label.textContent : '';
+    showError('');
+    if (submit) submit.disabled = true;
+    if (label) label.textContent = 'PUBLISHING…';
+    try {
+        if (await publishWork(form)) modalCloseAndRefresh();
+    } catch (err) {
+        showError((err && err.message) || 'That did not go through. Try again.');
+    } finally {
+        if (submit && submit.isConnected) submit.disabled = false;
+        if (label && label.isConnected) label.textContent = wording;
+    }
+}
+
+function modalCloseAndRefresh() {
+    const modal = root && root.querySelector('#cx-modal');
+    if (modal && modal.open) modal.close();
+    refresh();
+    scrollToId('cx-gallery');
+}
+
+/* --- Lightbox ------------------------------------------------------------- */
+function openLight(id) {
+    if (!root || !id) return;
+    const i = posts.findIndex(p => String(p.id) === String(id));
+    if (i < 0) return;
+    const p = posts[i];
+    const dlg = root.querySelector('#cx-light');
+    const media = root.querySelector('#cx-light-media');
+    if (!dlg || !media) return;
+    media.innerHTML = p.image
+        ? `<img src="${esc(p.image)}" alt="${esc(p.title)}">`
+        : `<div class="cx-visual cx-${esc(p.tone)}"><span>${String(i + 1).padStart(2, '0')}</span><b>${esc(p.tag)}</b><i></i></div>`;
+    root.querySelector('#cx-light-tag').textContent = p.tag;
+    root.querySelector('#cx-light-title').textContent = p.title;
+    root.querySelector('#cx-light-author').textContent = `Published by ${p.author}.`;
+    root.querySelector('#cx-light-meta').innerHTML = [
+        ['CATEGORY', p.tag],
+        ['CREATOR', p.author],
+        ['PUBLISHED', fmtDate(p.created)],
+        ['STATUS', p.featured ? 'FEATURED' : 'IN GALLERY']
+    ].map(([k, v]) => `<div><em>${esc(k)}</em><b>${esc(v)}</b></div>`).join('');
+    if (!dlg.open) dlg.showModal();
+}
+
+/* --- Scrolling ----------------------------------------------------------- */
+function scrollToId(id) {
+    if (!root || !id) return;
+    const page = root.querySelector('.cx-page');
+    const el = root.querySelector('#' + id);
+    if (!page || !el) return;
+    const head = root.querySelector('#cx-header');
+    const off = (head ? head.getBoundingClientRect().height : 76) + 12;
+    const top = el.getBoundingClientRect().top - page.getBoundingClientRect().top + page.scrollTop - off;
+    page.scrollTo({ top: Math.max(top, 0), behavior: reduced() ? 'auto' : 'smooth' });
+}
+
+function bindScroll(page) {
+    const head = root.querySelector('#cx-header');
+    const tick = () => {
+        scrollRaf = 0;
+        if (!root) return;
+        const y = page.scrollTop;
+        if (head) head.setAttribute('data-cx-stuck', y > 14 ? 'on' : 'off');
+        if (reduced()) root.style.removeProperty('--cx-par');
+        else root.style.setProperty('--cx-par', `${Math.min(y * 0.12, 140).toFixed(1)}px`);
+        catchUpReveal();
+    };
+    page.addEventListener('scroll', () => {
+        if (!scrollRaf) scrollRaf = requestAnimationFrame(tick);
+    }, { passive: true });
+    tick();
+}
+
+/* --- GlassNavigation indicator ------------------------------------------- */
+function moveIndicator() {
+    if (!root) return;
+    const nav = root.querySelector('#cx-nav');
+    const ind = root.querySelector('#cx-nav-ind');
+    const on = nav && nav.querySelector('button.active');
+    if (!nav || !ind || !on) return;
+    if (getComputedStyle(ind).display === 'none') { ind.removeAttribute('data-cx-ready'); return; }
+    const nr = nav.getBoundingClientRect();
+    const br = on.getBoundingClientRect();
+    ind.style.setProperty('--cx-ind-w', `${br.width.toFixed(1)}px`);
+    ind.style.setProperty('--cx-ind-x', `${(br.left - nr.left - 5).toFixed(1)}px`);
+    ind.setAttribute('data-cx-ready', 'on');
+}
+
+/* --- Pointer FX: one rAF-batched handler for the whole page ---------------
+   Every effect is a custom property, so the browser only recomputes the two
+   composited properties the CSS actually animates. Nothing here writes
+   `transform` directly — that stays in the sheet, where :hover can win. */
+function clearFx(scope) {
+    scope.querySelectorAll('[data-cx-tilt],[data-cx-magnetic],[data-cx-spot]').forEach(el => {
+        ['--cx-rx', '--cx-ry', '--cx-mag-x', '--cx-mag-y', '--cx-mx', '--cx-my'].forEach(p => el.style.removeProperty(p));
+    });
+}
+
+function bindPointer(page) {
+    let last = null;
+    const flush = () => {
+        pointerRaf = 0;
+        const e = last;
+        last = null;
+        if (!e || !root) return;
+        if (reduced()) { clearFx(page); return; }
+        const t = e.target;
+        if (!(t instanceof Element)) return;
+
+        const spot = t.closest('[data-cx-spot]');
+        if (spot) {
+            const r = spot.getBoundingClientRect();
+            spot.style.setProperty('--cx-mx', `${(((e.clientX - r.left) / r.width) * 100).toFixed(2)}%`);
+            spot.style.setProperty('--cx-my', `${(((e.clientY - r.top) / r.height) * 100).toFixed(2)}%`);
+        }
+        const tilt = t.closest('[data-cx-tilt]');
+        if (tilt) {
+            const r = tilt.getBoundingClientRect();
+            const px = (e.clientX - r.left) / r.width - 0.5;
+            const py = (e.clientY - r.top) / r.height - 0.5;
+            tilt.style.setProperty('--cx-ry', `${(px * 7).toFixed(2)}deg`);
+            tilt.style.setProperty('--cx-rx', `${(-py * 6).toFixed(2)}deg`);
+        }
+        const mag = t.closest('[data-cx-magnetic]');
+        if (mag) {
+            const r = mag.getBoundingClientRect();
+            mag.style.setProperty('--cx-mag-x', `${((e.clientX - r.left - r.width / 2) * 0.12).toFixed(2)}px`);
+            mag.style.setProperty('--cx-mag-y', `${((e.clientY - r.top - r.height / 2) * 0.16).toFixed(2)}px`);
+        }
+    };
+    page.addEventListener('pointermove', e => {
+        if (e.pointerType === 'touch') return;
+        last = e;
+        if (!pointerRaf) pointerRaf = requestAnimationFrame(flush);
+    }, { passive: true });
+    page.addEventListener('pointerout', e => {
+        const el = e.target instanceof Element ? e.target.closest('[data-cx-tilt],[data-cx-magnetic]') : null;
+        if (!el || (e.relatedTarget instanceof Node && el.contains(e.relatedTarget))) return;
+        ['--cx-rx', '--cx-ry'].forEach(p => el.style.setProperty(p, '0deg'));
+        ['--cx-mag-x', '--cx-mag-y'].forEach(p => el.style.setProperty(p, '0px'));
+    }, { passive: true });
+}
+
+/* --- Scroll reveal (rooted on .cx-page — the real scroll container) ------- */
+function bindReveal(page) {
+    const nodes = root.querySelectorAll('[data-cx-reveal]');
+    if (!('IntersectionObserver' in window)) {
+        nodes.forEach(n => n.classList.add('is-in'));
+        return;
+    }
+    root.setAttribute('data-cx-anim', 'on');
+    io = new IntersectionObserver(entries => {
+        entries.forEach(en => {
+            if (!en.isIntersecting) return;
+            en.target.classList.add('is-in');
+            if (io) io.unobserve(en.target);
+        });
+    }, { root: page, rootMargin: '0px 0px -6% 0px', threshold: 0.06 });
+    nodes.forEach(n => io.observe(n));
+}
+
+function revealNew(scope) {
+    if (!scope) return;
+    const nodes = [];
+    if (scope.hasAttribute && scope.hasAttribute('data-cx-reveal')) nodes.push(scope);
+    scope.querySelectorAll('[data-cx-reveal]').forEach(n => nodes.push(n));
+    nodes.forEach(n => { if (io) io.observe(n); else n.classList.add('is-in'); });
+}
+
+/* IntersectionObserver samples once per rendering step, so an element can jump
+   from below the viewport to above it — a fast flick, or a filter that shortens
+   the page and forces the scroller to clamp — without ever being sampled as
+   intersecting. Those would stay at opacity 0 forever, so anything now above
+   the fold is marked arrived directly. */
+function catchUpReveal() {
+    if (!root || !io) return;
+    const page = root.querySelector('.cx-page');
+    const pending = root.querySelectorAll('[data-cx-reveal]:not(.is-in)');
+    if (!page || !pending.length) return;
+    const edge = page.getBoundingClientRect().top;
+    pending.forEach(el => {
+        const r = el.getBoundingClientRect();
+        if (r.height && r.top < edge) {
+            el.classList.add('is-in');
+            io.unobserve(el);
+        }
+    });
+}
+
+/* --- Route --------------------------------------------------------------- */
+let renderToken = 0;
+
+function hydrate(list) {
+    posts = Array.isArray(list) ? list : [];
+    const count = root.querySelector('#cx-count');
+    if (count) count.textContent = String(posts.length);
+    const grid = root.querySelector('#cx-grid');
+    if (!grid) return;
+    grid.innerHTML = cards(posts);
+    revealNew(grid);
+    applyFilter();
+}
+
+function failGrid() {
+    posts = [];
+    const grid = root && root.querySelector('#cx-grid');
+    if (!grid) return;
+    grid.innerHTML = errorPanel();
+    revealNew(grid);
+}
+
+async function refresh() {
+    try {
+        const list = await getPosts();
+        if (root) hydrate(list);
+    } catch (err) {
+        console.warn('[creativity] could not refresh the gallery', err);
+    }
+}
+
+async function renderRoute() {
+    close();
+    mount(skeletons());
+    const token = ++renderToken;
+    try {
+        const list = await getPosts();
+        if (token !== renderToken || !root || !ROUTE_RE.test(window.location.hash)) return;
+        hydrate(list);
+    } catch (err) {
+        if (token !== renderToken || !root) return;
+        console.warn('[creativity] gallery failed to load', err);
+        failGrid();
+    }
+}
+
+function sync() {
+    if (ROUTE_RE.test(window.location.hash)) {
+        if (!root) renderRoute();
+    } else {
+        close();
+    }
+}
+
+window.addEventListener('hashchange', sync);
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', sync, { once: true });
+else sync();

@@ -1,0 +1,104 @@
+/* ==========================================================================
+   WOLVEX PROFILE — ART DIRECTION (finish pass)
+   --------------------------------------------------------------------------
+   Load order: profile-motion.css -> profile-page.css -> this file.
+
+   profile-page.css owns structure, tokens and components. This sheet only
+   does what a colourist does last: depth under the content, a vignette over
+   it, grain, specular edges, the metallic pass on the two italic accents, and
+   the seams between bands. It must not restate layout — if a rule here
+   changes a width, a grid or a font size, it belongs in profile-page.css.
+
+   Everything is pointer-transparent and every layer is `position:fixed`
+   inside a page that is itself fixed, so nothing here can be scrolled into a
+   seam or intercept a click.
+   ========================================================================== */
+
+/* --- 1 · Depth: bloom beneath the content, vignette above it -------------
+   z-index 0 puts the bloom under every band (they sit at z-index 1); z-index
+   2 puts the vignette over the bands but under the sticky header at 60, so
+   the glass bar never darkens as you scroll past it. */
+#wolvex-profile-page::before{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(62% 40% at 50% -8%,rgba(var(--wx-blue-rgb),.1),transparent 68%),
+             radial-gradient(42% 32% at 90% 6%,rgba(var(--wx-gold-rgb),.05),transparent 66%),
+             radial-gradient(52% 38% at 8% 92%,rgba(var(--wx-blue-rgb),.055),transparent 70%);
+}
+#wolvex-profile-page::after{
+  content:"";position:fixed;inset:0;z-index:2;pointer-events:none;
+  background:radial-gradient(122% 92% at 50% 42%,transparent 56%,rgba(0,0,0,.4) 94%),
+             linear-gradient(0deg,rgba(0,0,0,.34),transparent 22%);
+}
+
+/* --- 2 · Grain — two densities, so it reads as film and not as a texture -- */
+#wolvex-profile-page .wxp-noise{
+  opacity:.16;
+  background-image:radial-gradient(circle at 20% 30%,rgba(255,255,255,.06) 0 1px,transparent 1px),
+                   radial-gradient(circle at 70% 65%,rgba(255,255,255,.035) 0 1px,transparent 1px);
+  background-size:3px 3px,7px 7px;
+}
+
+/* --- 3 · Specular edges --------------------------------------------------
+   One faint highlight along the top of each glass surface. This is the single
+   detail that most separates a real glass panel from a dark rectangle: light
+   catches the near edge and nothing else. */
+#wolvex-profile-page .wxp-card>.wxp-gloss{
+  position:absolute;z-index:3;left:0;right:0;top:0;height:38%;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.055),transparent 72%);
+  -webkit-mask-image:linear-gradient(180deg,#000,transparent);
+  mask-image:linear-gradient(180deg,#000,transparent);
+}
+#wolvex-profile-page .wxp-header-bar{background-image:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.008) 42%,rgba(255,255,255,.026)),linear-gradient(0deg,rgba(8,8,8,.66),rgba(8,8,8,.66))}
+#wolvex-profile-page .wxp-avatar::after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;background:linear-gradient(150deg,rgba(255,255,255,.16),transparent 42%,transparent 68%,rgba(255,255,255,.05))}
+/* The cover needs its own inner shadow or the avatar looks pasted on ------- */
+#wolvex-profile-page .wxp-cover{box-shadow:inset 0 -1px 0 rgba(255,255,255,.05),inset 0 24px 48px -24px rgba(0,0,0,.7)}
+
+/* --- 4 · Metallic pass ---------------------------------------------------
+   Gold as a material rather than a flat colour, on the two italic accents
+   only — the name and the section headings. Any wider and the 10% gold budget
+   is gone. Guarded by @supports because the fallback for an unsupported
+   background-clip is invisible text, not merely unstyled text. */
+@supports ((-webkit-background-clip:text) or (background-clip:text)){
+  #wolvex-profile-page .wxp-name em,
+  #wolvex-profile-page .wxp-head h2 em{
+    background:linear-gradient(102deg,var(--wx-gold-deep) 0%,var(--wx-gold-lite) 26%,var(--wx-gold) 48%,var(--wx-gold-lite) 72%,var(--wx-gold-deep) 100%);
+    background-size:220% 100%;
+    -webkit-background-clip:text;background-clip:text;
+    -webkit-text-fill-color:transparent;color:transparent;
+    /* One slow shimmer on the page — the name, and nothing else. */
+    animation:wxMShimmer 11s linear infinite;
+  }
+  #wolvex-profile-page .wxp-head h2 em{animation-duration:16s}
+}
+
+/* --- 5 · Seams — where one band ends and the next begins ------------------
+   A hairline is cheaper than a divider and reads as precision. The header
+   seam only appears once the bar has something to sit over. */
+#wolvex-profile-page .wxp-header[data-wx-stuck="on"] .wxp-header-bar{background-image:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.01) 42%,rgba(255,255,255,.03)),linear-gradient(0deg,rgba(9,9,9,.78),rgba(9,9,9,.78))}
+#wolvex-profile-page .wxp-footer{background:linear-gradient(0deg,rgba(var(--wx-blue-rgb),.03),transparent 78%)}
+#wolvex-profile-page .wxp-head-copy{position:relative}
+#wolvex-profile-page .wxp-head-copy::before{content:"";position:absolute;left:-14px;top:3px;bottom:3px;width:1px;background:linear-gradient(180deg,rgba(var(--wx-gold-rgb),.5),transparent 72%)}
+
+/* --- 6 · Instrument detail ----------------------------------------------
+   Numbers are the only place the page shows precision, so they get the
+   treatment: tabular figures, tighter tracking, and a faint blue cast on the
+   unit so the figure itself stays white. */
+#wolvex-profile-page .wxp-gauge-num,
+#wolvex-profile-page .wxp-metric-num,
+#wolvex-profile-page .wxp-signal-val{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
+#wolvex-profile-page .wxp-gauge-num{text-shadow:0 0 28px rgba(var(--wx-blue-rgb),.24)}
+#wolvex-profile-page .wxp-mark{text-shadow:0 0 18px rgba(var(--wx-gold-rgb),.4)}
+
+/* --- 7 · Reduced motion + mobile finish ---------------------------------- */
+@media (prefers-reduced-motion:reduce){
+  #wolvex-profile-page .wxp-name em,
+  #wolvex-profile-page .wxp-head h2 em{animation:none;background-position:0 50%}
+}
+@media (max-width:760px){
+  /* The bleed rail lands on the viewport edge once the gutter closes up. */
+  #wolvex-profile-page .wxp-head-copy::before{display:none}
+  #wolvex-profile-page::after{background:radial-gradient(132% 100% at 50% 44%,transparent 58%,rgba(0,0,0,.32) 92%),linear-gradient(0deg,rgba(0,0,0,.4),transparent 18%)}
+  /* Large blurred surfaces are the most expensive thing on a phone GPU. */
+  #wolvex-profile-page .wxp-atmos-aurora{filter:blur(34px) saturate(112%)}
+  #wolvex-profile-page .wxp-atmos-beam{filter:blur(26px)}
+}

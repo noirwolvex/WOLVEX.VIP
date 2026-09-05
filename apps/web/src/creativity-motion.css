@@ -1,0 +1,153 @@
+/* ==========================================================================
+   WOLVEX CREATIVITY — MOTION SYSTEM
+   --------------------------------------------------------------------------
+   A native-CSS port of the tailwindcss-motion vocabulary (romboHQ, MIT).
+   This project has no Tailwind, so the plugin cannot be installed; instead the
+   same taxonomy is reproduced by hand — enter presets, loop presets, and
+   per-element modifiers driven by custom properties. Like the plugin, this
+   compiles to plain @keyframes + animation: no JS runtime, no dependency.
+
+   The named cubic-beziers below ARE the plugin's own modifier values.
+   The three linear() springs are compact stand-ins matching the plugin's
+   damping tiers (its generated curves are ~1 kB each).
+
+   HARD CONTRACT — enter keyframes only ever touch opacity / translate /
+   scale / filter. `transform` is reserved for hover + pointer payoffs, so a
+   running animation can never outrank a :hover rule for the same property.
+   ========================================================================== */
+
+#wolvex-creativity-route{
+  /* Easing — verbatim from tailwindcss-motion's modifier theme -------------- */
+  --cx-ease:cubic-bezier(.165,.84,.44,1);              /* out-quart · default */
+  --cx-ease-out-quad:cubic-bezier(.25,.46,.45,.94);
+  --cx-ease-out-cubic:cubic-bezier(.215,.61,.355,1);
+  --cx-ease-out-quart:cubic-bezier(.165,.84,.44,1);
+  --cx-ease-out-back:cubic-bezier(.18,.89,.32,1.27);
+  --cx-ease-in-quad:cubic-bezier(.55,.085,.68,.53);
+  --cx-ease-in-cubic:cubic-bezier(.55,.055,.675,.19);
+  --cx-ease-in-quart:cubic-bezier(.895,.03,.685,.22);
+  --cx-ease-in-back:cubic-bezier(.6,-.28,.74,.05);
+  --cx-ease-in-out-quad:cubic-bezier(.455,.03,.515,.955);
+  --cx-ease-in-out-cubic:cubic-bezier(.645,.045,.355,1);
+  --cx-ease-in-out-quart:cubic-bezier(.77,0,.175,1);
+  --cx-ease-in-out-back:cubic-bezier(.68,-.55,.27,1.55);
+
+  /* Springs — smooth (0% bounce) · snappy (~15%) · bouncy (~30%) ----------- */
+  --cx-spring-smooth:linear(0,.062,.191,.337,.475,.594,.692,.769,.829,.874,.908,.934,.952,.966,.976,.983,.988,.991,.994,.996,1);
+  --cx-spring-snappy:linear(0,.152,.430,.683,.862,.964,1.013,1.028,1.026,1.019,1.011,1.005,1.002,1,1,1,1,1,1,1,1);
+  --cx-spring-bouncy:linear(0,.182,.521,.819,1.006,1.085,1.092,1.065,1.033,1.009,.996,.991,.992,.995,.998,.999,1,1,1,1,1);
+
+  /* Duration scale — the page's four cinematic tempos ---------------------- */
+  --cx-t-1:.18s;
+  --cx-t-2:.34s;
+  --cx-t-3:.56s;
+  --cx-t-4:.92s;
+}
+
+/* --- Modifiers ------------------------------------------------------------
+   tailwindcss-motion exposes these as `motion-duration-*`, `motion-delay-*`,
+   `motion-ease-*`, `motion-translate-*`, `motion-scale-*`, `motion-blur-*`.
+   Here they are one custom property each, settable inline or by a utility. */
+#wolvex-creativity-route [data-cx-reveal]{
+  --cx-m-name:cxMFade;
+  --cx-m-dur:var(--cx-t-4);
+  --cx-m-delay:0s;
+  --cx-m-ease:var(--cx-ease);
+  --cx-m-dist:26px;
+  --cx-m-scale:.96;
+  --cx-m-blur:10px;
+}
+
+/* Delay ladder for staggered entrances (motion-delay-* equivalent) --------- */
+#wolvex-creativity-route .cx-m-d1{--cx-m-delay:.06s}
+#wolvex-creativity-route .cx-m-d2{--cx-m-delay:.12s}
+#wolvex-creativity-route .cx-m-d3{--cx-m-delay:.18s}
+#wolvex-creativity-route .cx-m-d4{--cx-m-delay:.24s}
+#wolvex-creativity-route .cx-m-d5{--cx-m-delay:.32s}
+#wolvex-creativity-route .cx-m-d6{--cx-m-delay:.4s}
+#wolvex-creativity-route .cx-m-d7{--cx-m-delay:.5s}
+#wolvex-creativity-route .cx-m-d8{--cx-m-delay:.6s}
+
+/* Enter presets — one keyframe set + one easing per preset ----------------- */
+#wolvex-creativity-route [data-cx-reveal="fade"]{--cx-m-name:cxMFade}
+#wolvex-creativity-route [data-cx-reveal="slide-up"]{--cx-m-name:cxMSlideUp}
+#wolvex-creativity-route [data-cx-reveal="slide-down"]{--cx-m-name:cxMSlideDown}
+#wolvex-creativity-route [data-cx-reveal="slide-left"]{--cx-m-name:cxMSlideLeft}
+#wolvex-creativity-route [data-cx-reveal="slide-right"]{--cx-m-name:cxMSlideRight}
+#wolvex-creativity-route [data-cx-reveal="focus"]{--cx-m-name:cxMFocus;--cx-m-dur:1.15s}
+#wolvex-creativity-route [data-cx-reveal="blur-up"]{--cx-m-name:cxMBlurUp;--cx-m-dur:1.05s}
+#wolvex-creativity-route [data-cx-reveal="pop"]{--cx-m-name:cxMPop;--cx-m-ease:var(--cx-spring-snappy);--cx-m-dur:.7s;--cx-m-scale:.86}
+#wolvex-creativity-route [data-cx-reveal="expand"]{--cx-m-name:cxMExpand;--cx-m-ease:var(--cx-ease-out-back);--cx-m-scale:.8}
+#wolvex-creativity-route [data-cx-reveal="rebound-up"]{--cx-m-name:cxMReboundUp;--cx-m-ease:var(--cx-spring-bouncy);--cx-m-dur:1s}
+#wolvex-creativity-route [data-cx-reveal="rise"]{--cx-m-name:cxMRise;--cx-m-dur:1.05s;--cx-m-dist:38px;--cx-m-scale:.965;--cx-m-blur:6px}
+
+/* Reveal wiring — armed by JS (data-cx-anim="on"), so the page still renders
+   fully visible if the module never runs. Fill mode is `backwards` only:
+   `both` would pin the end frame and kill every hover payoff. ------------- */
+#wolvex-creativity-route[data-cx-anim="on"] [data-cx-reveal]{opacity:0}
+#wolvex-creativity-route[data-cx-anim="on"] [data-cx-reveal].is-in{
+  opacity:1;
+  animation:var(--cx-m-name) var(--cx-m-dur) var(--cx-m-ease) var(--cx-m-delay) 1 normal backwards;
+}
+
+/* --- Enter keyframes ----------------------------------------------------- */
+@keyframes cxMFade{from{opacity:0}to{opacity:1}}
+@keyframes cxMSlideUp{from{opacity:0;translate:0 var(--cx-m-dist)}to{opacity:1;translate:0 0}}
+@keyframes cxMSlideDown{from{opacity:0;translate:0 calc(var(--cx-m-dist) * -1)}to{opacity:1;translate:0 0}}
+@keyframes cxMSlideLeft{from{opacity:0;translate:var(--cx-m-dist) 0}to{opacity:1;translate:0 0}}
+@keyframes cxMSlideRight{from{opacity:0;translate:calc(var(--cx-m-dist) * -1) 0}to{opacity:1;translate:0 0}}
+@keyframes cxMFocus{from{opacity:0;filter:blur(var(--cx-m-blur))}to{opacity:1;filter:blur(0)}}
+@keyframes cxMBlurUp{from{opacity:0;translate:0 var(--cx-m-dist);filter:blur(var(--cx-m-blur))}to{opacity:1;translate:0 0;filter:blur(0)}}
+@keyframes cxMPop{from{opacity:0;scale:var(--cx-m-scale)}to{opacity:1;scale:1}}
+@keyframes cxMExpand{from{opacity:0;scale:var(--cx-m-scale)}to{opacity:1;scale:1}}
+@keyframes cxMReboundUp{from{opacity:0;translate:0 var(--cx-m-dist)}to{opacity:1;translate:0 0}}
+@keyframes cxMRise{
+  from{opacity:0;translate:0 var(--cx-m-dist);scale:var(--cx-m-scale);filter:blur(var(--cx-m-blur))}
+  60%{opacity:1;filter:blur(0)}
+  to{opacity:1;translate:0 0;scale:1;filter:blur(0)}
+}
+
+/* --- Loop presets -------------------------------------------------------- */
+#wolvex-creativity-route .cx-m-float{animation:cxMFloat 7s var(--cx-ease-in-out-quad) infinite}
+#wolvex-creativity-route .cx-m-float-slow{animation:cxMFloat 11s var(--cx-ease-in-out-quad) infinite}
+#wolvex-creativity-route .cx-m-drift{animation:cxMDrift 24s var(--cx-ease-in-out-quad) infinite alternate}
+#wolvex-creativity-route .cx-m-pulse{animation:cxMPulse 3.2s var(--cx-ease-in-out-quad) infinite}
+#wolvex-creativity-route .cx-m-breathe{animation:cxMBreathe 9s var(--cx-ease-in-out-quad) infinite}
+#wolvex-creativity-route .cx-m-spin{animation:cxMSpin 38s linear infinite}
+#wolvex-creativity-route .cx-m-spin-slow{animation:cxMSpin 64s linear infinite}
+#wolvex-creativity-route .cx-m-spin-rev{animation:cxMSpinRev 46s linear infinite}
+#wolvex-creativity-route .cx-m-twinkle{animation:cxMTwinkle 4.4s var(--cx-ease-in-out-quad) infinite}
+#wolvex-creativity-route .cx-m-shimmer{animation:cxMShimmer 9s linear infinite}
+
+@keyframes cxMFloat{0%,100%{translate:0 0}50%{translate:0 -14px}}
+@keyframes cxMDrift{0%{translate:0 0;scale:1}50%{translate:-2.4% 1.6%;scale:1.06}100%{translate:2% -1.8%;scale:1.02}}
+@keyframes cxMPulse{0%,100%{opacity:.42;scale:1}50%{opacity:1;scale:1.9}}
+@keyframes cxMBreathe{0%,100%{opacity:.5}50%{opacity:1}}
+@keyframes cxMSpin{to{rotate:360deg}}
+@keyframes cxMSpinRev{to{rotate:-360deg}}
+@keyframes cxMTwinkle{0%,100%{opacity:.18;scale:.8}50%{opacity:.95;scale:1.15}}
+@keyframes cxMShimmer{to{background-position:260% 50%}}
+@keyframes cxMSheen{0%,18%{translate:-130% 0}72%,100%{translate:130% 0}}
+@keyframes cxMTicker{to{translate:-50% 0}}
+@keyframes cxMBeam{0%,100%{opacity:.16;translate:0 0}50%{opacity:.42;translate:0 4%}}
+
+/* --- Reduced motion ------------------------------------------------------
+   Same policy as the plugin: moving properties (translate / scale) are
+   dropped while non-moving ones (opacity, blur, colour) still animate, so
+   the page keeps its hierarchy of arrival without any physical movement.
+   Zeroing the distance / scale tokens neutralises every enter keyframe at
+   once; loops are stopped outright and their independent transform
+   properties are reset, since a paused animation still supplies a value. */
+@media (prefers-reduced-motion:reduce){
+  #wolvex-creativity-route [data-cx-reveal]{--cx-m-dist:0px;--cx-m-scale:1}
+  #wolvex-creativity-route .cx-m-float,
+  #wolvex-creativity-route .cx-m-float-slow,
+  #wolvex-creativity-route .cx-m-drift,
+  #wolvex-creativity-route .cx-m-pulse,
+  #wolvex-creativity-route .cx-m-spin,
+  #wolvex-creativity-route .cx-m-spin-slow,
+  #wolvex-creativity-route .cx-m-spin-rev,
+  #wolvex-creativity-route .cx-m-twinkle,
+  #wolvex-creativity-route .cx-m-shimmer{animation:none!important;translate:none!important;scale:1!important;rotate:none!important}
+  #wolvex-creativity-route .cx-m-breathe{animation-duration:14s}
+}

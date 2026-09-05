@@ -1,51 +1,60 @@
-#wolvex-creativity-route .cx-page{background:radial-gradient(circle at 72% 6%,rgba(214,171,74,.16),transparent 24%),radial-gradient(circle at 18% 42%,rgba(214,171,74,.07),transparent 22%),linear-gradient(135deg,#020202 0%,#070707 52%,#020202 100%)}
-#wolvex-creativity-route .cx-page:before{background-size:44px 44px;opacity:.55}
-#wolvex-creativity-route .cx-page:after{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 34%,rgba(255,255,255,.018),transparent 28%),radial-gradient(circle at 85% 82%,rgba(214,171,74,.045),transparent 18%);animation:cxArtBreathe 8s ease-in-out infinite}
-#wolvex-creativity-route .cx-header{height:82px;padding:0 clamp(18px,3.5vw,56px);grid-template-columns:290px minmax(0,1fr) 290px;background:rgba(6,6,6,.68);border-bottom:1px solid rgba(214,171,74,.13);box-shadow:0 20px 70px rgba(0,0,0,.34);backdrop-filter:blur(26px) saturate(125%);-webkit-backdrop-filter:blur(26px) saturate(125%)}
-#wolvex-creativity-route .cx-mark{width:40px;height:40px;border-radius:13px;background:linear-gradient(145deg,rgba(214,171,74,.24),rgba(255,255,255,.03));border-color:rgba(214,171,74,.34);box-shadow:0 0 28px rgba(214,171,74,.07),inset 0 1px rgba(255,255,255,.12)}
-#wolvex-creativity-route .cx-nav{gap:4px;padding:5px;border:1px solid rgba(214,171,74,.10);border-radius:999px;background:rgba(255,255,255,.02);box-shadow:inset 0 1px rgba(255,255,255,.035);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
-#wolvex-creativity-route .cx-nav button{height:36px;padding:0 17px;color:rgba(247,248,250,.4);border-radius:999px}
-#wolvex-creativity-route .cx-nav button.active{color:#f8e3a7;background:linear-gradient(135deg,rgba(214,171,74,.18),rgba(214,171,74,.05));border-color:rgba(214,171,74,.22);box-shadow:0 0 24px rgba(214,171,74,.06),inset 0 1px rgba(255,255,255,.06)}
-#wolvex-creativity-route .cx-nav button:hover{color:#fff;border-color:rgba(214,171,74,.12);background:rgba(214,171,74,.045)}
-#wolvex-creativity-route .cx-add{height:42px;padding:0 16px;border-radius:13px;border-color:rgba(214,171,74,.28);background:linear-gradient(135deg,rgba(214,171,74,.18),rgba(255,255,255,.025));box-shadow:0 14px 34px rgba(0,0,0,.26),inset 0 1px rgba(255,255,255,.08)}
-#wolvex-creativity-route .cx-add:hover{border-color:rgba(214,171,74,.46);background:rgba(214,171,74,.1);box-shadow:0 18px 40px rgba(0,0,0,.3),0 0 28px rgba(214,171,74,.07)}
-#wolvex-creativity-route .cx-hero{min-height:650px;padding-top:86px;padding-bottom:60px;gap:clamp(36px,5vw,82px)}
-#wolvex-creativity-route .cx-eyebrow{color:#d6ab4a}
-#wolvex-creativity-route .cx-eyebrow span{background:linear-gradient(90deg,#d6ab4a,#f2d88f)}
-#wolvex-creativity-route .cx-hero h1{font-size:clamp(76px,9vw,144px);text-shadow:0 12px 50px rgba(0,0,0,.28)}
-#wolvex-creativity-route .cx-hero h1 em{color:#e3c06a}
-#wolvex-creativity-route .cx-hero-copy>p{font-size:13px;max-width:700px;color:rgba(247,248,250,.48)}
-#wolvex-creativity-route .cx-hero-meta{gap:10px}
-#wolvex-creativity-route .cx-hero-meta span{padding:11px 13px;border:1px solid rgba(214,171,74,.11);border-radius:12px;background:linear-gradient(135deg,rgba(214,171,74,.055),rgba(255,255,255,.018));box-shadow:inset 0 1px rgba(255,255,255,.035);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
-#wolvex-creativity-route .cx-hero-meta b{color:#f3dc9c}
-#wolvex-creativity-route .cx-hero-art{min-height:500px;border-radius:32px;border-color:rgba(214,171,74,.12);background:radial-gradient(circle at 50% 48%,rgba(214,171,74,.09),transparent 24%),linear-gradient(135deg,rgba(255,255,255,.025),rgba(214,171,74,.025) 52%,rgba(255,255,255,.012));box-shadow:inset 0 1px rgba(255,255,255,.07),0 38px 100px rgba(0,0,0,.36),0 0 40px rgba(214,171,74,.035);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
-#wolvex-creativity-route .cx-hero-orb{width:min(28vw,330px);height:min(28vw,330px);box-shadow:0 0 55px rgba(214,171,74,.17),0 0 150px rgba(214,171,74,.08),inset -25px -28px 50px rgba(0,0,0,.34);background:radial-gradient(circle at 30% 25%,#fff 0 2%,#f2d88f 3%,rgba(214,171,74,.48) 12%,rgba(120,87,20,.28) 28%,rgba(12,12,12,.12) 56%),linear-gradient(140deg,#1b170d,#050505);animation:cxArtFloat 7s ease-in-out infinite}
-#wolvex-creativity-route .cx-hero-line{background:linear-gradient(90deg,transparent,rgba(214,171,74,.75),transparent)}
-#wolvex-creativity-route .cx-hero-line.l2{background:linear-gradient(90deg,transparent,rgba(241,213,133,.55),transparent)}
-#wolvex-creativity-route .cx-stage{padding-top:32px}
-#wolvex-creativity-route .cx-stage-head{margin-bottom:34px}
-#wolvex-creativity-route .cx-stage h2{font-size:clamp(38px,3.6vw,58px)}
-#wolvex-creativity-route .cx-label{color:#d6ab4a}
-#wolvex-creativity-route .cx-grid{columns:4 260px;column-gap:18px}
-#wolvex-creativity-route .cx-card{margin-bottom:18px}
-#wolvex-creativity-route .cx-media{border-radius:20px;border-color:rgba(214,171,74,.11);background:linear-gradient(180deg,rgba(255,255,255,.02),rgba(0,0,0,.15));box-shadow:0 22px 50px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.045)}
-#wolvex-creativity-route .cx-media:hover{transform:translateY(-8px) scale(1.01);border-color:rgba(214,171,74,.28);box-shadow:0 30px 80px rgba(0,0,0,.34),0 0 40px rgba(214,171,74,.06)}
-#wolvex-creativity-route .cx-media-overlay{padding:14px 15px;background:linear-gradient(180deg,transparent 10%,rgba(0,0,0,.84))}
-#wolvex-creativity-route .cx-media-overlay span{color:#f3dc9c}
-#wolvex-creativity-route .cx-media-overlay button{width:34px;height:34px;border-radius:10px;background:rgba(9,9,9,.56);border-color:rgba(214,171,74,.18);color:#f4da93;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
-#wolvex-creativity-route .cx-card-copy{padding:12px 5px 2px}
-#wolvex-creativity-route .cx-card-copy h3{font-size:13px;color:#f7f3e8}
-#wolvex-creativity-route .cx-card-copy p{color:rgba(214,171,74,.5)}
-#wolvex-creativity-route .cx-num{color:rgba(214,171,74,.55)}
-#wolvex-creativity-route .cx-footer{padding-bottom:40px}
-#wolvex-creativity-route .cx-footer-line{background:linear-gradient(90deg,rgba(214,171,74,.38),transparent)}
-#wolvex-creativity-route .cx-modal{border-color:rgba(214,171,74,.18);background:rgba(8,8,8,.92);box-shadow:0 40px 110px rgba(0,0,0,.6),0 0 60px rgba(214,171,74,.05);backdrop-filter:blur(28px);-webkit-backdrop-filter:blur(28px)}
-#wolvex-creativity-route .cx-upload-art{border-color:rgba(214,171,74,.2);background:radial-gradient(circle at 50% 45%,rgba(214,171,74,.08),transparent 35%),rgba(255,255,255,.015)}
-#wolvex-creativity-route .cx-upload-art>div{border-color:rgba(214,171,74,.28);color:#d6ab4a}
-#wolvex-creativity-route .cx-upload-layout input:focus,#wolvex-creativity-route .cx-upload-layout select:focus{border-color:rgba(214,171,74,.34);box-shadow:0 0 0 2px rgba(214,171,74,.06)}
-#wolvex-creativity-route .cx-primary{border-color:rgba(214,171,74,.3);background:linear-gradient(135deg,rgba(214,171,74,.19),rgba(214,171,74,.05));color:#f8e0a4}
-@keyframes cxArtFloat{0%,100%{transform:translate3d(0,0,0) rotate(0)}50%{transform:translate3d(0,-14px,0) rotate(.7deg)}}
-@keyframes cxArtBreathe{0%,100%{opacity:.55}50%{opacity:1}}
-@media(max-width:1100px){#wolvex-creativity-route .cx-header{grid-template-columns:230px 1fr 220px}#wolvex-creativity-route .cx-grid{columns:3 260px}#wolvex-creativity-route .cx-hero-art{min-height:420px}}
-@media(max-width:760px){#wolvex-creativity-route .cx-header{grid-template-columns:1fr auto;height:auto;padding:10px 14px}#wolvex-creativity-route .cx-nav{grid-column:1/-1;order:3;overflow:auto;justify-content:flex-start}#wolvex-creativity-route .cx-hero{padding-top:58px;min-height:auto}#wolvex-creativity-route .cx-hero-art{min-height:330px}#wolvex-creativity-route .cx-grid{columns:2 150px;column-gap:12px}}
-@media(prefers-reduced-motion:reduce){#wolvex-creativity-route .cx-page:after,#wolvex-creativity-route .cx-hero-orb{animation:none!important}}
+/* ==========================================================================
+   WOLVEX CREATIVITY — ART DIRECTION (finish pass)
+   --------------------------------------------------------------------------
+   Load order: creativity-motion.css -> creativity-page.css -> this file.
+
+   creativity-page.css owns structure, tokens and components. This sheet only
+   does what a colourist does last: atmosphere depth, vignette, grain, the one
+   slow gold shimmer, and the two seams between bands. It must not restate
+   layout — if a rule here changes a width, a grid or a font size, it belongs
+   in creativity-page.css instead.
+
+   It also stands down the standalone back-button module
+   (noir-creativity-back-button.js) on this route, where the sticky header's
+   brand mark is already the same control. The module itself is untouched.
+   ========================================================================== */
+
+/* --- 1 · Depth: bloom under the content, vignette over it ---------------- */
+#wolvex-creativity-route .cx-page::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(64% 42% at 50% -6%,rgba(var(--cx-blue-rgb),.09),transparent 68%),radial-gradient(44% 34% at 88% 8%,rgba(var(--cx-gold-rgb),.055),transparent 66%)}
+#wolvex-creativity-route .cx-page::after{content:"";position:fixed;inset:0;z-index:2;pointer-events:none;background:radial-gradient(122% 96% at 50% 42%,transparent 52%,rgba(0,0,0,.42) 88%,rgba(0,0,0,.62)),linear-gradient(0deg,rgba(0,0,0,.5),transparent 22%)}
+
+/* Atmosphere finish — the aurora sits deeper, the beam reads as one light. */
+#wolvex-creativity-route .cx-atmos-aurora{opacity:.92}
+#wolvex-creativity-route .cx-atmos-beam{mix-blend-mode:screen}
+#wolvex-creativity-route .cx-orbit{-webkit-mask-image:radial-gradient(closest-side,transparent 78%,#000);mask-image:radial-gradient(closest-side,transparent 78%,#000)}
+
+/* --- 2 · Seams ----------------------------------------------------------- */
+#wolvex-creativity-route .cx-browse,#wolvex-creativity-route .cx-stage{position:relative}
+#wolvex-creativity-route .cx-stage::before{content:"";position:absolute;left:50%;top:0;width:min(100%,var(--cx-max));height:1px;translate:-50% 0;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(255,255,255,.055) 22%,rgba(var(--cx-gold-rgb),.28) 50%,rgba(255,255,255,.055) 78%,transparent)}
+
+/* --- 3 · Metal + glass finish -------------------------------------------- */
+#wolvex-creativity-route .cx-header-bar{background:var(--cx-glass),rgba(8,8,8,.7)}
+#wolvex-creativity-route .cx-mark{text-shadow:0 0 22px rgba(var(--cx-gold-rgb),.45)}
+/* One slow gradient traverse, on the hero display type only. */
+#wolvex-creativity-route .cx-hero h1 em{animation:cxMShimmer 17s linear infinite}
+/* Film grain over photography, so images sit in the same air as the page. */
+#wolvex-creativity-route .cx-media::after{content:"";position:absolute;inset:0;z-index:5;pointer-events:none;opacity:.5;mix-blend-mode:overlay;background-image:radial-gradient(circle at 30% 40%,rgba(255,255,255,.09) 0 .5px,transparent .5px);background-size:2.5px 2.5px}
+#wolvex-creativity-route .cx-card-in{background:var(--cx-glass),radial-gradient(120% 80% at 50% 0,rgba(var(--cx-blue-rgb),.05),transparent 60%),rgba(13,13,13,.6)}
+#wolvex-creativity-route .cx-hero-art{background:radial-gradient(62% 56% at 50% 40%,rgba(var(--cx-blue-rgb),.12),transparent 72%),radial-gradient(40% 40% at 78% 84%,rgba(var(--cx-gold-rgb),.07),transparent 70%),var(--cx-glass-deep),rgba(8,8,8,.46)}
+
+/* --- 4 · Back-button module, stood down on this route --------------------- */
+/* noir-creativity-back-button.js pins a fixed pill to the viewport. Its only
+   action is `location.hash = '#/home'`, which is exactly what this page's own
+   header brand mark already does (creativity-route.js, .cx-brand) — and that
+   header is sticky, so the control is on screen at every scroll position.
+   Fixed and redundant is the worst combination here: at the top the pill lands
+   on the hero stats row, and further down it floats over the first row of
+   cards. There is no viewport where it has a free corner. So it is hidden on
+   this route only; the module keeps working everywhere else, and deleting this
+   one rule brings the pill back. */
+#wolvex-creativity-route .wolvex-creativity-back-wrap{display:none}
+
+/* --- 5 · Reduced motion -------------------------------------------------- */
+@media (prefers-reduced-motion:reduce){
+  #wolvex-creativity-route .cx-hero h1 em{animation:none}
+}
+
+/* --- 6 · Mobile finish --------------------------------------------------- */
+@media (max-width:680px){
+  #wolvex-creativity-route .cx-page::after{background:radial-gradient(130% 100% at 50% 44%,transparent 58%,rgba(0,0,0,.34) 92%),linear-gradient(0deg,rgba(0,0,0,.44),transparent 18%)}
+}

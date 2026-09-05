@@ -1,0 +1,155 @@
+/* ==========================================================================
+   WOLVEX PROFILE — MOTION SYSTEM
+   --------------------------------------------------------------------------
+   A native-CSS port of the tailwindcss-motion vocabulary (romboHQ, MIT),
+   matching the sibling port already shipping in creativity-motion.css. This
+   project has no Tailwind, so the plugin cannot be installed; instead the same
+   taxonomy is reproduced by hand — enter presets, loop presets, and per-element
+   modifiers driven by custom properties. Like the plugin, this compiles to
+   plain @keyframes + animation: no JS runtime, no dependency.
+
+   The named cubic-beziers below ARE the plugin's own modifier values, and
+   --wx-ease is its default timing (cubic-bezier(.165,.84,.44,1)). The three
+   linear() springs are compact stand-ins matching the plugin's damping tiers
+   (its generated curves are ~1 kB each).
+
+   HARD CONTRACT — enter keyframes only ever touch opacity / translate /
+   scale / filter. `transform` is reserved for hover + pointer payoffs, so a
+   running animation can never outrank a :hover rule for the same property.
+   ========================================================================== */
+
+#wolvex-profile-page{
+  /* Easing — verbatim from tailwindcss-motion's modifier theme -------------- */
+  --wx-ease:cubic-bezier(.165,.84,.44,1);              /* out-quart · default */
+  --wx-ease-out-quad:cubic-bezier(.25,.46,.45,.94);
+  --wx-ease-out-cubic:cubic-bezier(.215,.61,.355,1);
+  --wx-ease-out-quart:cubic-bezier(.165,.84,.44,1);
+  --wx-ease-out-back:cubic-bezier(.18,.89,.32,1.27);
+  --wx-ease-in-quad:cubic-bezier(.55,.085,.68,.53);
+  --wx-ease-in-cubic:cubic-bezier(.55,.055,.675,.19);
+  --wx-ease-in-quart:cubic-bezier(.895,.03,.685,.22);
+  --wx-ease-in-back:cubic-bezier(.6,-.28,.74,.05);
+  --wx-ease-in-out-quad:cubic-bezier(.455,.03,.515,.955);
+  --wx-ease-in-out-cubic:cubic-bezier(.645,.045,.355,1);
+  --wx-ease-in-out-quart:cubic-bezier(.77,0,.175,1);
+  --wx-ease-in-out-back:cubic-bezier(.68,-.55,.27,1.55);
+
+  /* Springs — smooth (0% bounce) · snappy (~15%) · bouncy (~30%) ----------- */
+  --wx-spring-smooth:linear(0,.062,.191,.337,.475,.594,.692,.769,.829,.874,.908,.934,.952,.966,.976,.983,.988,.991,.994,.996,1);
+  --wx-spring-snappy:linear(0,.152,.430,.683,.862,.964,1.013,1.028,1.026,1.019,1.011,1.005,1.002,1,1,1,1,1,1,1,1);
+  --wx-spring-bouncy:linear(0,.182,.521,.819,1.006,1.085,1.092,1.065,1.033,1.009,.996,.991,.992,.995,.998,.999,1,1,1,1,1);
+
+  /* Duration scale — the page's four cinematic tempos ---------------------- */
+  --wx-t-1:.18s;
+  --wx-t-2:.34s;
+  --wx-t-3:.56s;
+  --wx-t-4:.92s;
+}
+/* --- Modifiers ------------------------------------------------------------
+   tailwindcss-motion exposes these as `motion-duration-*`, `motion-delay-*`,
+   `motion-ease-*`, `motion-translate-*`, `motion-scale-*`, `motion-blur-*`.
+   Here they are one custom property each, settable inline or by a utility. */
+#wolvex-profile-page [data-wx-reveal]{
+  --wx-m-name:wxMFade;
+  --wx-m-dur:var(--wx-t-4);
+  --wx-m-delay:0s;
+  --wx-m-ease:var(--wx-ease);
+  --wx-m-dist:26px;
+  --wx-m-scale:.96;
+  --wx-m-blur:10px;
+}
+
+/* Delay ladder for staggered entrances (motion-delay-* equivalent) --------- */
+#wolvex-profile-page .wx-d1{--wx-m-delay:.06s}
+#wolvex-profile-page .wx-d2{--wx-m-delay:.12s}
+#wolvex-profile-page .wx-d3{--wx-m-delay:.18s}
+#wolvex-profile-page .wx-d4{--wx-m-delay:.24s}
+#wolvex-profile-page .wx-d5{--wx-m-delay:.32s}
+#wolvex-profile-page .wx-d6{--wx-m-delay:.4s}
+#wolvex-profile-page .wx-d7{--wx-m-delay:.5s}
+#wolvex-profile-page .wx-d8{--wx-m-delay:.6s}
+
+/* Enter presets — one keyframe set + one easing per preset ----------------- */
+#wolvex-profile-page [data-wx-reveal="fade"]{--wx-m-name:wxMFade}
+#wolvex-profile-page [data-wx-reveal="slide-up"]{--wx-m-name:wxMSlideUp}
+#wolvex-profile-page [data-wx-reveal="slide-down"]{--wx-m-name:wxMSlideDown}
+#wolvex-profile-page [data-wx-reveal="slide-left"]{--wx-m-name:wxMSlideLeft}
+#wolvex-profile-page [data-wx-reveal="slide-right"]{--wx-m-name:wxMSlideRight}
+#wolvex-profile-page [data-wx-reveal="focus"]{--wx-m-name:wxMFocus;--wx-m-dur:1.15s}
+#wolvex-profile-page [data-wx-reveal="blur-up"]{--wx-m-name:wxMBlurUp;--wx-m-dur:1.05s}
+#wolvex-profile-page [data-wx-reveal="pop"]{--wx-m-name:wxMPop;--wx-m-ease:var(--wx-spring-snappy);--wx-m-dur:.7s;--wx-m-scale:.86}
+#wolvex-profile-page [data-wx-reveal="expand"]{--wx-m-name:wxMExpand;--wx-m-ease:var(--wx-ease-out-back);--wx-m-scale:.8}
+#wolvex-profile-page [data-wx-reveal="rebound-up"]{--wx-m-name:wxMReboundUp;--wx-m-ease:var(--wx-spring-bouncy);--wx-m-dur:1s}
+#wolvex-profile-page [data-wx-reveal="rise"]{--wx-m-name:wxMRise;--wx-m-dur:1.05s;--wx-m-dist:38px;--wx-m-scale:.965;--wx-m-blur:6px}
+
+/* Reveal wiring — armed by JS (data-wx-anim="on"), so the page still renders
+   fully visible if the module never runs. Fill mode is `backwards` only:
+   `both` would pin the end frame and kill every hover payoff. ------------- */
+#wolvex-profile-page[data-wx-anim="on"] [data-wx-reveal]{opacity:0}
+#wolvex-profile-page[data-wx-anim="on"] [data-wx-reveal].is-in{
+  opacity:1;
+  animation:var(--wx-m-name) var(--wx-m-dur) var(--wx-m-ease) var(--wx-m-delay) 1 normal backwards;
+}
+/* --- Enter keyframes ----------------------------------------------------- */
+@keyframes wxMFade{from{opacity:0}to{opacity:1}}
+@keyframes wxMSlideUp{from{opacity:0;translate:0 var(--wx-m-dist)}to{opacity:1;translate:0 0}}
+@keyframes wxMSlideDown{from{opacity:0;translate:0 calc(var(--wx-m-dist) * -1)}to{opacity:1;translate:0 0}}
+@keyframes wxMSlideLeft{from{opacity:0;translate:var(--wx-m-dist) 0}to{opacity:1;translate:0 0}}
+@keyframes wxMSlideRight{from{opacity:0;translate:calc(var(--wx-m-dist) * -1) 0}to{opacity:1;translate:0 0}}
+@keyframes wxMFocus{from{opacity:0;filter:blur(var(--wx-m-blur))}to{opacity:1;filter:blur(0)}}
+@keyframes wxMBlurUp{from{opacity:0;translate:0 var(--wx-m-dist);filter:blur(var(--wx-m-blur))}to{opacity:1;translate:0 0;filter:blur(0)}}
+@keyframes wxMPop{from{opacity:0;scale:var(--wx-m-scale)}to{opacity:1;scale:1}}
+@keyframes wxMExpand{from{opacity:0;scale:var(--wx-m-scale)}to{opacity:1;scale:1}}
+@keyframes wxMReboundUp{from{opacity:0;translate:0 var(--wx-m-dist)}to{opacity:1;translate:0 0}}
+@keyframes wxMRise{
+  from{opacity:0;translate:0 var(--wx-m-dist);scale:var(--wx-m-scale);filter:blur(var(--wx-m-blur))}
+  60%{opacity:1;filter:blur(0)}
+  to{opacity:1;translate:0 0;scale:1;filter:blur(0)}
+}
+
+/* --- Loop presets -------------------------------------------------------- */
+#wolvex-profile-page .wx-float{animation:wxMFloat 7s var(--wx-ease-in-out-quad) infinite}
+#wolvex-profile-page .wx-float-slow{animation:wxMFloat 11s var(--wx-ease-in-out-quad) infinite}
+#wolvex-profile-page .wx-drift{animation:wxMDrift 26s var(--wx-ease-in-out-quad) infinite alternate}
+#wolvex-profile-page .wx-pulse{animation:wxMPulse 3.2s var(--wx-ease-in-out-quad) infinite}
+#wolvex-profile-page .wx-breathe{animation:wxMBreathe 9s var(--wx-ease-in-out-quad) infinite}
+#wolvex-profile-page .wx-spin{animation:wxMSpin 38s linear infinite}
+#wolvex-profile-page .wx-spin-slow{animation:wxMSpin 64s linear infinite}
+#wolvex-profile-page .wx-spin-rev{animation:wxMSpinRev 46s linear infinite}
+#wolvex-profile-page .wx-twinkle{animation:wxMTwinkle 4.4s var(--wx-ease-in-out-quad) infinite}
+#wolvex-profile-page .wx-shimmer{animation:wxMShimmer 9s linear infinite}
+#wolvex-profile-page .wx-beam{animation:wxMBeam 16s var(--wx-ease-in-out-quad) infinite}
+
+@keyframes wxMFloat{0%,100%{translate:0 0}50%{translate:0 -14px}}
+@keyframes wxMDrift{0%{translate:0 0;scale:1}50%{translate:-2.4% 1.6%;scale:1.06}100%{translate:2% -1.8%;scale:1.02}}
+@keyframes wxMPulse{0%,100%{opacity:.42;scale:1}50%{opacity:1;scale:1.9}}
+@keyframes wxMBreathe{0%,100%{opacity:.5}50%{opacity:1}}
+@keyframes wxMSpin{to{rotate:360deg}}
+@keyframes wxMSpinRev{to{rotate:-360deg}}
+@keyframes wxMTwinkle{0%,100%{opacity:.18;scale:.8}50%{opacity:.95;scale:1.15}}
+@keyframes wxMShimmer{to{background-position:260% 50%}}
+@keyframes wxMSheen{0%,16%{translate:-130% 0}70%,100%{translate:130% 0}}
+@keyframes wxMBeam{0%,100%{opacity:.16;translate:0 0}50%{opacity:.4;translate:0 4%}}
+@keyframes wxMSkeleton{to{background-position:180% 50%}}
+@keyframes wxMDash{to{stroke-dashoffset:0}}
+/* --- Reduced motion ------------------------------------------------------
+   Same policy as the plugin: moving properties (translate / scale) are
+   dropped while non-moving ones (opacity, blur) still animate, so the page
+   keeps its hierarchy of arrival without any physical movement. Zeroing the
+   distance / scale tokens neutralises every enter keyframe at once; loops are
+   stopped outright and their independent transform properties are reset,
+   since a paused animation still supplies a value. */
+@media (prefers-reduced-motion:reduce){
+  #wolvex-profile-page [data-wx-reveal]{--wx-m-dist:0px;--wx-m-scale:1}
+  #wolvex-profile-page .wx-float,
+  #wolvex-profile-page .wx-float-slow,
+  #wolvex-profile-page .wx-drift,
+  #wolvex-profile-page .wx-pulse,
+  #wolvex-profile-page .wx-spin,
+  #wolvex-profile-page .wx-spin-slow,
+  #wolvex-profile-page .wx-spin-rev,
+  #wolvex-profile-page .wx-twinkle,
+  #wolvex-profile-page .wx-shimmer,
+  #wolvex-profile-page .wx-beam{animation:none!important;translate:none!important;scale:1!important;rotate:none!important}
+  #wolvex-profile-page .wx-breathe{animation-duration:14s}
+}
