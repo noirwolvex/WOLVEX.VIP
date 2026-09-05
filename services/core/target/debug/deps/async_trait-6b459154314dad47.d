@@ -1,0 +1,12 @@
+C:\Users\VIP\WOLVEX.VIP\services\core\target\debug\deps\async_trait-6b459154314dad47.d: C:\Users\VIP\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\async-trait-0.1.92\src\lib.rs C:\Users\VIP\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\async-trait-0.1.92\src\args.rs C:\Users\VIP\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\async-trait-0.1.92\src\bound.rs C:\Users\VIP\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\async-trait-0.1.92\src\expand.rs C:\Users\VIP\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\async-trait-0.1.92\src\lifetime.rs C:\Users\VIP\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\async-trait-0.1.92\src\parse.rs C:\Users\VIP\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\async-trait-0.1.92\src\receiver.rs C:\Users\VIP\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\async-trait-0.1.92\src\verbatim.rs
+
+C:\Users\VIP\WOLVEX.VIP\services\core\target\debug\deps\async_trait-6b459154314dad47.dll: C:\Users\VIP\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\async-trait-0.1.92\src\lib.rs C:\Users\VIP\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\async-trait-0.1.92\src\args.rs C:\Users\VIP\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\async-trait-0.1.92\src\bound.rs C:\Users\VIP\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\async-trait-0.1.92\src\expand.rs C:\Users\VIP\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\async-trait-0.1.92\src\lifetime.rs C:\Users\VIP\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\async-trait-0.1.92\src\parse.rs C:\Users\VIP\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\async-trait-0.1.92\src\receiver.rs C:\Users\VIP\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\async-trait-0.1.92\src\verbatim.rs
+
+C:\Users\VIP\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\async-trait-0.1.92\src\lib.rs:
+C:\Users\VIP\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\async-trait-0.1.92\src\args.rs:
+C:\Users\VIP\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\async-trait-0.1.92\src\bound.rs:
+C:\Users\VIP\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\async-trait-0.1.92\src\expand.rs:
+C:\Users\VIP\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\async-trait-0.1.92\src\lifetime.rs:
+C:\Users\VIP\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\async-trait-0.1.92\src\parse.rs:
+C:\Users\VIP\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\async-trait-0.1.92\src\receiver.rs:
+C:\Users\VIP\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\async-trait-0.1.92\src\verbatim.rs:
