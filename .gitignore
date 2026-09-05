@@ -16,3 +16,6 @@ dist/
 **/dist/
 .vite/
 **/.vite/
+
+# Rust build artifacts
+**/target/
